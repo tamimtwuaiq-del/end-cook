@@ -237,11 +237,10 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .meal-vis{height:128px;position:relative;display:grid;place-items:center;cursor:pointer;background:var(--soft)}
 .meal-vis .emo{font-size:62px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.18));transition:transform .3s}
 .meal:hover .emo{transform:scale(1.08) rotate(-4deg)}
-.v-hot{background:radial-gradient(circle at 30% 25%,rgba(255,152,0,.38),rgba(255,87,34,.12) 65%),var(--soft)}
-.v-sandwich{background:radial-gradient(circle at 70% 30%,rgba(255,193,7,.35),rgba(255,152,0,.1) 65%),var(--soft)}
-.v-bakery{background:radial-gradient(circle at 30% 70%,rgba(214,160,90,.4),rgba(255,152,0,.08) 65%),var(--soft)}
-.v-healthy{background:radial-gradient(circle at 60% 30%,rgba(16,185,129,.32),rgba(16,185,129,.08) 65%),var(--soft)}
-.v-drinks{background:radial-gradient(circle at 40% 30%,rgba(56,189,248,.32),rgba(56,189,248,.08) 65%),var(--soft)}
+.v-dunkin{background:radial-gradient(circle at 30% 25%,rgba(244,114,182,.38),rgba(255,152,0,.1) 65%),var(--soft)}
+.v-khathra{background:radial-gradient(circle at 70% 30%,rgba(245,158,11,.4),rgba(180,83,9,.1) 65%),var(--soft)}
+.v-subway{background:radial-gradient(circle at 60% 30%,rgba(34,197,94,.34),rgba(250,204,21,.1) 65%),var(--soft)}
+.v-ruqaq{background:radial-gradient(circle at 30% 70%,rgba(255,87,34,.36),rgba(255,152,0,.1) 65%),var(--soft)}
 .meal-vis .tag{position:absolute;top:10px;right:10px;font:700 11px var(--mono);background:var(--text);color:var(--bg);padding:3px 8px;border-radius:7px}
 .meal-vis .kc{position:absolute;bottom:10px;left:10px;font:700 11.5px var(--mono);background:var(--elev);padding:3px 8px;border-radius:7px;border:1px solid var(--border)}
 .meal-body{padding:13px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
@@ -397,25 +396,34 @@ const BREAKS = { b1:{name:'الفسحة الأولى',time:'09:30'}, b2:{name:'�
 const CUTOFF_MIN = 30, OTP_TTL = 60, OTP_MAX = 5, SESSION_HOURS = 12, WASTE_BASELINE = 0.25;
 const DAY_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const CATS = {all:'الكل',hot:'أطباق ساخنة',sandwich:'ساندويتشات',bakery:'مخبوزات',healthy:'خيارات صحية',drinks:'مشروبات'};
-const ALLERGENS = {gluten:'جلوتين',dairy:'ألبان',egg:'بيض',nuts:'مكسرات',sesame:'سمسم'};
+const CATS = {all:'كل المطاعم',dunkin:'دانكن',khathra:'شاي خثره',subway:'سبواي',ruqaq:'شاي رقاق'};
+const ALLERGENS = {gluten:'جلوتين',dairy:'ألبان',egg:'بيض',nuts:'مكسرات',sesame:'سمسم',fish:'أسماك'};
+
 const MENU = [
-  {id:'m01',name:'ساندويتش دجاج مشوي',cat:'sandwich',price:9,kcal:420,p:32,cb:38,f:14,emoji:'🥪',ing:['صدر دجاج مشوي','خبز بر','خس','طماطم','صوص زبادي'],al:['gluten','dairy'],tag:'top_pick'},
-  {id:'m02',name:'طبق فول بالزيت',cat:'hot',price:7,kcal:380,p:18,cb:46,f:12,emoji:'🫘',ing:['فول مدمس','زيت زيتون','كمون','ليمون','خبز تميس'],al:['gluten']},
-  {id:'m03',name:'شكشوكة بالبيض',cat:'hot',price:8,kcal:350,p:20,cb:18,f:21,emoji:'🍳',ing:['بيض بلدي','طماطم','فلفل رومي','بصل','بهارات'],al:['egg'],tag:'hot'},
-  {id:'m04',name:'معصوب بالموز والعسل',cat:'hot',price:10,kcal:540,p:9,cb:88,f:16,emoji:'🍌',ing:['خبز بر','موز','عسل','قشطة'],al:['gluten','dairy'],warn:'سعرات مرتفعة'},
-  {id:'m05',name:'سلطة دجاج بالكينوا',cat:'healthy',price:14,kcal:310,p:28,cb:24,f:10,emoji:'🥗',ing:['دجاج مشوي','كينوا','خيار','طماطم كرزية','ليمون'],al:[],tag:'fit'},
-  {id:'m06',name:'فطيرة جبن وزعتر',cat:'bakery',price:5,kcal:290,p:11,cb:34,f:12,emoji:'🫓',ing:['عجينة طازجة','جبن عكاوي','زعتر','زيت زيتون'],al:['gluten','dairy','sesame']},
-  {id:'m07',name:'كرواسون بالجبن',cat:'bakery',price:6,kcal:330,p:9,cb:31,f:19,emoji:'🥐',ing:['زبدة','دقيق','جبن شيدر'],al:['gluten','dairy','egg']},
-  {id:'m08',name:'زبادي بالفواكه والشوفان',cat:'healthy',price:7,kcal:240,p:12,cb:34,f:6,emoji:'🥣',ing:['زبادي يوناني','شوفان','فراولة','توت','عسل'],al:['dairy','gluten']},
-  {id:'m09',name:'برجر لحم صغير',cat:'sandwich',price:12,kcal:560,p:27,cb:42,f:30,emoji:'🍔',ing:['لحم بقري','خبز بريوش','جبن','خس','صوص خاص'],al:['gluten','dairy','sesame'],warn:'سعرات مرتفعة'},
-  {id:'m10',name:'لفائف حمص وخضار',cat:'healthy',price:8,kcal:330,p:12,cb:44,f:11,emoji:'🌯',ing:['حمص','خبز تورتيلا','جزر','خس','طحينة'],al:['gluten','sesame']},
-  {id:'m11',name:'عصير برتقال طازج',cat:'drinks',price:5,kcal:110,p:2,cb:26,f:0,emoji:'🍊',ing:['برتقال طازج 100%'],al:[]},
-  {id:'m12',name:'حليب بالتمر',cat:'drinks',price:4,kcal:190,p:8,cb:30,f:5,emoji:'🥛',ing:['حليب طازج','تمر سكري'],al:['dairy']},
-  {id:'m13',name:'ماء معدني',cat:'drinks',price:1,kcal:0,p:0,cb:0,f:0,emoji:'💧',ing:['ماء معدني 330 مل'],al:[]},
-  {id:'m14',name:'كوكيز الشوفان والمكسرات',cat:'bakery',price:4,kcal:210,p:4,cb:28,f:9,emoji:'🍪',ing:['شوفان','لوز','جوز','عسل'],al:['nuts','gluten']}
+  {id:'d01',name:'دونات جليز كلاسيك',cat:'dunkin',price:5,kcal:260,p:3,cb:31,f:14,emoji:'🍩',ing:['عجينة دونات','جليز سكر','فانيلا'],al:['gluten','dairy','egg'],tag:'top_pick'},
+  {id:'d02',name:'دونات شوكولاتة',cat:'dunkin',price:6,kcal:300,p:4,cb:36,f:16,emoji:'🍩',ing:['عجينة دونات','صوص شوكولاتة','رشة ملوّنة'],al:['gluten','dairy','egg']},
+  {id:'d03',name:'كرواسون بيض وجبن',cat:'dunkin',price:12,kcal:420,p:17,cb:34,f:24,emoji:'🥐',ing:['كرواسون بالزبدة','بيض','جبن شيدر'],al:['gluten','dairy','egg'],tag:'hot'},
+  {id:'d04',name:'هوت شوكليت',cat:'dunkin',price:9,kcal:240,p:8,cb:34,f:8,emoji:'☕',ing:['حليب','شوكولاتة','كريمة'],al:['dairy'],drink:true},
+  {id:'k01',name:'شاي خثره كرك',cat:'khathra',price:3,kcal:140,p:3,cb:22,f:4,emoji:'🍵',ing:['شاي أسود','حليب مبخّر','هيل','سكر'],al:['dairy'],tag:'top_pick',drink:true},
+  {id:'k02',name:'شاي خثره بالزعفران',cat:'khathra',price:5,kcal:160,p:3,cb:24,f:5,emoji:'🍵',ing:['شاي أسود','حليب مبخّر','زعفران','هيل'],al:['dairy'],drink:true},
+  {id:'k03',name:'شاي خثره بدون سكر',cat:'khathra',price:3,kcal:70,p:3,cb:6,f:4,emoji:'🍵',ing:['شاي أسود','حليب مبخّر','هيل'],al:['dairy'],tag:'fit',drink:true},
+  {id:'k04',name:'كعك بالتمر',cat:'khathra',price:3,kcal:180,p:3,cb:28,f:6,emoji:'🍪',ing:['دقيق','عجوة تمر','سمسم','زبدة'],al:['gluten','sesame','dairy']},
+  {id:'k05',name:'صامولي جبن وزعتر',cat:'khathra',price:5,kcal:270,p:10,cb:32,f:11,emoji:'🥪',ing:['خبز صامولي','جبن','زعتر','زيت زيتون'],al:['gluten','dairy','sesame']},
+  {id:'s01',name:'صب دجاج تيكا 6 إنش',cat:'subway',price:16,kcal:330,p:25,cb:40,f:7,emoji:'🥖',ing:['خبز إيطالي','دجاج تيكا','خس','طماطم','خيار','صوص'],al:['gluten','dairy'],tag:'top_pick'},
+  {id:'s02',name:'صب تونا 6 إنش',cat:'subway',price:15,kcal:450,p:20,cb:39,f:24,emoji:'🥖',ing:['خبز إيطالي','تونا','مايونيز','خس','زيتون'],al:['gluten','egg','fish'],warn:'سعرات مرتفعة'},
+  {id:'s03',name:'صب خضار 6 إنش',cat:'subway',price:11,kcal:210,p:8,cb:39,f:3,emoji:'🥗',ing:['خبز قمح كامل','خس','طماطم','خيار','فلفل','زيتون'],al:['gluten'],tag:'fit'},
+  {id:'s04',name:'صب ستيك وجبن 6 إنش',cat:'subway',price:18,kcal:380,p:26,cb:41,f:12,emoji:'🥖',ing:['خبز إيطالي','شرائح ستيك','جبن','بصل','فلفل'],al:['gluten','dairy']},
+  {id:'s05',name:'كوكيز شوكولاتة',cat:'subway',price:4,kcal:210,p:2,cb:30,f:10,emoji:'🍪',ing:['دقيق','زبدة','رقائق شوكولاتة'],al:['gluten','dairy','egg']},
+  {id:'s06',name:'ماء معدني',cat:'subway',price:1,kcal:0,p:0,cb:0,f:0,emoji:'💧',ing:['ماء معدني 330 مل'],al:[],drink:true},
+  {id:'r01',name:'رقاق بيض وجبن',cat:'ruqaq',price:6,kcal:320,p:15,cb:26,f:17,emoji:'🫓',ing:['رقاق على الصاج','بيض','جبن كرافت'],al:['gluten','dairy','egg'],tag:'hot'},
+  {id:'r02',name:'رقاق جبن وعسل',cat:'ruqaq',price:5,kcal:290,p:8,cb:38,f:12,emoji:'🫓',ing:['رقاق على الصاج','جبن كريمي','عسل'],al:['gluten','dairy']},
+  {id:'r03',name:'رقاق شوكولاتة',cat:'ruqaq',price:6,kcal:360,p:6,cb:46,f:17,emoji:'🫓',ing:['رقاق على الصاج','شوكولاتة بالبندق'],al:['gluten','dairy','nuts']},
+  {id:'r04',name:'رقاق تونا',cat:'ruqaq',price:7,kcal:310,p:18,cb:27,f:14,emoji:'🫓',ing:['رقاق على الصاج','تونا','جبن','فلفل'],al:['gluten','fish','dairy']},
+  {id:'r05',name:'شاي حليب',cat:'ruqaq',price:3,kcal:120,p:3,cb:18,f:4,emoji:'🍵',ing:['شاي','حليب طازج','سكر'],al:['dairy'],drink:true},
+  {id:'r06',name:'عصير برتقال طازج',cat:'ruqaq',price:5,kcal:110,p:2,cb:26,f:0,emoji:'🍊',ing:['برتقال طازج 100%'],al:[],drink:true}
 ];
 const MENU_BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
+const mby = id=>MENU_BY[id]||{id,name:'صنف لم يعد في المنيو',emoji:'🍽️',cat:'',price:0,kcal:0,al:[],ing:[]};
 const STATUS = {
   pending:{ar:'قيد الانتظار',code:'queued',key:'order_queued',cls:'st-pending'},
   preparing:{ar:'قيد التحضير',code:'prep',key:'order_in_preparation',cls:'st-prep'},
@@ -545,7 +553,7 @@ function pushNotif(to,text,kind='info'){(S.notifs[to]=S.notifs[to]||[]).unshift(
 
 const UI = {view:sessionStorage.getItem(K.view)||'',cat:'all',bell:false,sDate:'',sBrk:'all',pDate:'',pick:null,cartErr:''};
 const A = {step:'form',role:'student',name:'',ident:'',err:'',otpErr:'',busy:false};
-{const r=(location.hash.match(/r=(\w+)/)||[])[1];const map={grill:'sandwich',bakery:'bakery',healthy:'healthy'};if(map[r]){UI.cat=map[r];UI.view='menu';sessionStorage.setItem(K.view,'menu')}}
+{const r=(location.hash.match(/r=(\w+)/)||[])[1];if(CATS[r]&&r!=='all'){UI.cat=r;UI.view='menu';sessionStorage.setItem(K.view,'menu')}}
 let lastView='';
 let OTP = (()=>{try{return JSON.parse(sessionStorage.getItem(K.otp)||'null')}catch(e){return null}})();
 if(OTP){A.step='otp';A.role=OTP.role;A.ident=OTP.display;A.name=OTP.name||''}
@@ -665,7 +673,7 @@ function copyText(t){
 function renderAuth(){
   const app=$('#app');
   app.innerHTML=`<div class="auth">
-   <div class="auth-top"><a href="index.html" class="back-home" title="الصفحة الرئيسية">${logo('sm')}</a><div class="row"><a href="index.html" class="back-home">→ جولة في المدرسة</a>${themeToggle()}</div></div>
+   <div class="auth-top"><a href="index.html" class="back-home" title="الصفحة الرئيسية">${logo('sm')}</a><div class="row"><a href="index.html" class="back-home">→ استكشف المطاعم</a>${themeToggle()}</div></div>
    <div class="auth-grid">
     <div class="auth-hero">
       ${logo('xl')}
@@ -875,7 +883,7 @@ function mealCard(m,c,u){
    <div class="meal-vis v-${m.cat}" data-a="meal" data-id="${m.id}" title="تفاصيل الوجبة">${m.tag?`<span class="tag">[${tagMap[m.tag]}]</span>`:''}<span class="emo">${m.emoji}</span><span class="kc">${m.kcal} kcal</span></div>
    <div class="meal-body">
      <div class="meal-title"><h4>${m.name}</h4><span class="price">${m.price} ر.س</span></div>
-     <p class="ing">${m.ing.join('، ')}</p>
+     <p class="ing"><b style="color:var(--orange);font-weight:600">${CATS[m.cat]}</b> · ${m.ing.join('، ')}</p>
      <div class="chips">${conflict.length?`<span class="chip danger">${ic('alert',12,2.2)} يحتوي ${conflict.map(a=>ALLERGENS[a]).join('، ')}</span>`:''}${m.al.filter(a=>!conflict.includes(a)).map(a=>`<span class="chip warn">${ALLERGENS[a]}</span>`).join('')}${m.warn?`<span class="chip warn">${m.warn}</span>`:''}${!m.al.length?`<span class="chip good">خالٍ من المسببات الشائعة</span>`:''}</div>
      <div class="meal-foot">${q?`<div class="stepper"><button data-a="dec" data-id="${m.id}" aria-label="إنقاص">${ic('minus',16,2.4)}</button><b>${q}</b><button data-a="inc" data-id="${m.id}" aria-label="زيادة">${ic('plus',16,2.4)}</button></div>`
        :`<button class="btn btn-orange w100" data-a="inc" data-id="${m.id}">${ic('plus',16,2.4)} طلب مسبق <span class="mono" style="font-size:11px;opacity:.85">Pre-order</span></button>`}</div>
@@ -920,8 +928,8 @@ function assistantCard(u,c,lines){
   const kcal=lines.reduce((a,l)=>a+l.kcal*l.qty,0);
   let msg,act='';
   if(lines.length&&kcal>700){msg='وجبتك تتجاوز 700 سعرة، جرّب إضافة ماء بدل العصير أو خياراً صحياً.';act=`<button class="btn btn-ghost btn-sm mt12" data-a="inc" data-id="m13">${ic('plus',14)} أضف ماء معدني</button>`}
-  else if(lines.length&&!lines.some(l=>l.cat==='drinks')){msg='لم تضف مشروباً بعد — الحليب بالتمر خيار مغذٍّ للفسحة.';act=`<button class="btn btn-ghost btn-sm mt12" data-a="inc" data-id="m12">${ic('plus',14)} أضف حليب بالتمر</button>`}
-  else if(fav&&!c.items[fav[0]]){const m=MENU_BY[fav[0]];msg=`وجبتك المفضلة «${m.name}» — طلبتها ${fav[1]} مرات. أضفها للجدول؟`;act=`<button class="btn btn-ghost btn-sm mt12" data-a="inc" data-id="${m.id}">${ic('plus',14)} أضف ${m.name}</button>`}
+  else if(lines.length&&!lines.some(l=>l.drink)){msg='لم تضف مشروباً بعد — شاي خثره كرك يكمّل فسحتك.';act=`<button class="btn btn-ghost btn-sm mt12" data-a="inc" data-id="k01">${ic('plus',14)} أضف شاي خثره كرك</button>`}
+  else if(fav&&MENU_BY[fav[0]]&&!c.items[fav[0]]){const m=MENU_BY[fav[0]];msg=`وجبتك المفضلة «${m.name}» — طلبتها ${fav[1]} مرات. أضفها للجدول؟`;act=`<button class="btn btn-ghost btn-sm mt12" data-a="inc" data-id="${m.id}">${ic('plus',14)} أضف ${m.name}</button>`}
   else if(c.mode==='daily'){msg='وفّر وقتك: الجدولة الأسبوعية تحجز وجبتك لكل أيام الدراسة دفعة واحدة.';act=`<button class="btn btn-ghost btn-sm mt12" data-a="mode" data-v="weekly">${ic('cal',14)} التبديل إلى أسبوعي</button>`}
   else msg='جدولك جاهز. أكّد الطلب ليصل للبوفية قبل الفسحة.';
   return `<div class="card ai-card"><div class="row between"><span class="row" style="color:var(--orange)">${ic('bot',20)}<b style="color:var(--text);font-size:14px">المساعد الذكي</b></span><span class="chip mono">smart</span></div>
@@ -1042,7 +1050,7 @@ function prepMini(scope){
   const agg={};scope.filter(o=>o.status!=='delivered').forEach(o=>o.items.forEach(i=>{agg[i.id]=(agg[i.id]||0)+i.qty}));
   const rows=Object.entries(agg).sort((a,b)=>b[1]-a[1]);
   return `<div class="card"><div class="card-head"><h3>${ic('chef',18)} الكميات المطلوب تجهيزها</h3></div>
-   ${rows.length?rows.map(([id,q])=>`<div class="cline"><span class="ce">${MENU_BY[id].emoji}</span><div class="cn">${MENU_BY[id].name}</div><b class="mono" style="color:var(--orange)">×${q}</b></div>`).join('')
+   ${rows.length?rows.map(([id,q])=>`<div class="cline"><span class="ce">${mby(id).emoji}</span><div class="cn">${mby(id).name}</div><b class="mono" style="color:var(--orange)">×${q}</b></div>`).join('')
    :`<p class="small muted">لا توجد كميات متبقية للتجهيز.</p>`}
    <button class="btn btn-ghost btn-sm w100 mt12" data-a="nav" data-v="prep">${ic('chart',14)} ملخص التجهيز الكامل</button></div>`;
 }
@@ -1067,7 +1075,7 @@ function vPrep(){
     os.forEach(o=>o.items.forEach(i=>{const a=agg[i.id]=agg[i.id]||{q:0,done:0};a.q+=i.qty;if(['ready','delivered'].includes(o.status))a.done+=i.qty}));
     const rows=Object.entries(agg).sort((a,b)=>b[1].q-a[1].q);
     return `<div class="card"><div class="card-head"><h3>${BREAKS[b].name} <span class="mono muted small">${BREAKS[b].time}</span></h3><span class="chip mono">${os.length} طلب</span></div>
-    ${rows.length?`<table class="tbl"><thead><tr><th>الوجبة</th><th>المطلوب</th><th style="width:40%">الجاهز</th></tr></thead><tbody>${rows.map(([id,a])=>`<tr><td>${MENU_BY[id].emoji} ${MENU_BY[id].name}</td><td class="mono"><b>${a.q}</b></td><td><div class="row"><div class="prog grow"><i style="width:${a.done/a.q*100}%"></i></div><span class="mono tiny">${a.done}/${a.q}</span></div></td></tr>`).join('')}</tbody></table>`
+    ${rows.length?`<table class="tbl"><thead><tr><th>الوجبة</th><th>المطلوب</th><th style="width:40%">الجاهز</th></tr></thead><tbody>${rows.map(([id,a])=>`<tr><td>${mby(id).emoji} ${mby(id).name}</td><td class="mono"><b>${a.q}</b></td><td><div class="row"><div class="prog grow"><i style="width:${a.done/a.q*100}%"></i></div><span class="mono tiny">${a.done}/${a.q}</span></div></td></tr>`).join('')}</tbody></table>`
     :`<p class="small muted">لا توجد طلبات لهذه الفسحة.</p>`}</div>`;
   };
   return `<div class="page-head"><div><h1>ملخص التجهيز <span class="sep">|</span> <span class="en">prep.summary</span></h1><p class="muted">جهّز الكميات المطلوبة فعلياً فقط — التخطيط المسبق هو أساس تقليل الهدر.</p></div></div>
@@ -1075,7 +1083,7 @@ function vPrep(){
   <div class="two">${brkBlock('b1')}${brkBlock('b2')}</div>
   <div class="card mt16"><div class="card-head"><h3>${ic('chart',18)} توقع الطلب للأيام القادمة</h3><span class="chip mono">demand.forecast</span></div>
    ${ids.length?`<div class="tbl-wrap"><table class="tbl mx"><thead><tr><th>الوجبة</th>${week.map(x=>`<th style="text-align:center">${DAY_AR[parseISO(x).getDay()]}<div class="tiny mono">${fmtShort(x)}</div></th>`).join('')}<th style="text-align:center">المجموع</th></tr></thead><tbody>
-   ${ids.map(id=>{const vals=week.map(x=>live.filter(o=>o.date===x).reduce((a,o)=>a+o.items.filter(i=>i.id===id).reduce((s,i)=>s+i.qty,0),0));return `<tr><td>${MENU_BY[id].emoji} ${MENU_BY[id].name}</td>${vals.map(v=>`<td class="n ${v?'':'z'}">${v||'·'}</td>`).join('')}<td class="n" style="color:var(--orange)">${vals.reduce((a,b)=>a+b,0)}</td></tr>`}).join('')}</tbody></table></div>`
+   ${ids.map(id=>{const vals=week.map(x=>live.filter(o=>o.date===x).reduce((a,o)=>a+o.items.filter(i=>i.id===id).reduce((s,i)=>s+i.qty,0),0));return `<tr><td>${mby(id).emoji} ${mby(id).name}</td>${vals.map(v=>`<td class="n ${v?'':'z'}">${v||'·'}</td>`).join('')}<td class="n" style="color:var(--orange)">${vals.reduce((a,b)=>a+b,0)}</td></tr>`}).join('')}</tbody></table></div>`
    :`<p class="small muted">لا توجد طلبات مجدولة خلال الأيام القادمة.</p>`}</div>
   <div class="stats mt16">
    <div class="card stat hl"><div class="sl">${ic('leaf',15)} نسبة تقليل الهدر</div><div class="sv">${w.reduction==null?'—':Math.round(w.reduction)+'%'}</div><div class="ss">مقارنة بمعدل هدر مرجعي ${WASTE_BASELINE*100}% للبيع المباشر</div></div>
