@@ -821,12 +821,6 @@ function renderAuth(){
       ${logo('xl')}
       <p class="tagline">اطلب فسحتك مسبقاً.. جاهز بضغطة كود</p>
       <p class="sub">جدول وجبات البوفية المدرسية يومياً أو أسبوعياً أو شهرياً، واستلمها جاهزة في الفسحة برمز QR — تجهيز دقيق حسب الطلب وهدر أقل.</p>
-      <div class="snip"><div class="snip-bar"><div class="dots"><i></i><i></i><i></i></div><span>dashboard.cook</span></div>
-<pre><span class="ln">01</span><span class="k">const</span> order = <span class="k">await</span> endCook.schedule({
-<span class="ln">02</span>  meal: <span class="s">"صب دجاج تيكا"</span>,
-<span class="ln">03</span>  plan: <span class="s">"weekly"</span>, break: <span class="s">"08:30"</span>
-<span class="ln">04</span>});
-<span class="ln">05</span><span class="c">// [status] order_ready_for_pickup ✓</span></pre></div>
     </div>
     <div class="auth-card card">${A.step==='otp'&&OTP?otpForm():authForm()}</div>
    </div></div>`;

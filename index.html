@@ -39,7 +39,7 @@ img{display:block}
 /* nav */
 .nav{position:fixed;inset:0 0 auto;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:16px 28px;transition:background .4s}
 .nav.solid{background:rgba(255,61,0,.82);box-shadow:0 8px 30px rgba(194,24,91,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.pill{display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.pill{display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);}
 .pill a{padding:8px 16px;border-radius:999px;font-size:14px;color:#fff;font-weight:600;transition:.25s}
 .pill a:hover,.pill a.on{background:#fff;color:#E64A19}
 .btn{display:inline-flex;align-items:center;gap:9px;padding:11px 20px;border-radius:999px;font-weight:600;font-size:15px;transition:transform .25s var(--ease),box-shadow .25s,background .25s;white-space:nowrap;position:relative;overflow:hidden}
@@ -53,12 +53,12 @@ img{display:block}
 @keyframes shine{0%,60%{left:-60%}100%{left:130%}}
 
 /* ---------- HERO: countdown + orbit ---------- */
-.hero{position:relative;height:300vh}
+.hero{position:relative;height:190vh}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:linear-gradient(135deg,#FF3D00 0%,#FF6D00 35%,#FF9100 60%,#FF4081 100%)}
 .aura{position:absolute;inset:-20%;background:
   radial-gradient(40% 35% at 50% 50%,rgba(255,235,59,.45),transparent 70%),
   radial-gradient(35% 35% at 15% 85%,rgba(233,30,99,.55),transparent 70%),
-  radial-gradient(35% 35% at 88% 15%,rgba(255,193,7,.6),transparent 70%);filter:blur(30px);animation:aura 14s ease-in-out infinite alternate}
+  radial-gradient(35% 35% at 88% 15%,rgba(255,193,7,.6),transparent 70%);filter:blur(30px)}
 @keyframes aura{to{transform:rotate(12deg) scale(1.1)}}
 .rings{position:absolute;left:50%;top:50%;width:min(140vw,1500px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .rings i{position:absolute;inset:calc(var(--k)*9%);border-radius:50%;border:2px dashed rgba(255,255,255,.28);animation:spin calc(60s + var(--k)*20s) linear infinite}
@@ -90,15 +90,15 @@ img{display:block}
 .clock .u{display:flex;flex-direction:column;align-items:center;gap:6px}
 .clock .d{font:800 clamp(52px,10vw,138px)/1 var(--mono);letter-spacing:-.04em;background:linear-gradient(180deg,#fff 35%,var(--yel));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 10px 24px rgba(180,0,60,.35));min-width:1.25em;text-align:center;font-variant-numeric:tabular-nums}
 .clock .d.tick{animation:tick .45s var(--ease)}
-@keyframes tick{0%{transform:translateY(-14%);opacity:.3;filter:blur(4px)}100%{transform:none;opacity:1}}
+@keyframes tick{0%{transform:translateY(-14%);opacity:.3}100%{transform:none;opacity:1}}
 .clock .c{font:800 clamp(40px,7vw,100px)/1 var(--mono);color:rgba(255,255,255,.6);animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.2}}
 .clock small{font:700 11px var(--mono);letter-spacing:.25em;color:#fff}
 .blabel{display:inline-flex;gap:8px;align-items:center;margin-top:18px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.5);font-size:14px;color:#fff;font-weight:600;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .blabel i{width:8px;height:8px;border-radius:50%;background:var(--yel);box-shadow:0 0 12px var(--yel);animation:blink 1.4s infinite}
 .hc .t2{align-self:start;margin-top:15vh}
-.w{display:inline-block;opacity:0;filter:blur(12px);transform:translateY(26px) scale(.96);transition:opacity .8s var(--ease),filter .8s var(--ease),transform .9s var(--ease)}
-.on .w{opacity:1;filter:blur(0);transform:none}
+.w{display:inline-block;opacity:0;transform:translateY(18px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.on .w{opacity:1;transform:none}
 .grad{background:linear-gradient(90deg,#FFF59D,var(--yel));-webkit-background-clip:text;background-clip:text;color:transparent}
 .grad:has(.w){background:none;color:inherit}
 .grad .w{background:linear-gradient(90deg,#FFF59D,var(--yel));-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
@@ -110,7 +110,7 @@ img{display:block}
 .status b{color:var(--yel)}
 
 /* ---------- REEL: horizontal restaurants ---------- */
-.reel{position:relative;height:460vh}
+.reel{position:relative;height:250vh}
 .rstage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#FF5722}
 .track{position:absolute;top:0;right:0;height:100%;width:400vw;display:flex;will-change:transform}
 .panel{position:relative;width:100vw;height:100%;flex:none;overflow:hidden;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:4vw;padding:90px 7vw 70px;
@@ -134,7 +134,7 @@ img{display:block}
 .panel .pic .blob{position:absolute;inset:0;border-radius:46% 54% 42% 58%/55% 45% 55% 45%;overflow:hidden;box-shadow:0 40px 90px -30px rgba(0,0,0,.35),0 0 0 12px rgba(255,255,255,.9),0 0 0 24px rgba(255,255,255,.25);animation:morph 12s ease-in-out infinite}
 @keyframes morph{50%{border-radius:58% 42% 55% 45%/45% 58% 42% 55%}}
 .panel .pic img{width:100%;height:100%;object-fit:cover}
-.panel .pic .badge{position:absolute;top:8%;left:-4%;padding:10px 14px;border-radius:16px;background:#fff;color:#333;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;display:flex;gap:8px;align-items:center;animation:float 5s ease-in-out infinite}
+.panel .pic .badge{position:absolute;top:8%;left:-4%;padding:10px 14px;border-radius:16px;background:#fff;color:#333;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.18);;font-size:13px;display:flex;gap:8px;align-items:center;animation:float 5s ease-in-out infinite}
 .panel .pic .badge.b2{top:auto;bottom:6%;left:auto;right:6%;animation-delay:-2.5s}
 .panel .pic .badge b{font-family:var(--mono);color:var(--c)}
 @keyframes float{50%{transform:translateY(-12px)}}
@@ -156,14 +156,14 @@ img{display:block}
 .rest h2{font-size:clamp(44px,7vw,92px);margin:12px 0 10px;line-height:1.05}
 .rest .rd{color:#fff;font-weight:500;font-size:18px;line-height:1.7;max-width:540px}
 .rest .items{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:28px}
-.ri{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ri{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.45);}
 .ri .e{font-size:28px;width:48px;height:48px;border-radius:13px;display:grid;place-items:center;background:#fff;flex:none}
 .ri b{display:block;font-size:15px}
 .ri small{font-family:var(--mono);color:rgba(255,255,255,.88);font-size:12px;direction:ltr;display:block;text-align:right}
 .ri .p{margin-inline-start:auto;font:800 14px var(--mono);color:var(--rc);background:#fff;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .rest .acts{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}
-.rest .close{color:var(--rc);position:fixed;top:22px;left:24px;z-index:3;width:48px;height:48px;border-radius:50%;background:#fff;border:0;display:grid;place-items:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.rest .rv{opacity:0;transform:translateY(30px);filter:blur(8px);transition:opacity .7s var(--ease),transform .8s var(--ease),filter .7s var(--ease)}
+.rest .close{color:var(--rc);position:fixed;top:22px;left:24px;z-index:3;width:48px;height:48px;border-radius:50%;background:#fff;border:0;display:grid;place-items:center;}
+.rest .rv{opacity:0;transform:translateY(20px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
 .rest.open .rv{opacity:1;transform:none;filter:none}
 .rest .rnav{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
 .rest .rnav button{padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;border:1.5px solid rgba(255,255,255,.6);color:#fff}
@@ -176,7 +176,7 @@ section.sec{position:relative;padding:130px max(24px,calc((100vw - 1180px)/2))}
 .eyebrow{font-family:var(--mono);letter-spacing:.3em;font-size:12px;font-weight:700;text-align:center;direction:ltr;color:var(--yel)}
 .sec h3{font-size:clamp(32px,4.6vw,56px);text-align:center;margin:12px 0 12px;line-height:1.15}
 .sec .lead{text-align:center;color:#fff;font-size:18px;max-width:600px;margin:0 auto}
-.reveal{opacity:0;transform:translateY(40px);filter:blur(6px);transition:opacity .9s var(--ease),transform 1s var(--ease),filter .9s var(--ease)}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
 .reveal.in{opacity:1;transform:none;filter:none}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:60px}
 .step{padding:28px;border-radius:22px;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.35);position:relative;overflow:hidden}
@@ -264,18 +264,14 @@ footer a{color:#fff;text-decoration:underline;text-underline-offset:3px;text-dec
       <span class="k">END COOK · SCHOOL CAFETERIA</span>
       <h1 data-split><span id="bname">الفسحة</span> <span class="grad">بعد</span></h1>
       <div class="clock" id="clock"></div>
-      <p data-split>اطلب من مطعمك المفضل في المدرسة قبل الجرس… واستلم طلبك جاهزاً بدون طابور.</p>
+      <p data-split>اطلب قبل الجرس، واستلم بدون طابور.</p>
       <div class="blabel"><i></i><span id="bnote">الطلبات مفتوحة</span></div>
     </div>
     <div id="t2" class="t2">
-      <span class="k">04 RESTAURANTS · 01 APP</span>
       <h2 data-split>أربع مطاعم. <span class="grad">طلب واحد.</span></h2>
-      <p data-split>اختر مطعمك — اضغط على أي بطاقة لتشوف المنيو.</p>
     </div>
   </div>
-  <div class="status" id="status">[break] <b id="stxt">orders_open</b></div>
   <div class="hint" id="hint"><span class="mouse"></span>مرّر للأسفل</div>
-  <div class="grain"></div>
  </div>
 </section>
 
@@ -306,37 +302,31 @@ footer a{color:#fff;text-decoration:underline;text-underline-offset:3px;text-dec
 </div>
 
 <section class="sec" id="how">
-  <div class="eyebrow reveal">// HOW IT WORKS</div>
   <h3 class="reveal">ثلاث خطوات… وفسحتك جاهزة</h3>
-  <p class="lead reveal">من الجوال إلى يدك بدون انتظار.</p>
   <div class="steps">
-    <div class="step spot reveal"><div class="n">01</div><h4>اختر مطعمك ووجبتك</h4><p>Dunkin'، شاي خثره، Subway أو شاي رقاق — السعرات والمكونات وتنبيهات الحساسية واضحة قبل الطلب.</p></div>
-    <div class="step spot reveal" style="transition-delay:.12s"><div class="n">02</div><h4>جدوِلها كما تحب</h4><p>طلب ليوم واحد، أو أسبوع كامل، أو شهر — والطلب يوصلك جاهز في الفسحة الساعة 8:30.</p></div>
-    <div class="step spot reveal" style="transition-delay:.24s"><div class="n">03</div><h4>استلم بكود QR</h4><p>تابع الحالة لحظة بلحظة: <span class="mono">queued → prep → ready</span> ثم اعرض الكود واستلم.</p></div>
+    <div class="step spot reveal"><div class="n">01</div><h4>اختر مطعمك ووجبتك</h4><p>من أي مطعم من الأربعة.</p></div>
+    <div class="step spot reveal" style="transition-delay:.12s"><div class="n">02</div><h4>جدوِلها كما تحب</h4><p>يوم، أسبوع أو شهر.</p></div>
+    <div class="step spot reveal" style="transition-delay:.24s"><div class="n">03</div><h4>استلم بكود QR</h4><p>جاهز في الفسحة 8:30.</p></div>
   </div>
 </section>
 
 <section class="sec" id="features">
-  <div class="eyebrow reveal">// FEATURES</div>
   <h3 class="reveal">مصمّم للطالب… ومريح للمطعم</h3>
-  <p class="lead reveal">كل تفصيلة تعمل فعلياً — من رمز الدخول إلى تأكيد التسليم.</p>
   <div class="feats">
-    <div class="feat spot reveal"><code>otp.<span class="g">verify</span>(code)</code><h4>دخول آمن برمز مؤقت</h4><p>رمز من 6 أرقام صالح لمدة 60 ثانية، مع لصق تلقائي وإعادة إرسال تُبطل الرمز السابق.</p>
+    <div class="feat spot reveal"><h4>دخول آمن برمز مؤقت</h4><p>برقم جوالك أو بريدك المدرسي.</p>
       <div class="vis"><div class="otpv"><span style="--i:0">4</span><span style="--i:1">8</span><span style="--i:2">2</span><span style="--i:3">9</span><span style="--i:4">1</span><span style="--i:5">3</span></div></div></div>
-    <div class="feat spot reveal" style="transition-delay:.1s"><code>schedule.<span class="g">weekly</span>()</code><h4>جدولة يومية وأسبوعية وشهرية</h4><p>اختر أيامك مرة واحدة، والنظام يحجز طلبك لكل يوم دراسي.</p>
+    <div class="feat spot reveal" style="transition-delay:.1s"><h4>جدولة يومية وأسبوعية وشهرية</h4><p>اختر أيامك مرة وحدة.</p>
       <div class="vis"><div class="calv" id="calv"></div></div></div>
-    <div class="feat spot reveal"><code>order.status = <span class="g">"ready"</span></code><h4>استلام سريع برمز QR</h4><p>لكل طلب كود استلام فريد، والمشرف يمسحه بالكاميرا أو يكتبه ويؤكد التسليم.</p>
+    <div class="feat spot reveal"><h4>استلام سريع برمز QR</h4><p>كود لكل طلب، يمسحه المشرف.</p>
       <div class="vis"><div class="qrv" id="qrv"></div></div></div>
-    <div class="feat spot reveal" style="transition-delay:.1s"><code>waste.<span class="g">reduce</span>()</code><h4>تجهيز حسب الطلب الفعلي</h4><p>كل مطعم يعرف الكميات المطلوبة لكل فسحة مسبقاً، فيجهّز ما سيُستلم فقط.</p>
+    <div class="feat spot reveal" style="transition-delay:.1s"><h4>تجهيز حسب الطلب الفعلي</h4><p>المطعم يجهّز المطلوب فقط.</p>
       <div class="vis"><div class="wastev"><div>بدون جدولة<b style="--w:85%;--c:#EF4444"></b></div><div>مع End Cook<b style="--w:30%;--c:#10B981"></b></div></div></div></div>
   </div>
 </section>
 
 <section class="cta" id="cta">
   <div class="streaks" id="streaks"></div>
-  <div class="eyebrow reveal">// READY?</div>
   <h3 class="reveal">الجرس قرّب.<br><span class="grad">اطلب الحين.</span></h3>
-  <p class="reveal">سجّل برقم جوالك أو بريدك المدرسي، وجدوِل أول طلب خلال دقيقة.</p>
   <a class="btn btn-orange btn-c reveal" href="app.html" style="font-size:17px;padding:15px 30px">ادخل إلى End Cook <span class="arr">←</span></a>
 </section>
 
@@ -400,7 +390,7 @@ function tickClock(){
   const cutoff=ms/60000>30;
   $('#bnote').textContent=nb.d>0?`أقرب فسحة ${nb.d===1?'بكرة':'يوم '+['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][nb.t.getDay()]} · ${String(nb.b.h).padStart(2,'0')}:${String(nb.b.m).padStart(2,'0')} — اطلب من الحين`:
     cutoff?`الطلبات مفتوحة حتى ${fmtT(new Date(nb.t-30*60000))}`:'أُغلق الطلب لهذه الفسحة — جدوِل للفسحة القادمة';
-  $('#stxt').textContent=cutoff||nb.d>0?'orders_open':'kitchen_preparing';
+  if($('#stxt'))$('#stxt').textContent=cutoff||nb.d>0?'orders_open':'kitchen_preparing';
 }
 const fmtT=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 tickClock();setInterval(tickClock,1000);
@@ -465,8 +455,8 @@ $('#rprog').innerHTML=KEYS.map((k,i)=>`<button data-i="${i}" style="--c:${R[k].c
 const panels=$$('.panel'),rbtn=$$('#rprog button');
 let rcur=0,ract=-1;
 function reelFrame(){
-  const t=prog(reel);rcur=lerp(rcur,t,.1);if(Math.abs(rcur-t)<.0005)rcur=t;
-  const x=clamp(rcur)*3,fi=Math.min(Math.floor(x),2),q=fi+ease(seg(x-fi,.35,.95)); // dwell on each panel, then slide
+  const t=prog(reel);rcur=lerp(rcur,t,.2);if(Math.abs(rcur-t)<.0005)rcur=t;
+  const x=clamp(rcur)*3,fi=Math.min(Math.floor(x),2),q=fi+ease(seg(x-fi,.15,.85)); // dwell on each panel, then slide
   $('#track').style.transform=`translateX(${q*100}vw)`;
   panels.forEach((pn,i)=>{const lp=q-i;
     pn.querySelector('.big').style.transform=`translateX(${lp*-35}vw)`;
