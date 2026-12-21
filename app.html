@@ -392,11 +392,11 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 'use strict';
 /* ================= Config & data ================= */
 const K = {users:'ec.users',orders:'ec.orders',sessions:'ec.sessions',carts:'ec.carts',notifs:'ec.notifs',theme:'ec.theme',lastSid:'ec.lastSid',otp:'ec.otp',sid:'ec.sid',view:'ec.view'};
-const BREAKS = { b1:{name:'الفسحة الأولى',time:'09:30'}, b2:{name:'الفسحة الثانية',time:'11:45'} };
+const BREAKS = { b1:{name:'الفسحة الأولى',time:'08:30'}, b2:{name:'الفسحة الثانية',time:'11:45'} };
 const CUTOFF_MIN = 30, OTP_TTL = 60, OTP_MAX = 5, SESSION_HOURS = 12, WASTE_BASELINE = 0.25;
 const DAY_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const CATS = {all:'كل المطاعم',dunkin:'دانكن',khathra:'شاي خثره',subway:'سبواي',ruqaq:'شاي رقاق'};
+const CATS = {all:'كل المطاعم',dunkin:"Dunkin'",khathra:'شاي خثره',subway:'Subway',ruqaq:'شاي رقاق'};
 const ALLERGENS = {gluten:'جلوتين',dairy:'ألبان',egg:'بيض',nuts:'مكسرات',sesame:'سمسم',fish:'أسماك'};
 
 const MENU = [
@@ -561,7 +561,7 @@ let seen = new Set();
 
 /* ================= Theme ================= */
 const mq = matchMedia('(prefers-color-scheme: dark)');
-function themeMode(){return localStorage.getItem(K.theme)||'auto'}
+function themeMode(){return localStorage.getItem(K.theme)||'light'}
 function isDark(){const m=themeMode();return m==='dark'||(m==='auto'&&mq.matches)}
 function applyTheme(){document.documentElement.dataset.theme=isDark()?'dark':'light';$('meta[name=theme-color]').content=isDark()?'#0D1527':'#FFFFFF'}
 mq.addEventListener?.('change',()=>{if(themeMode()==='auto'){applyTheme();rerender()}});
@@ -681,8 +681,8 @@ function renderAuth(){
       <p class="sub">جدول وجبات البوفية المدرسية يومياً أو أسبوعياً أو شهرياً، واستلمها جاهزة في الفسحة برمز QR — تجهيز دقيق حسب الطلب وهدر أقل.</p>
       <div class="snip"><div class="snip-bar"><div class="dots"><i></i><i></i><i></i></div><span>dashboard.cook</span></div>
 <pre><span class="ln">01</span><span class="k">const</span> order = <span class="k">await</span> endCook.schedule({
-<span class="ln">02</span>  meal: <span class="s">"ساندويتش دجاج مشوي"</span>,
-<span class="ln">03</span>  plan: <span class="s">"weekly"</span>, break: <span class="s">"09:30"</span>
+<span class="ln">02</span>  meal: <span class="s">"صب دجاج تيكا"</span>,
+<span class="ln">03</span>  plan: <span class="s">"weekly"</span>, break: <span class="s">"08:30"</span>
 <span class="ln">04</span>});
 <span class="ln">05</span><span class="c">// [status] order_ready_for_pickup ✓</span></pre></div>
     </div>
@@ -835,7 +835,7 @@ function vMenu(u){
   <div class="grid-main">
    <section class="col-main">
      ${scheduleCard(c,dates,u)}
-     <div class="cats">${Object.entries(CATS).map(([k,v])=>`<button class="cat ${UI.cat===k?'on':''}" data-a="cat" data-v="${k}">${v}</button>`).join('')}</div>
+     <div class="cats">${Object.entries(CATS).map(([k,v])=>`<button class="cat ${UI.cat===k?'on':''}" data-a="cat" data-v="${k}"><bdi>${v}</bdi></button>`).join('')}</div>
      <div class="meals">${meals.map(m=>mealCard(m,c,u)).join('')}</div>
    </section>
    <aside class="col-side">
@@ -883,7 +883,7 @@ function mealCard(m,c,u){
    <div class="meal-vis v-${m.cat}" data-a="meal" data-id="${m.id}" title="تفاصيل الوجبة">${m.tag?`<span class="tag">[${tagMap[m.tag]}]</span>`:''}<span class="emo">${m.emoji}</span><span class="kc">${m.kcal} kcal</span></div>
    <div class="meal-body">
      <div class="meal-title"><h4>${m.name}</h4><span class="price">${m.price} ر.س</span></div>
-     <p class="ing"><b style="color:var(--orange);font-weight:600">${CATS[m.cat]}</b> · ${m.ing.join('، ')}</p>
+     <p class="ing"><b style="color:var(--orange);font-weight:600"><bdi>${CATS[m.cat]}</bdi></b> · ${m.ing.join('، ')}</p>
      <div class="chips">${conflict.length?`<span class="chip danger">${ic('alert',12,2.2)} يحتوي ${conflict.map(a=>ALLERGENS[a]).join('، ')}</span>`:''}${m.al.filter(a=>!conflict.includes(a)).map(a=>`<span class="chip warn">${ALLERGENS[a]}</span>`).join('')}${m.warn?`<span class="chip warn">${m.warn}</span>`:''}${!m.al.length?`<span class="chip good">خالٍ من المسببات الشائعة</span>`:''}</div>
      <div class="meal-foot">${q?`<div class="stepper"><button data-a="dec" data-id="${m.id}" aria-label="إنقاص">${ic('minus',16,2.4)}</button><b>${q}</b><button data-a="inc" data-id="${m.id}" aria-label="زيادة">${ic('plus',16,2.4)}</button></div>`
        :`<button class="btn btn-orange w100" data-a="inc" data-id="${m.id}">${ic('plus',16,2.4)} طلب مسبق <span class="mono" style="font-size:11px;opacity:.85">Pre-order</span></button>`}</div>
