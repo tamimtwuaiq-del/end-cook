@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FF5722">
+<title>End Cook | اطلب فسحتك مسبقاً</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--orange:#FF5722;--amber:#FF9800;--green:#10B981;--red:#EF4444;--navy:#0D1527;--r:14px;
+  --font:'IBM Plex Sans Arabic',system-ui,'Segoe UI',Tahoma,sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+html[data-theme=light]{--bg:#FFFFFF;--card:#F8FAFC;--elev:#FFFFFF;--text:#0D1527;--muted:#5B6B84;--border:#E3E8F0;--soft:#EEF2F7;
+  --shadow:0 1px 2px rgba(13,21,39,.05),0 10px 28px rgba(13,21,39,.06);color-scheme:light}
+html[data-theme=dark]{--bg:#0D1527;--card:#121C31;--elev:#17233D;--text:#FFFFFF;--muted:#93A3BD;--border:#24324F;--soft:#1B2843;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.55;transition:background .3s,color .3s;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:disabled{cursor:not-allowed;opacity:.5}
+input,select,textarea{font:inherit;color:var(--text)}
+h1,h2,h3,h4{margin:0;line-height:1.3}
+p{margin:0}
+.mono{font-family:var(--mono);direction:ltr;unicode-bidi:isolate}
+.muted{color:var(--muted)}
+.ic{flex:none;display:block}
+.w100{width:100%}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt24{margin-top:24px}
+.small{font-size:13px}.tiny{font-size:12px}
+.hide{display:none!important}
+
+/* logo */
+.logo{display:inline-flex;align-items:flex-end;font-weight:800;letter-spacing:-.02em;direction:ltr;font-family:var(--font);font-size:28px;line-height:1;color:var(--text);position:relative;white-space:nowrap}
+.logo .lb{font-family:var(--mono);font-weight:800}
+.logo .lo{display:inline-flex;align-items:flex-end;gap:.02em;position:relative;margin:0 .02em;height:.95em}
+.logo .lo svg.bowl{width:.95em;height:.95em}
+.logo .lo svg.timer{width:.92em;height:.92em}
+.logo .hat{position:absolute;width:.75em;height:.6em;top:-.62em;left:-.42em;transform:rotate(-14deg)}
+.logo.xl{font-size:clamp(40px,6vw,68px)}
+.logo.sm{font-size:19px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:11px;font-weight:600;transition:transform .12s,filter .15s,background .2s;white-space:nowrap}
+.btn:not(:disabled):active{transform:scale(.97)}
+.btn:not(:disabled):hover{filter:brightness(1.06)}
+.btn-orange{background:var(--orange);color:#fff;box-shadow:0 6px 18px rgba(255,87,34,.28)}
+.btn-green{background:var(--green);color:#fff}
+.btn-amber{background:var(--amber);color:#fff}
+.btn-navy{background:var(--text);color:var(--bg)}
+.btn-ghost{background:var(--soft);border:1px solid var(--border)}
+.btn-danger{background:rgba(239,68,68,.12);color:var(--red)}
+.btn-sm{padding:7px 12px;font-size:13px;border-radius:9px}
+.btn-lg{padding:14px 20px;font-size:16px}
+.icon-btn{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--border);position:relative}
+.badge{position:absolute;top:-5px;left:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--orange);color:#fff;font-size:11px;display:grid;place-items:center;font-family:var(--mono)}
+
+/* theme toggle */
+.tt{display:inline-flex;gap:2px;background:var(--soft);border:1px solid var(--border);border-radius:999px;padding:3px}
+.tt button{width:34px;height:34px;border-radius:999px;display:grid;place-items:center;color:var(--muted);transition:.2s}
+.tt button.on{background:var(--elev);box-shadow:var(--shadow);color:var(--amber)}
+html[data-theme=dark] .tt button.on{color:#C7D2FE}
+
+/* form */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.inp{width:100%;padding:12px 14px;border-radius:11px;border:1.5px solid var(--border);background:var(--elev);outline:none;transition:border .2s,box-shadow .2s}
+.inp:focus{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,87,34,.14)}
+textarea.inp{resize:vertical;min-height:60px}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--border);border-radius:11px;padding:3px;gap:2px}
+.seg button{padding:7px 14px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--elev);color:var(--text);box-shadow:var(--shadow)}
+.seg.full{display:flex}.seg.full button{flex:1}
+.err{color:var(--red);font-size:13.5px;font-weight:600;display:flex;gap:6px;align-items:center}
+.ok-msg{color:var(--green);font-size:13.5px;font-weight:600}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.card-head h3{font-size:16px;display:flex;align-items:center;gap:8px}
+.en{font-family:var(--mono);font-size:.78em;color:var(--muted);font-weight:500;direction:ltr;unicode-bidi:isolate}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:999px;font-weight:600;background:var(--soft);color:var(--muted);white-space:nowrap}
+.chip.mono{font-weight:700}
+.st-pending{background:rgba(100,116,139,.16);color:var(--muted)}
+.st-prep{background:rgba(255,152,0,.16);color:#E08600}
+html[data-theme=dark] .st-prep{color:#FFB547}
+.st-ready{background:rgba(16,185,129,.16);color:var(--green)}
+.st-done{background:rgba(13,21,39,.08);color:var(--text)}
+html[data-theme=dark] .st-done{background:rgba(255,255,255,.1)}
+.st-void{background:rgba(239,68,68,.12);color:var(--red)}
+.chip.warn{background:rgba(255,152,0,.14);color:#D97706}
+.chip.danger{background:rgba(239,68,68,.13);color:var(--red)}
+.chip.good{background:rgba(16,185,129,.13);color:var(--green)}
+
+/* auth */
+.auth{min-height:100vh;display:flex;flex-direction:column;background:
+  radial-gradient(900px 500px at 85% -10%,rgba(255,87,34,.10),transparent 60%),
+  radial-gradient(700px 400px at 0% 110%,rgba(255,152,0,.10),transparent 60%),var(--bg)}
+.auth-top{display:flex;justify-content:space-between;align-items:center;padding:18px 26px}
+.auth-grid{flex:1;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;max-width:1180px;width:100%;margin:0 auto;padding:10px 26px 40px}
+.auth-hero .tagline{font-size:clamp(20px,2.4vw,28px);font-weight:700;margin-top:26px}
+.auth-hero .sub{color:var(--muted);margin-top:8px;max-width:520px}
+.snip{margin-top:28px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);max-width:540px}
+.snip-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:12px;color:var(--muted);direction:ltr}
+.snip pre{margin:0;padding:14px 16px;font-family:var(--mono);font-size:13px;line-height:1.8;direction:ltr;text-align:left;overflow:auto}
+.snip .ln{color:var(--muted);opacity:.55;margin-right:14px;user-select:none}
+.k{color:#C2410C}html[data-theme=dark] .k{color:#FF8A65}
+.s{color:#047857}html[data-theme=dark] .s{color:#34D399}
+.c{color:var(--muted)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.dots i:nth-child(2){background:#FEBC2E}.dots i:nth-child(3){background:#28C840}
+.auth-card{padding:28px;border-radius:20px}
+.auth-card h2{font-size:22px}
+.auth-card .lead{color:var(--muted);margin-top:6px;font-size:14px}
+.role-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.role-pick button{border:1.5px solid var(--border);background:var(--elev);border-radius:13px;padding:14px;text-align:right;display:flex;gap:10px;align-items:center;transition:.2s}
+.role-pick button.on{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,87,34,.12)}
+.role-pick .ri{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:rgba(255,87,34,.12);color:var(--orange)}
+.role-pick b{display:block;font-size:14.5px}.role-pick small{color:var(--muted);font-size:12px}
+.otp{display:flex;gap:9px;direction:ltr;justify-content:center}
+.otp input{width:52px;height:62px;text-align:center;font:800 26px var(--mono);border-radius:13px;border:1.5px solid var(--border);background:var(--elev);outline:none;transition:.15s;caret-color:var(--orange)}
+.otp input:focus{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,87,34,.14)}
+.otp input.f{border-color:var(--text)}
+.otp.bad input{border-color:var(--red)}
+.otp.good input{border-color:var(--green);color:var(--green)}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.timer-line{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-top:14px}
+.link{color:var(--orange);font-weight:600}
+.link:disabled{color:var(--muted)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* OTP push banner */
+#banner{position:fixed;top:12px;left:50%;transform:translate(-50%,-160%);transition:transform .45s cubic-bezier(.2,.9,.25,1.15);z-index:200;width:min(430px,calc(100% - 20px))}
+#banner.show{transform:translate(-50%,0)}
+.push{background:rgba(250,251,253,.94);color:#0D1527;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:20px;padding:13px 14px 12px;box-shadow:0 18px 50px rgba(13,21,39,.28);border:1px solid rgba(13,21,39,.08);overflow:hidden;position:relative}
+html[data-theme=dark] .push{background:rgba(28,38,62,.94);color:#fff;border-color:rgba(255,255,255,.08)}
+.push-h{display:flex;align-items:center;gap:8px;font-size:12.5px;opacity:.75}
+.push-app{width:22px;height:22px;border-radius:6px;background:var(--orange);color:#fff;display:grid;place-items:center;font:800 10px var(--mono)}
+.push-b{margin-top:7px;font-size:14px}
+.push-code{font:800 30px var(--mono);letter-spacing:.22em;direction:ltr;margin:6px 0 2px;text-align:center}
+.push-actions{display:flex;gap:8px;margin-top:8px}
+.push-actions .btn{flex:1}
+.push-bar{position:absolute;bottom:0;left:0;height:3px;background:linear-gradient(90deg,var(--orange),var(--amber));transition:width 1s linear}
+.push-x{position:absolute;top:10px;left:10px;opacity:.55}
+
+/* toasts */
+#toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:250;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(420px,calc(100% - 24px))}
+.toast{pointer-events:auto;background:var(--text);color:var(--bg);padding:11px 16px;border-radius:13px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:tin .35s cubic-bezier(.2,.9,.25,1.2);width:100%}
+.toast.out{animation:tout .3s forwards}
+.toast .ti{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.12)}
+html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
+.toast.success .ti{background:var(--green);color:#fff}.toast.error .ti{background:var(--red);color:#fff}.toast.info .ti{background:var(--orange);color:#fff}
+@keyframes tin{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes tout{to{opacity:0;transform:translateY(10px)}}
+
+/* modal */
+.backdrop{position:fixed;inset:0;background:rgba(5,10,22,.55);backdrop-filter:blur(3px);z-index:150;display:grid;place-items:center;padding:16px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px;width:min(480px,100%);max-height:90vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:pop .25s cubic-bezier(.2,.9,.25,1.2)}
+@keyframes pop{from{opacity:0;transform:scale(.95)}}
+
+/* shell */
+.shell{display:flex;min-height:100vh}
+.side{width:84px;flex:none;background:var(--card);border-inline-end:1px solid var(--border);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;z-index:30}
+.side-logo{width:46px;height:46px;border-radius:13px;background:var(--text);color:var(--bg);display:grid;place-items:center;margin-bottom:14px}
+.side nav{display:flex;flex-direction:column;gap:6px;flex:1}
+.nav-btn{width:66px;padding:9px 0 7px;border-radius:13px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font-size:11px;font-weight:600;transition:.2s}
+.nav-btn:hover{background:var(--soft);color:var(--text)}
+.nav-btn.active{background:rgba(255,87,34,.12);color:var(--orange)}
+.main-wrap{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:25;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:9px 22px;min-height:64px}
+.ftabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;direction:ltr}
+.ftab{font-family:var(--mono);font-size:12.5px;padding:8px 13px;border-radius:9px;color:var(--muted);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.ftab .ext{color:var(--amber);font-weight:800}
+.ftab.active{background:var(--card);color:var(--text);box-shadow:inset 0 -2px 0 var(--orange)}
+.top-actions{margin-inline-start:auto;display:flex;gap:10px;align-items:center}
+.user-chip{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 4px;border-radius:12px}
+.user-chip .u-txt{display:flex;flex-direction:column;text-align:left;line-height:1.25}
+.user-chip .u-txt b{font-size:13.5px;text-align:right}
+.user-chip .u-txt small{font-size:11px;color:var(--muted)}
+.avatar{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--orange),var(--amber));color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.bell-wrap{position:relative}
+.bell-panel{position:absolute;top:50px;left:0;width:350px;max-width:calc(100vw - 24px);background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.2);padding:12px;z-index:40;animation:pop .2s}
+.notif{display:flex;gap:10px;padding:10px;border-radius:11px;font-size:13.5px}
+.notif.unread{background:rgba(255,87,34,.07)}
+.notif .nd{width:8px;height:8px;border-radius:50%;background:var(--orange);margin-top:7px;flex:none}
+.notif.read .nd{background:var(--border)}
+.notif-list{max-height:360px;overflow:auto}
+.view{padding:24px;max-width:1380px;width:100%;margin:0 auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-head h1{font-size:24px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.page-head .sep{color:var(--orange);font-weight:400}
+.page-head p{margin-top:4px}
+.grid-main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.col-side{display:flex;flex-direction:column;gap:16px;position:sticky;top:84px}
+.col-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* schedule */
+.dstrip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.dcell{flex:none;width:66px;padding:9px 0;border-radius:12px;border:1.5px solid var(--border);background:var(--elev);display:flex;flex-direction:column;align-items:center;gap:2px;transition:.18s}
+.dcell small{font-size:11px;color:var(--muted)}
+.dcell b{font:800 19px var(--mono)}
+.dcell i{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--border)}
+.dcell i.has{background:var(--green);border-color:var(--green)}
+.dcell.on{border-color:var(--orange);background:rgba(255,87,34,.08)}
+.dcell.on b{color:var(--orange)}
+.dcell.sel{border-color:var(--green);background:rgba(16,185,129,.08)}
+.dcell.off{opacity:.4}
+.wdays{display:flex;gap:8px;flex-wrap:wrap}
+.wday{padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--elev);font-weight:600;font-size:13.5px;display:flex;gap:6px;align-items:center}
+.wday.on{border-color:var(--orange);color:var(--orange);background:rgba(255,87,34,.08)}
+.brks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.brk{border:1.5px solid var(--border);background:var(--elev);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
+.brk.on{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,87,34,.1)}
+.brk b{font-size:14px}
+.mcal{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.mcal div{padding:6px 0;text-align:center;border-radius:9px;background:var(--elev);border:1px solid var(--border);font-size:12px}
+.mcal div b{font:700 14px var(--mono);display:block}
+.mcal div.sel{background:rgba(255,87,34,.1);border-color:var(--orange);color:var(--orange)}
+.mcal .hd{background:none;border:0;color:var(--muted);font-weight:600}
+.lbl{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 8px}
+
+/* menu */
+.cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.cat{padding:8px 15px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:13.5px;font-weight:600;white-space:nowrap;color:var(--muted)}
+.cat.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.meals{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:16px}
+.meal{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:transform .2s,border-color .2s}
+.meal:hover{transform:translateY(-3px)}
+.meal.in{border-color:var(--orange)}
+.meal-vis{height:128px;position:relative;display:grid;place-items:center;cursor:pointer;background:var(--soft)}
+.meal-vis .emo{font-size:62px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.18));transition:transform .3s}
+.meal:hover .emo{transform:scale(1.08) rotate(-4deg)}
+.v-hot{background:radial-gradient(circle at 30% 25%,rgba(255,152,0,.38),rgba(255,87,34,.12) 65%),var(--soft)}
+.v-sandwich{background:radial-gradient(circle at 70% 30%,rgba(255,193,7,.35),rgba(255,152,0,.1) 65%),var(--soft)}
+.v-bakery{background:radial-gradient(circle at 30% 70%,rgba(214,160,90,.4),rgba(255,152,0,.08) 65%),var(--soft)}
+.v-healthy{background:radial-gradient(circle at 60% 30%,rgba(16,185,129,.32),rgba(16,185,129,.08) 65%),var(--soft)}
+.v-drinks{background:radial-gradient(circle at 40% 30%,rgba(56,189,248,.32),rgba(56,189,248,.08) 65%),var(--soft)}
+.meal-vis .tag{position:absolute;top:10px;right:10px;font:700 11px var(--mono);background:var(--text);color:var(--bg);padding:3px 8px;border-radius:7px}
+.meal-vis .kc{position:absolute;bottom:10px;left:10px;font:700 11.5px var(--mono);background:var(--elev);padding:3px 8px;border-radius:7px;border:1px solid var(--border)}
+.meal-body{padding:13px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.meal-title{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.meal-title h4{font-size:15px}
+.price{font:800 14px var(--mono);color:var(--orange);white-space:nowrap;direction:ltr}
+.ing{font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.meal-foot{margin-top:auto}
+.stepper{display:flex;align-items:center;justify-content:space-between;background:rgba(255,87,34,.1);border-radius:11px;padding:4px}
+.stepper button{width:34px;height:34px;border-radius:9px;background:var(--elev);display:grid;place-items:center;color:var(--orange)}
+.stepper b{font:800 16px var(--mono);color:var(--orange)}
+
+/* status card */
+.status-card{background:var(--elev)}
+.status-card .key{font-family:var(--mono);font-size:13px;color:var(--muted);direction:ltr;text-align:left}
+.status-card .val{font:800 17px var(--mono);direction:ltr;text-align:left;margin-top:4px;word-break:break-all}
+.status-card .val.ready{color:var(--green)}.status-card .val.prep{color:var(--amber)}.status-card .val.pending{color:var(--muted)}
+.cd{font:800 22px var(--mono);color:var(--orange);direction:ltr}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(16,185,129,.6);animation:pl 1.6s infinite}
+@keyframes pl{70%{box-shadow:0 0 0 10px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+
+/* cart */
+.cline{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--border)}
+.cline .ce{width:38px;height:38px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:20px;flex:none}
+.cline .cn{flex:1;min-width:0;font-size:13.5px;font-weight:600}
+.cline .cn small{display:block;color:var(--muted);font-weight:500;font-family:var(--mono);direction:ltr;text-align:right}
+.mini-step{display:flex;align-items:center;gap:4px}
+.mini-step button{width:26px;height:26px;border-radius:7px;background:var(--soft);border:1px solid var(--border);display:grid;place-items:center}
+.mini-step b{font:700 13px var(--mono);min-width:18px;text-align:center}
+.sumrow{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0}
+.sumrow b{font-family:var(--mono);direction:ltr}
+.total{font-size:16px;font-weight:700;border-top:1px solid var(--border);margin-top:6px;padding-top:10px}
+.total b{color:var(--orange);font-size:18px}
+.empty{text-align:center;padding:26px 10px;color:var(--muted);font-size:14px}
+.empty .ei{font-size:40px;margin-bottom:6px}
+.ai-card{background:linear-gradient(135deg,rgba(255,87,34,.06),rgba(255,152,0,.05)),var(--card)}
+.ai-card pre{margin:8px 0 0;font:500 12.5px/1.7 var(--mono);direction:ltr;text-align:left;white-space:pre-wrap}
+
+/* orders */
+.olist{display:flex;flex-direction:column;gap:16px}
+.ocard{padding:0;overflow:hidden}
+.ohead{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--elev)}
+.obody{display:grid;grid-template-columns:1fr auto;gap:20px;padding:18px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.step{display:flex;flex-direction:column;gap:7px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.step .bar{height:6px;border-radius:9px;background:var(--soft);overflow:hidden;position:relative}
+.step.done .bar{background:var(--green)}
+.step.cur .bar{background:var(--amber)}
+.step.cur.ready .bar{background:var(--green)}
+.step.cur .bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shim 1.4s infinite}
+@keyframes shim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.step.done,.step.cur{color:var(--text)}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:14px;background:var(--elev);border:1px solid var(--border);cursor:zoom-in}
+.qr{border-radius:8px;display:block}
+.pcode{font:800 22px var(--mono);letter-spacing:.18em;direction:ltr}
+.items-l{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.items-l div{display:flex;justify-content:space-between;font-size:13.5px}
+.ofoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--border);flex-wrap:wrap}
+
+/* tables & stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.stat{padding:16px}
+.stat .sl{font-size:12.5px;color:var(--muted);font-weight:600;display:flex;gap:6px;align-items:center}
+.stat .sv{font:800 28px var(--mono);margin-top:6px;direction:ltr;text-align:right}
+.stat .ss{font-size:12px;color:var(--muted);margin-top:2px}
+.stat.hl{background:linear-gradient(135deg,rgba(16,185,129,.12),rgba(16,185,129,.03)),var(--card)}
+.stat.hl .sv{color:var(--green)}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:right;font-weight:600;color:var(--muted);font-size:12.5px;padding:9px 10px;border-bottom:1px solid var(--border)}
+.tbl td{padding:11px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl-wrap{overflow-x:auto}
+
+/* staff queue */
+.qgroup{margin-bottom:18px}
+.qgh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.qgh h4{font-size:14.5px;display:flex;gap:8px;align-items:center}
+.qrow{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:12px;border:1.5px solid var(--border);background:var(--elev);margin-bottom:8px;transition:.2s}
+.qrow.s-ready{border-color:rgba(16,185,129,.5);background:rgba(16,185,129,.06)}
+.qrow.s-preparing{border-color:rgba(255,152,0,.5);background:rgba(255,152,0,.06)}
+.qrow.s-delivered{opacity:.6}
+.qidx{font:700 13px var(--mono);color:var(--muted)}
+.qmain{flex:1;min-width:0}
+.qmain b{font-family:var(--mono);direction:ltr;unicode-bidi:isolate}
+.qmain small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arrow{font-family:var(--mono);color:var(--muted)}
+.qactions{display:flex;gap:6px;align-items:center}
+.prog{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#34D399);border-radius:9px;transition:width .4s}
+.scan-v{width:100%;border-radius:14px;background:#000;aspect-ratio:1;object-fit:cover}
+.mx td.n{font-family:var(--mono);text-align:center;font-weight:700}
+.mx td.z{color:var(--muted);opacity:.5}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.sess{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px dashed var(--border)}
+.sess:last-child{border-bottom:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.theme-opt{border:1.5px solid var(--border);border-radius:13px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--elev);font-weight:600;font-size:13.5px}
+.theme-opt.on{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,87,34,.12)}
+.theme-opt .pv{width:100%;height:46px;border-radius:9px;border:1px solid var(--border)}
+
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(18px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.view.anim>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.view.anim>*:nth-child(2){animation-delay:.07s}.view.anim>*:nth-child(3){animation-delay:.14s}.view.anim>*:nth-child(4){animation-delay:.21s}
+.view.anim .meal,.view.anim .card,.view.anim .stat{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.view.anim .meal:nth-child(1){animation-delay:.15s}.view.anim .meal:nth-child(2){animation-delay:.2s}.view.anim .meal:nth-child(3){animation-delay:.25s}.view.anim .meal:nth-child(4){animation-delay:.3s}.view.anim .meal:nth-child(5){animation-delay:.35s}.view.anim .meal:nth-child(6){animation-delay:.4s}.view.anim .meal:nth-child(n+7){animation-delay:.45s}
+.auth-card{animation:rise .7s .1s cubic-bezier(.2,.8,.2,1) both}
+.auth-hero>*{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}.auth-hero>*:nth-child(2){animation-delay:.12s}.auth-hero>*:nth-child(3){animation-delay:.22s}.auth-hero>*:nth-child(4){animation-delay:.32s}
+.btn-orange{background:linear-gradient(135deg,#FF5722,#FF7A3D);position:relative;overflow:hidden}
+.btn-orange::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s}
+.btn-orange:not(:disabled):hover::after{transform:translateX(120%)}
+.meal{transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .35s}
+.meal:hover{box-shadow:0 18px 40px rgba(255,87,34,.14)}
+.back-home{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px;font-weight:600}
+.back-home:hover{color:var(--orange)}
+
+/* responsive */
+@media (max-width:1280px){.user-chip .u-txt{display:none}.top>.logo{display:none}}
+@media (max-width:1100px){.grid-main{grid-template-columns:1fr}.col-side{position:static}}
+@media (max-width:900px){.auth-grid{grid-template-columns:1fr;gap:24px}.auth-hero .snip{display:none}.two{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .shell{flex-direction:column}
+  .side{position:fixed;bottom:0;top:auto;right:0;left:0;width:100%;height:auto;flex-direction:row;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-inline-end:0;border-top:1px solid var(--border);justify-content:space-around}
+  .side-logo{display:none}
+  .side nav{flex-direction:row;flex:1;justify-content:space-around}
+  .nav-btn{width:auto;flex:1}
+  .view{padding:16px 14px 100px}
+  .top{padding:8px 12px}
+  .ftabs,.dots,.user-chip .u-txt{display:none}
+  .obody{grid-template-columns:1fr}
+  .qrbox{align-self:center}
+  .otp input{width:44px;height:56px;font-size:22px}
+  .three{grid-template-columns:1fr 1fr 1fr}
+  .qrow{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="banner" role="status" aria-live="polite"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal"></div>
+<noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
+
+<script>
+'use strict';
+/* ================= Config & data ================= */
+const K = {users:'ec.users',orders:'ec.orders',sessions:'ec.sessions',carts:'ec.carts',notifs:'ec.notifs',theme:'ec.theme',lastSid:'ec.lastSid',otp:'ec.otp',sid:'ec.sid',view:'ec.view'};
+const BREAKS = { b1:{name:'الفسحة الأولى',time:'09:30'}, b2:{name:'الفسحة الثانية',time:'11:45'} };
+const CUTOFF_MIN = 30, OTP_TTL = 60, OTP_MAX = 5, SESSION_HOURS = 12, WASTE_BASELINE = 0.25;
+const DAY_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const CATS = {all:'الكل',hot:'أطباق ساخنة',sandwich:'ساندويتشات',bakery:'مخبوزات',healthy:'خيارات صحية',drinks:'مشروبات'};
+const ALLERGENS = {gluten:'جلوتين',dairy:'ألبان',egg:'بيض',nuts:'مكسرات',sesame:'سمسم'};
+const MENU = [
+  {id:'m01',name:'ساندويتش دجاج مشوي',cat:'sandwich',price:9,kcal:420,p:32,cb:38,f:14,emoji:'🥪',ing:['صدر دجاج مشوي','خبز بر','خس','طماطم','صوص زبادي'],al:['gluten','dairy'],tag:'top_pick'},
+  {id:'m02',name:'طبق فول بالزيت',cat:'hot',price:7,kcal:380,p:18,cb:46,f:12,emoji:'🫘',ing:['فول مدمس','زيت زيتون','كمون','ليمون','خبز تميس'],al:['gluten']},
+  {id:'m03',name:'شكشوكة بالبيض',cat:'hot',price:8,kcal:350,p:20,cb:18,f:21,emoji:'🍳',ing:['بيض بلدي','طماطم','فلفل رومي','بصل','بهارات'],al:['egg'],tag:'hot'},
+  {id:'m04',name:'معصوب بالموز والعسل',cat:'hot',price:10,kcal:540,p:9,cb:88,f:16,emoji:'🍌',ing:['خبز بر','موز','عسل','قشطة'],al:['gluten','dairy'],warn:'سعرات مرتفعة'},
+  {id:'m05',name:'سلطة دجاج بالكينوا',cat:'healthy',price:14,kcal:310,p:28,cb:24,f:10,emoji:'🥗',ing:['دجاج مشوي','كينوا','خيار','طماطم كرزية','ليمون'],al:[],tag:'fit'},
+  {id:'m06',name:'فطيرة جبن وزعتر',cat:'bakery',price:5,kcal:290,p:11,cb:34,f:12,emoji:'🫓',ing:['عجينة طازجة','جبن عكاوي','زعتر','زيت زيتون'],al:['gluten','dairy','sesame']},
+  {id:'m07',name:'كرواسون بالجبن',cat:'bakery',price:6,kcal:330,p:9,cb:31,f:19,emoji:'🥐',ing:['زبدة','دقيق','جبن شيدر'],al:['gluten','dairy','egg']},
+  {id:'m08',name:'زبادي بالفواكه والشوفان',cat:'healthy',price:7,kcal:240,p:12,cb:34,f:6,emoji:'🥣',ing:['زبادي يوناني','شوفان','فراولة','توت','عسل'],al:['dairy','gluten']},
+  {id:'m09',name:'برجر لحم صغير',cat:'sandwich',price:12,kcal:560,p:27,cb:42,f:30,emoji:'🍔',ing:['لحم بقري','خبز بريوش','جبن','خس','صوص خاص'],al:['gluten','dairy','sesame'],warn:'سعرات مرتفعة'},
+  {id:'m10',name:'لفائف حمص وخضار',cat:'healthy',price:8,kcal:330,p:12,cb:44,f:11,emoji:'🌯',ing:['حمص','خبز تورتيلا','جزر','خس','طحينة'],al:['gluten','sesame']},
+  {id:'m11',name:'عصير برتقال طازج',cat:'drinks',price:5,kcal:110,p:2,cb:26,f:0,emoji:'🍊',ing:['برتقال طازج 100%'],al:[]},
+  {id:'m12',name:'حليب بالتمر',cat:'drinks',price:4,kcal:190,p:8,cb:30,f:5,emoji:'🥛',ing:['حليب طازج','تمر سكري'],al:['dairy']},
+  {id:'m13',name:'ماء معدني',cat:'drinks',price:1,kcal:0,p:0,cb:0,f:0,emoji:'💧',ing:['ماء معدني 330 مل'],al:[]},
+  {id:'m14',name:'كوكيز الشوفان والمكسرات',cat:'bakery',price:4,kcal:210,p:4,cb:28,f:9,emoji:'🍪',ing:['شوفان','لوز','جوز','عسل'],al:['nuts','gluten']}
+];
+const MENU_BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
+const STATUS = {
+  pending:{ar:'قيد الانتظار',code:'queued',key:'order_queued',cls:'st-pending'},
+  preparing:{ar:'قيد التحضير',code:'prep',key:'order_in_preparation',cls:'st-prep'},
+  ready:{ar:'جاهز للاستلام',code:'ready',key:'order_ready_for_pickup',cls:'st-ready'},
+  delivered:{ar:'تم التسليم',code:'done',key:'order_delivered',cls:'st-done'},
+  cancelled:{ar:'ملغي',code:'void',key:'order_cancelled',cls:'st-void'}
+};
+const FLOW = ['pending','preparing','ready'];
+const NAV_AR = {menu:'الطلب',orders:'التتبع',history:'السجل',account:'الحساب',queue:'الطابور',prep:'التجهيز'};
+
+/* ================= Utils ================= */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const LS = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){localStorage.setItem(k,JSON.stringify(v))}
+};
+const pad = n=>String(n).padStart(2,'0');
+const iso = d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseISO = s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const todayISO = ()=>iso(new Date());
+const fmtDate = s=>{const d=parseISO(s);return `${DAY_AR[d.getDay()]} ${d.getDate()} ${MONTH_AR[d.getMonth()]}`};
+const fmtShort = s=>{const d=parseISO(s);return `${d.getDate()} ${MONTH_AR[d.getMonth()]}`};
+const fmtTime = ts=>new Date(ts).toLocaleTimeString('ar-SA-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
+const fmtDT = ts=>{const d=new Date(ts);return `${d.getDate()} ${MONTH_AR[d.getMonth()]} · ${fmtTime(ts)}`};
+const money = n=>`${(+n).toFixed(2)} ر.س`;
+const r2 = n=>Math.round(n*100)/100;
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd = n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const plural = (n,one,two,many)=> n===1?one:n===2?two:`${n} ${many}`;
+function breakDT(date,brk){const d=parseISO(date);const [h,m]=BREAKS[brk].time.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()}
+function orderable(date,brk){return breakDT(date,brk)-Date.now()>CUTOFF_MIN*60000}
+function isSchoolDay(d){return d.getDay()<=4}
+function schoolDays(n,brk,requireOrderable=true){
+  const out=[];const d=new Date();d.setHours(0,0,0,0);let g=0;
+  while(out.length<n&&g<200){const s=iso(d);if(isSchoolDay(d)&&(!requireOrderable||orderable(s,brk)))out.push(s);d.setDate(d.getDate()+1);g++}
+  return out;
+}
+function fmtCD(ms){if(ms<=0)return '00:00:00';const s=Math.floor(ms/1000);return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`}
+function device(){const u=navigator.userAgent;const b=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Chrome\//.test(u)?'Chrome':/Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'Browser';
+  const o=/Windows/.test(u)?'Windows':/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iOS':/Mac OS/.test(u)?'macOS':/Linux/.test(u)?'Linux':'';return `${b} · ${o}`}
+function initials(n){const p=String(n).trim().split(/\s+/);return (p[0]?.[0]||'')+(p[1]?.[0]||'')}
+
+/* ================= Icons & logo ================= */
+const I = {
+  cal:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 8v4l3 2"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6.2"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  redo:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  code:'<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>',
+  queue:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  wallet:'<rect x="2" y="6" width="20" height="14" rx="3"/><path d="M16 13h2M2 10h20"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>',
+  leaf:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5-6"/>',
+  chef:'<path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V20H6z"/><path d="M6 17h12"/>',
+  alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+  bolt:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>'
+};
+const ic=(n,s=20,sw=1.8)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const SVG_HAT = `<svg class="hat" viewBox="0 0 44 36" aria-hidden="true"><path d="M12 24c-6 0-9.5-4.4-8.5-9C4.6 10 9.6 7.6 14 9.6 15.2 4 20.6.8 26 2.4c3.4 1 5.8 3.6 6.6 6.8C37 7.4 42 10.6 41.6 15.4 41.3 20 37.6 23.4 33 24" fill="none" stroke="#FF5722" stroke-width="3.2" stroke-linecap="round"/><path d="M12.5 22v10h20V22" fill="none" stroke="#FF5722" stroke-width="3.2" stroke-linejoin="round"/><path d="M12.5 27.5h20" stroke="#FF5722" stroke-width="2.6"/></svg>`;
+const SVG_BOWL = `<svg class="bowl" viewBox="0 0 40 40" aria-hidden="true"><path d="M14 3c-2.4 3 2.4 4.6 0 8M20 2c-2.4 3 2.4 4.6 0 8M26 3c-2.4 3 2.4 4.6 0 8" stroke="#FF5722" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M3 17h34a17 15 0 0 1-34 0z" fill="#FF5722"/><rect x="12" y="34.5" width="16" height="4" rx="2" fill="#FF5722"/></svg>`;
+const SVG_TIMER = `<svg class="timer" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="23" r="14" fill="none" stroke="#FF9800" stroke-width="4"/><rect x="15.5" y="1.5" width="9" height="5" rx="1.6" fill="#FF9800"/><path d="M20 6.5v3M31 9.5l3-3" stroke="#FF9800" stroke-width="3.6" stroke-linecap="round"/><path d="M20 15v8.5l5 3" fill="none" stroke="#FF9800" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function logo(size=''){return `<div class="logo ${size}" aria-label="End Cook"><span class="lb">&lt;/</span><span>End&nbsp;C</span><span class="lo">${SVG_HAT}${SVG_BOWL}${SVG_TIMER}</span><span>k</span><span class="lb">/&gt;</span></div>`}
+
+/* ================= QR encoder (Version 3, ECC-M, byte mode) ================= */
+function gfMul(x,y){let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z}
+function rsDivisor(deg){const r=new Array(deg-1).fill(0);r.push(1);let root=1;for(let i=0;i<deg;i++){for(let j=0;j<r.length;j++){r[j]=gfMul(r[j],root);if(j+1<r.length)r[j]^=r[j+1]}root=gfMul(root,2)}return r}
+function rsRemainder(data,div){const r=div.map(()=>0);for(const b of data){const f=b^r.shift();r.push(0);div.forEach((c,i)=>r[i]^=gfMul(c,f))}return r}
+function qrMatrix(text){
+  const size=29,ECC=26,DATA=44;
+  const bytes=[...new TextEncoder().encode(text)].slice(0,42);
+  const bits=[];const put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>>i)&1)};
+  put(4,4);put(bytes.length,8);bytes.forEach(b=>put(b,8));
+  put(0,Math.min(4,DATA*8-bits.length));while(bits.length%8)bits.push(0);
+  const data=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b)}
+  for(let p=0xEC;data.length<DATA;p^=0xEC^0x11)data.push(p);
+  const all=data.concat(rsRemainder(data,rsDivisor(ECC)));
+  const M=Array.from({length:size},()=>Array(size).fill(false)),F=Array.from({length:size},()=>Array(size).fill(false));
+  const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true};
+  for(let i=0;i<size;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+  [[3,3],[size-4,3],[3,size-4]].forEach(([cx,cy])=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=size||y>=size)continue;const d=Math.max(Math.abs(dx),Math.abs(dy));set(x,y,d!==2&&d!==4)}});
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(22+dx,22+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
+  const fd=0;let rem=fd;for(let i=0;i<10;i++)rem=(rem<<1)^((rem>>>9)*0x537);const fb=((fd<<10)|rem)^0x5412;const g=i=>((fb>>>i)&1)===1;
+  for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+  for(let i=0;i<8;i++)set(size-1-i,8,g(i));for(let i=8;i<15;i++)set(8,size-15+i,g(i));set(8,size-8,true);
+  let k=0;
+  for(let right=size-1;right>=1;right-=2){if(right===6)right=5;for(let v=0;v<size;v++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?size-1-v:v;if(!F[y][x]&&k<all.length*8){M[y][x]=((all[k>>>3]>>>(7-(k&7)))&1)===1;k++}}}
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!F[y][x]&&(x+y)%2===0)M[y][x]=!M[y][x];
+  return M;
+}
+function qrSvg(text,px=150){const M=qrMatrix(text),q=3,t=M.length+q*2;let d='';M.forEach((row,y)=>row.forEach((v,x)=>{if(v)d+=`M${x+q} ${y+q}h1v1h-1z`}));
+  return `<svg class="qr" viewBox="0 0 ${t} ${t}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#0D1527"/></svg>`}
+const qrPayload = o=>`ENDCOOK|${o.id}|${o.code}`;
+
+/* ================= State ================= */
+const S = {users:{},orders:[],sessions:{},carts:{},notifs:{}};
+function load(){S.users=LS.get(K.users,{});S.orders=LS.get(K.orders,[]);S.sessions=LS.get(K.sessions,{});S.carts=LS.get(K.carts,{});S.notifs=LS.get(K.notifs,{})}
+function rawNow(){return [K.orders,K.notifs,K.users,K.sessions].map(k=>localStorage.getItem(k)||'').join('|')}
+let lastRaw='';
+function save(){LS.set(K.users,S.users);LS.set(K.orders,S.orders);LS.set(K.sessions,S.sessions);LS.set(K.carts,S.carts);LS.set(K.notifs,S.notifs);lastRaw=rawNow()}
+function mutate(fn){load();const r=fn();save();return r}
+
+let SID = sessionStorage.getItem(K.sid) || localStorage.getItem(K.lastSid) || '';
+function session(){const s=S.sessions[SID];return s&&Date.now()<s.expiresAt?s:null}
+function me(){const s=session();return s?S.users[s.userId]:null}
+function target(u=me()){return u?(u.role==='staff'?'staff':u.id):null}
+function pushNotif(to,text,kind='info'){(S.notifs[to]=S.notifs[to]||[]).unshift({id:uid(),text,kind,at:Date.now(),read:false});S.notifs[to]=S.notifs[to].slice(0,60)}
+
+const UI = {view:sessionStorage.getItem(K.view)||'',cat:'all',bell:false,sDate:'',sBrk:'all',pDate:'',pick:null,cartErr:''};
+const A = {step:'form',role:'student',name:'',ident:'',err:'',otpErr:'',busy:false};
+{const r=(location.hash.match(/r=(\w+)/)||[])[1];const map={grill:'sandwich',bakery:'bakery',healthy:'healthy'};if(map[r]){UI.cat=map[r];UI.view='menu';sessionStorage.setItem(K.view,'menu')}}
+let lastView='';
+let OTP = (()=>{try{return JSON.parse(sessionStorage.getItem(K.otp)||'null')}catch(e){return null}})();
+if(OTP){A.step='otp';A.role=OTP.role;A.ident=OTP.display;A.name=OTP.name||''}
+let seen = new Set();
+
+/* ================= Theme ================= */
+const mq = matchMedia('(prefers-color-scheme: dark)');
+function themeMode(){return localStorage.getItem(K.theme)||'auto'}
+function isDark(){const m=themeMode();return m==='dark'||(m==='auto'&&mq.matches)}
+function applyTheme(){document.documentElement.dataset.theme=isDark()?'dark':'light';$('meta[name=theme-color]').content=isDark()?'#0D1527':'#FFFFFF'}
+mq.addEventListener?.('change',()=>{if(themeMode()==='auto'){applyTheme();rerender()}});
+function themeToggle(){const d=isDark();return `<div class="tt" role="group" aria-label="تبديل الثيم"><button class="${d?'':'on'}" data-a="theme" data-v="light" title="الوضع النهاري">${ic('sun',18)}</button><button class="${d?'on':''}" data-a="theme" data-v="dark" title="الوضع الليلي">${ic('moon',17)}</button></div>`}
+
+/* ================= Toast & modal ================= */
+function toast(text,kind='success',ms=3200){
+  const el=document.createElement('div');el.className=`toast ${kind}`;
+  el.innerHTML=`<span class="ti">${ic(kind==='error'?'alert':kind==='info'?'bell':'check',15,2.2)}</span><span class="grow">${text}</span>`;
+  $('#toasts').appendChild(el);setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),300)},ms);
+}
+function modal(html){$('#modal').innerHTML=`<div class="backdrop" data-a="closeModalBg"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
+function closeModal(){stopScan();$('#modal').innerHTML=''}
+let confirmCb=null;
+function confirmBox(title,text,yes,cb,danger=true){confirmCb=cb;modal(`<h3 style="font-size:18px">${title}</h3><p class="muted mt8">${text}</p><div class="row mt24"><button class="btn ${danger?'btn-danger':'btn-orange'} grow" data-a="confirmYes">${yes}</button><button class="btn btn-ghost grow" data-a="closeModal">تراجع</button></div>`)}
+
+/* ================= Identity helpers ================= */
+function normIdent(raw){
+  const v=String(raw||'').trim();
+  if(v.includes('@')){const e=v.toLowerCase();return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e)?{key:'e:'+e,display:e,kind:'email'}:null}
+  let d=v.replace(/[\s\-()]/g,'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+  if(d.startsWith('+966'))d='0'+d.slice(4);else if(d.startsWith('00966'))d='0'+d.slice(5);else if(d.startsWith('966'))d='0'+d.slice(3);else if(/^5\d{8}$/.test(d))d='0'+d;
+  return /^05\d{8}$/.test(d)?{key:'p:'+d,display:d,kind:'phone'}:null;
+}
+function maskIdent(o){if(o.kind==='email'){const [a,b]=o.display.split('@');return `${a.slice(0,2)}•••@${b}`}return `${o.display.slice(0,3)} ••• ${o.display.slice(-3)}`}
+
+/* ================= OTP flow ================= */
+function saveOtp(){OTP?sessionStorage.setItem(K.otp,JSON.stringify(OTP)):sessionStorage.removeItem(K.otp)}
+function genCode(){return String(rnd(1000000)).padStart(6,'0')}
+function sendOtp(){
+  if(A.busy)return;
+  A.err='';
+  const id=normIdent(A.ident);
+  if(!id){A.err='أدخل رقم جوال سعودي صحيح (05XXXXXXXX) أو بريداً مدرسياً صالحاً.';return renderAuth()}
+  load();const ex=S.users[id.key];
+  if(ex&&ex.role!==A.role){A.err=`هذا الحساب مسجّل بدور «${ex.role==='staff'?'مشرف بوفية':'طالب'}». اختر الدور الصحيح.`;return renderAuth()}
+  if(!ex&&A.name.trim().length<3){A.err='حساب جديد: أدخل اسمك الكامل لإنشاء الحساب.';return renderAuth()}
+  A.busy=true;renderAuth();
+  setTimeout(()=>{
+    OTP={code:genCode(),key:id.key,display:id.display,kind:id.kind,role:A.role,name:ex?ex.name:A.name.trim(),isNew:!ex,expiresAt:Date.now()+OTP_TTL*1000,attempts:0,banner:true,sentAt:Date.now()};
+    saveOtp();A.busy=false;A.step='otp';A.otpErr='';renderAuth();renderBanner();
+  },650);
+}
+function resendOtp(){
+  if(!OTP)return;
+  if(OTP.code&&Date.now()<OTP.expiresAt)return;
+  OTP.code=genCode();OTP.expiresAt=Date.now()+OTP_TTL*1000;OTP.attempts=0;OTP.banner=true;OTP.sentAt=Date.now();saveOtp();
+  A.otpErr='';renderAuth();renderBanner();toast('تم إرسال رمز جديد وإبطال الرمز السابق','info');
+}
+function otpValue(){return $$('.otp input').map(i=>i.value).join('')}
+function otpFail(msg){A.otpErr=msg;renderAuth();const o=$('.otp');if(o){o.classList.add('bad','shake');setTimeout(()=>o.classList.remove('shake'),400)}}
+function verifyOtp(code){
+  if(!OTP)return;
+  if(!/^\d{6}$/.test(code))return otpFail('أدخل الرمز كاملاً (6 أرقام).');
+  if(!OTP.code)return otpFail('تم إيقاف هذا الرمز. اطلب رمزاً جديداً.');
+  if(Date.now()>OTP.expiresAt)return otpFail('انتهت صلاحية الرمز. اضغط «إعادة إرسال الرمز» للحصول على رمز جديد.');
+  if(code!==OTP.code){
+    OTP.attempts++;const left=OTP_MAX-OTP.attempts;
+    if(left<=0){OTP.code=null;OTP.expiresAt=0;OTP.banner=false;saveOtp();renderBanner();return otpFail('تم إيقاف الرمز بعد محاولات خاطئة متعددة. اطلب رمزاً جديداً.')}
+    saveOtp();return otpFail(`رمز التحقق غير صحيح. المحاولات المتبقية: ${left}`);
+  }
+  const o=$('.otp');if(o)o.classList.add('good');
+  const info=OTP;let user;
+  mutate(()=>{
+    user=S.users[info.key];
+    if(!user){
+      let no;do{no=(info.role==='staff'?'STF-':'STU-')+(1000+rnd(9000))}while(Object.values(S.users).some(u=>u.studentNo===no));
+      user=S.users[info.key]={id:info.key,name:info.name,identifier:info.display,kind:info.kind,role:info.role,studentNo:no,wallet:0,allergies:[],createdAt:Date.now()};
+    }
+    user.lastLogin=Date.now();
+    SID=uid()+uid();
+    S.sessions[SID]={id:SID,userId:user.id,startedAt:Date.now(),expiresAt:Date.now()+SESSION_HOURS*3600e3,device:device()};
+  });
+  sessionStorage.setItem(K.sid,SID);localStorage.setItem(K.lastSid,SID);
+  OTP=null;saveOtp();renderBanner();A.step='form';A.otpErr='';A.ident='';A.name='';
+  UI.view=user.role==='staff'?'queue':'menu';sessionStorage.setItem(K.view,UI.view);
+  seen=new Set((S.notifs[target(user)]||[]).map(n=>n.id));
+  setTimeout(()=>{render();toast(`أهلاً ${esc(user.name.split(' ')[0])}، تم التحقق وفتح الجلسة بنجاح`)},350);
+}
+function fillOtp(digits,from=0){
+  const boxes=$$('.otp input');const d=String(digits).replace(/\D/g,'').split('');
+  d.forEach((c,i)=>{if(boxes[from+i]){boxes[from+i].value=c;boxes[from+i].classList.add('f')}});
+  const next=boxes.find(b=>!b.value);(next||boxes[boxes.length-1]).focus();
+  $('.otp')?.classList.remove('bad');
+  if(boxes.every(b=>b.value))verifyOtp(otpValue());
+}
+
+/* ================= Banner (push notification with code) ================= */
+function renderBanner(){
+  const b=$('#banner');
+  if(!OTP||!OTP.banner||!OTP.code||Date.now()>OTP.expiresAt){b.classList.remove('show');return}
+  const left=Math.max(0,OTP.expiresAt-Date.now());
+  b.innerHTML=`<div class="push">
+    <button class="push-x" data-a="closeBanner" aria-label="إغلاق">${ic('x',16)}</button>
+    <div class="push-h"><span class="push-app">&lt;/&gt;</span><b>End Cook</b><span>· رسالة نصية · الآن</span></div>
+    <div class="push-b">رمز التحقق الخاص بك لتسجيل الدخول إلى End Cook. صالح لمدة <b class="mono" id="bn-left">${Math.ceil(left/1000)}</b> ثانية، لا تشاركه مع أي شخص.</div>
+    <div class="push-code">${OTP.code}</div>
+    <div class="push-actions"><button class="btn btn-sm btn-ghost" data-a="copyOtp">${ic('copy',15)} نسخ الرمز</button><button class="btn btn-sm btn-orange" data-a="autofillOtp">${ic('bolt',15)} تعبئة تلقائية</button></div>
+    <div class="push-bar" id="bn-bar" style="width:${left/(OTP_TTL*10)}%"></div></div>`;
+  requestAnimationFrame(()=>{if(OTP&&OTP.banner&&OTP.code&&Date.now()<OTP.expiresAt)b.classList.add('show')});
+}
+function copyText(t){
+  const done=()=>toast('تم نسخ الرمز — الصقه في خانات التحقق','info');
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(done,()=>fallback());else fallback();
+  function fallback(){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('تعذّر النسخ، أدخل الرمز يدوياً','error')}ta.remove()}
+}
+
+/* ================= Auth screen ================= */
+function renderAuth(){
+  const app=$('#app');
+  app.innerHTML=`<div class="auth">
+   <div class="auth-top"><a href="index.html" class="back-home" title="الصفحة الرئيسية">${logo('sm')}</a><div class="row"><a href="index.html" class="back-home">→ جولة في المدرسة</a>${themeToggle()}</div></div>
+   <div class="auth-grid">
+    <div class="auth-hero">
+      ${logo('xl')}
+      <p class="tagline">اطلب فسحتك مسبقاً.. جاهز بضغطة كود</p>
+      <p class="sub">جدول وجبات البوفية المدرسية يومياً أو أسبوعياً أو شهرياً، واستلمها جاهزة في الفسحة برمز QR — تجهيز دقيق حسب الطلب وهدر أقل.</p>
+      <div class="snip"><div class="snip-bar"><div class="dots"><i></i><i></i><i></i></div><span>dashboard.cook</span></div>
+<pre><span class="ln">01</span><span class="k">const</span> order = <span class="k">await</span> endCook.schedule({
+<span class="ln">02</span>  meal: <span class="s">"ساندويتش دجاج مشوي"</span>,
+<span class="ln">03</span>  plan: <span class="s">"weekly"</span>, break: <span class="s">"09:30"</span>
+<span class="ln">04</span>});
+<span class="ln">05</span><span class="c">// [status] order_ready_for_pickup ✓</span></pre></div>
+    </div>
+    <div class="auth-card card">${A.step==='otp'&&OTP?otpForm():authForm()}</div>
+   </div></div>`;
+  if(A.step==='otp'&&OTP){const b=$$('.otp input');(b.find(x=>!x.value)||b[0])?.focus()}
+}
+function authForm(){
+  return `<h2>تسجيل الدخول</h2><p class="lead">سنرسل رمز تحقق مؤقتاً لمرة واحدة إلى جوالك أو بريدك المدرسي.</p>
+  <div class="lbl">نوع الحساب</div>
+  <div class="role-pick">
+    <button class="${A.role==='student'?'on':''}" data-a="role" data-v="student"><span class="ri">${ic('user',20)}</span><span><b>طالب</b><small>طلب وجدولة الوجبات</small></span></button>
+    <button class="${A.role==='staff'?'on':''}" data-a="role" data-v="staff"><span class="ri">${ic('chef',20)}</span><span><b>مشرف بوفية</b><small>إدارة التجهيز والتسليم</small></span></button>
+  </div>
+  <div class="field mt16"><label for="f-ident">رقم الجوال أو البريد المدرسي</label>
+    <input class="inp mono" id="f-ident" dir="ltr" style="text-align:right" autocomplete="username" inputmode="email" placeholder="05XXXXXXXX  أو  name@school.edu.sa" value="${esc(A.ident)}"></div>
+  <div class="field mt12"><label for="f-name">الاسم الكامل <span class="tiny">(للحسابات الجديدة)</span></label>
+    <input class="inp" id="f-name" autocomplete="name" placeholder="مثال: محمد عبدالله العتيبي" value="${esc(A.name)}"></div>
+  ${A.err?`<div class="err mt12">${ic('alert',16)}${A.err}</div>`:''}
+  <button class="btn btn-orange btn-lg w100 mt16" data-a="sendOtp" ${A.busy?'disabled':''}>${A.busy?'<span class="spin"></span> جارٍ الإرسال…':`${ic('shield',18)} إرسال رمز التحقق`}</button>
+  <p class="tiny muted mt12" style="text-align:center">بالمتابعة فإنك توافق على شروط استخدام End Cook وسياسة الخصوصية المدرسية.</p>`;
+}
+function otpForm(){
+  const left=Math.max(0,OTP.expiresAt-Date.now());const alive=OTP.code&&left>0;
+  return `<button class="link small row" data-a="editIdent">${ic('redo',15)} تعديل البيانات</button>
+  <h2 class="mt12">أدخل رمز التحقق</h2>
+  <p class="lead">أرسلنا رمزاً من 6 أرقام إلى <b class="mono">${esc(maskIdent(OTP))}</b>${OTP.isNew?' — سيتم إنشاء حسابك بعد التحقق.':''}</p>
+  <div class="otp mt24" dir="ltr">${[0,1,2,3,4,5].map(i=>`<input class="otp-box" data-i="${i}" inputmode="numeric" pattern="[0-9]*" ${i===0?'autocomplete="one-time-code"':'autocomplete="off"'} aria-label="الرقم ${i+1}">`).join('')}</div>
+  ${A.otpErr?`<div class="err mt12" style="justify-content:center">${ic('alert',16)}${A.otpErr}</div>`:''}
+  <div class="timer-line"><span class="muted" id="otp-timer">${alive?`ينتهي الرمز خلال <b class="mono">${fmtCD(left).slice(3)}</b>`:'<span style="color:var(--red)">انتهت صلاحية الرمز</span>'}</span>
+  <button class="link" id="resend-btn" data-a="resendOtp" ${alive?'disabled':''}>إعادة إرسال الرمز</button></div>
+  <button class="btn btn-orange btn-lg w100 mt16" data-a="verifyOtp">${ic('check',18)} تحقق ودخول</button>
+  ${alive&&!OTP.banner?`<button class="link small w100 mt12" data-a="showBanner">عرض إشعار الرمز مجدداً</button>`:''}`;
+}
+
+/* ================= Cart & schedule ================= */
+function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'daily',date:'',days:[0,1,2,3,4],brk:'b1',pay:'wallet',note:''};return S.carts[u.id]}
+function ensureDate(c){const d=schoolDays(10,c.brk);if(!d.includes(c.date))c.date=d[0]||''}
+function scheduledDates(c){
+  ensureDate(c);
+  if(c.mode==='daily')return c.date?[c.date]:[];
+  const start=schoolDays(1,c.brk)[0];if(!start)return [];
+  const span=c.mode==='weekly'?7:28;const out=[];const d=parseISO(start);
+  for(let i=0;i<span;i++){const s=iso(d);if(isSchoolDay(d)&&c.days.includes(d.getDay())&&orderable(s,c.brk))out.push(s);d.setDate(d.getDate()+1)}
+  return out;
+}
+function spanDays(c){const start=schoolDays(1,c.brk)[0];if(!start)return [];const span=c.mode==='weekly'?7:28;const out=[];const d=parseISO(start);for(let i=0;i<span;i++){if(isSchoolDay(d))out.push(iso(d));d.setDate(d.getDate()+1)}return out}
+function cartLines(c){return Object.entries(c.items).map(([id,q])=>MENU_BY[id]&&q>0?{...MENU_BY[id],qty:q}:null).filter(Boolean)}
+function newOrderId(){let id;do{id='ORD-'+(1000+rnd(9000))}while(S.orders.some(o=>o.id===id));return id}
+function newPickCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c;do{c=Array.from({length:6},()=>A[rnd(A.length)]).join('')}while(S.orders.some(o=>o.code===c&&!['delivered','cancelled'].includes(o.status)));return c}
+
+function confirmOrder(){
+  let res;
+  mutate(()=>{
+    const u=S.users[session().userId];const c=getCart(u);const dates=scheduledDates(c);const lines=cartLines(c);
+    if(!lines.length){res={err:'السلة فارغة، أضف وجبة واحدة على الأقل.'};return}
+    if(!dates.length){res={err:c.mode==='daily'?'لا يوجد يوم متاح للفسحة المختارة.':'اختر يوماً واحداً على الأقل من أيام الأسبوع.'};return}
+    const per=r2(lines.reduce((a,l)=>a+l.price*l.qty,0));const total=r2(per*dates.length);
+    if(c.pay==='wallet'&&u.wallet<total){res={err:`رصيد المحفظة غير كافٍ (المطلوب ${money(total)}). اشحن رصيدك من صفحة الحساب أو اختر الدفع عند الاستلام.`};return}
+    if(c.pay==='wallet')u.wallet=r2(u.wallet-total);
+    const groupId=uid(),now=Date.now();
+    dates.forEach(d=>S.orders.push({id:newOrderId(),groupId,userId:u.id,userName:u.name,studentNo:u.studentNo,
+      items:lines.map(l=>({id:l.id,name:l.name,emoji:l.emoji,qty:l.qty,price:l.price,kcal:l.kcal})),total:per,date:d,brk:c.brk,mode:c.mode,pay:c.pay,
+      note:c.note.trim(),status:'pending',code:newPickCode(),createdAt:now,history:[{s:'pending',at:now}]}));
+    c.items={};c.note='';
+    pushNotif('staff',`طلب جديد من ${u.name} (${u.studentNo}) — ${plural(dates.length,'يوم واحد','يومان','أيام')} · ${BREAKS[c.brk].name}`,'new');
+    res={ok:true,n:dates.length,total};
+  });
+  if(res.err){UI.cartErr=res.err;rerender();toast(res.err,'error',4200);return}
+  UI.cartErr='';UI.view='orders';sessionStorage.setItem(K.view,'orders');rerender();
+  toast(`تم تأكيد ${res.n>1?res.n+' طلبات مجدولة':'طلبك'} بإجمالي ${money(res.total)} — رمز الاستلام جاهز`);
+}
+
+/* ================= Order transitions ================= */
+function setStatus(id,to,by){
+  let ok=false;
+  mutate(()=>{
+    const o=S.orders.find(x=>x.id===id);if(!o)return;
+    const allowed={pending:['preparing','cancelled'],preparing:['ready'],ready:['delivered']};
+    if(!(allowed[o.status]||[]).includes(to))return;
+    o.status=to;o.history.push({s:to,at:Date.now(),by});ok=true;
+    const msg={preparing:`بدأ تحضير طلبك ${o.id} لـ${BREAKS[o.brk].name} 👨‍🍳`,ready:`طلبك ${o.id} جاهز للاستلام! اعرض رمز ${o.code} عند البوفية ✅`,delivered:`تم تسليم طلبك ${o.id}. بالعافية 🍽️`,cancelled:`تم إلغاء الطلب ${o.id}`}[to];
+    if(by==='staff')pushNotif(o.userId,msg,to);
+    if(to==='cancelled'){
+      if(o.pay==='wallet'&&S.users[o.userId]){S.users[o.userId].wallet=r2(S.users[o.userId].wallet+o.total)}
+      pushNotif('staff',`ألغى ${o.userName} الطلب ${o.id} (${fmtShort(o.date)})`,'cancelled');
+    }
+  });
+  return ok;
+}
+
+/* ================= Shell ================= */
+function render(){
+  load();applyTheme();
+  const u=me();
+  if(!u){
+    if(SID&&S.sessions[SID]&&Date.now()>=S.sessions[SID].expiresAt){mutate(()=>{delete S.sessions[SID]});SID=''}
+    renderAuth();renderBanner();return;
+  }
+  renderShell(u);
+}
+function rerender(){
+  const a=document.activeElement;const id=a&&a.id;const val=a&&'value' in a?a.value:null;let ss=null;try{ss=a.selectionStart}catch(e){}
+  const y=window.scrollY;render();window.scrollTo(0,y);
+  if(id){const n=document.getElementById(id);if(n){n.focus({preventScroll:true});if(val!=null&&n.value!==val)n.value=val;try{if(ss!=null)n.setSelectionRange(ss,ss)}catch(e){}}}
+}
+function tabsFor(u){return u.role==='staff'
+  ?[['queue','queue.live','queue'],['prep','prep.summary','chart'],['account','account.cfg','gear']]
+  :[['menu','menu.json','cal'],['orders','orders.live','clock'],['history','history.log','hist'],['account','account.cfg','gear']]}
+function renderShell(u){
+  const tabs=tabsFor(u);if(!tabs.some(t=>t[0]===UI.view))UI.view=tabs[0][0];
+  const ns=S.notifs[target(u)]||[];const unread=ns.filter(n=>!n.read).length;
+  setTimeout(()=>{lastView=UI.view},0);
+  const extOf=f=>f.endsWith('json')?'{}':f.endsWith('live')?'◉':f.endsWith('log')?'≡':f.endsWith('cfg')?'⚙':'</>';
+  $('#app').innerHTML=`<div class="shell">
+   <aside class="side">
+     <button class="side-logo" data-a="nav" data-v="${tabs[0][0]}" title="End Cook">${ic('code',22,2.2)}</button>
+     <nav>${tabs.map(t=>`<button class="nav-btn ${UI.view===t[0]?'active':''}" data-a="nav" data-v="${t[0]}">${ic(t[2],21)}<span>${NAV_AR[t[0]]}</span></button>`).join('')}</nav>
+     <button class="nav-btn" data-a="logout" title="تسجيل الخروج">${ic('out',21)}<span>خروج</span></button>
+   </aside>
+   <div class="main-wrap">
+    <header class="top">
+      ${logo('sm')}
+      <div class="dots" style="margin-inline-start:8px"><i></i><i></i><i></i></div>
+      <div class="ftabs">${tabs.map(t=>`<button class="ftab ${UI.view===t[0]?'active':''}" data-a="nav" data-v="${t[0]}"><span class="ext">${extOf(t[1])}</span>${t[1]}</button>`).join('')}</div>
+      <div class="top-actions">
+        ${themeToggle()}
+        <div class="bell-wrap"><button class="icon-btn" data-a="bell" aria-label="الإشعارات">${ic('bell',19)}${unread?`<b class="badge">${unread}</b>`:''}</button>${UI.bell?bellPanel(ns):''}</div>
+        <button class="user-chip" data-a="nav" data-v="account"><span class="u-txt"><b>${esc(u.name)}</b><small class="mono">${u.role==='staff'?'Cafeteria Staff · '+u.studentNo:'Student ID · '+u.studentNo}</small></span><span class="avatar">${esc(initials(u.name))}</span></button>
+      </div>
+    </header>
+    <main class="view ${UI.view!==lastView?'anim':''}" id="view">${VIEWS[UI.view](u)}</main>
+   </div></div>`;
+}
+function bellPanel(ns){
+  return `<div class="bell-panel" data-stop>
+   <div class="row between" style="padding:4px 6px 10px"><b>الإشعارات</b>${ns.some(n=>!n.read)?`<button class="link small" data-a="readAll">تعليم الكل كمقروء</button>`:''}</div>
+   <div class="notif-list">${ns.length?ns.map(n=>`<div class="notif ${n.read?'read':'unread'}"><span class="nd"></span><div class="grow">${esc(n.text)}<div class="tiny muted mono" style="text-align:right">${fmtDT(n.at)}</div></div></div>`).join(''):`<div class="empty"><div class="ei">🔔</div>لا توجد إشعارات بعد</div>`}</div></div>`;
+}
+
+/* ================= Student: menu & scheduling ================= */
+function vMenu(u){
+  const c=getCart(u);const dates=scheduledDates(c);const lines=cartLines(c);
+  const per=r2(lines.reduce((a,l)=>a+l.price*l.qty,0));const total=r2(per*dates.length);
+  const act=activeOrders(u.id);
+  const meals=MENU.filter(m=>UI.cat==='all'||m.cat===UI.cat);
+  return `<div class="page-head"><div><h1>لوحة تحكم الطالب <span class="sep">|</span> <span class="en">Student Dashboard</span></h1>
+    <p class="muted">مرحباً ${esc(u.name.split(' ')[0])} 👋 اختر وجباتك وجدولها قبل الفسحة، واستلمها جاهزة بكود.</p></div>
+    <span class="chip mono">${u.studentNo}</span></div>
+  <div class="grid-main">
+   <section class="col-main">
+     ${scheduleCard(c,dates,u)}
+     <div class="cats">${Object.entries(CATS).map(([k,v])=>`<button class="cat ${UI.cat===k?'on':''}" data-a="cat" data-v="${k}">${v}</button>`).join('')}</div>
+     <div class="meals">${meals.map(m=>mealCard(m,c,u)).join('')}</div>
+   </section>
+   <aside class="col-side">
+     ${statusCard(act[0])}
+     ${cartCard(c,lines,dates,per,total,u)}
+     ${assistantCard(u,c,lines)}
+   </aside>
+  </div>`;
+}
+function scheduleCard(c,dates,u){
+  const mine=new Set(S.orders.filter(o=>o.userId===u.id&&o.status!=='cancelled'&&o.brk===c.brk).map(o=>o.date));
+  let body='';
+  if(c.mode==='daily'){
+    const days=schoolDays(10,c.brk);
+    body=`<div class="lbl">اختر يوم الاستلام</div><div class="dstrip">${days.map(d=>{const x=parseISO(d);return `<button class="dcell ${d===c.date?'on':''}" data-a="date" data-v="${d}"><small>${DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small>${MONTH_AR[x.getMonth()]}</small><i class="${mine.has(d)?'has':''}" title="${mine.has(d)?'لديك طلب في هذا اليوم':''}"></i></button>`}).join('')}</div>`;
+  }else{
+    const span=spanDays(c);const sel=new Set(dates);
+    body=`<div class="lbl">أيام الاستلام ${c.mode==='weekly'?'خلال الأسبوع القادم':'خلال الأسابيع الأربعة القادمة'}</div>
+    <div class="wdays">${[0,1,2,3,4].map(d=>`<button class="wday ${c.days.includes(d)?'on':''}" data-a="wday" data-v="${d}">${c.days.includes(d)?ic('check',14,2.4):''}${DAY_AR[d]}</button>`).join('')}</div>
+    <div class="lbl">معاينة الجدول · <span class="mono" style="color:var(--orange)">${dates.length}</span> ${dates.length===1?'يوم':'أيام'}${dates.length?` (${fmtShort(dates[0])} ← ${fmtShort(dates[dates.length-1])})`:''}</div>
+    ${c.mode==='weekly'
+      ?`<div class="dstrip">${span.map(d=>{const x=parseISO(d);return `<div class="dcell ${sel.has(d)?'sel':'off'}"><small>${DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small>${MONTH_AR[x.getMonth()]}</small><i class="${mine.has(d)?'has':''}"></i></div>`}).join('')}</div>`
+      :`<div class="mcal">${[0,1,2,3,4].map(d=>`<div class="hd">${DAY_AR[d]}</div>`).join('')}${monthCells(span,sel)}</div>`}`;
+  }
+  return `<div class="card">
+    <div class="card-head"><h3>${ic('cal',18)} جدولة الوجبات <span class="en">| Meal Scheduling</span></h3>
+     <div class="seg">${[['daily','يومي'],['weekly','أسبوعي'],['monthly','شهري']].map(([k,v])=>`<button class="${c.mode===k?'on':''}" data-a="mode" data-v="${k}">${v}</button>`).join('')}</div></div>
+    ${body}
+    <div class="lbl">وقت الاستلام</div>
+    <div class="brks">${Object.entries(BREAKS).map(([k,b])=>`<button class="brk ${c.brk===k?'on':''}" data-a="brk" data-v="${k}"><b>${b.name}</b><span class="mono muted">${b.time}</span></button>`).join('')}</div>
+    <p class="tiny muted mt12 row">${ic('info',14)} يُغلق استقبال الطلبات قبل موعد الفسحة بـ ${CUTOFF_MIN} دقيقة لضمان التجهيز في الوقت المحدد.</p>
+  </div>`;
+}
+function monthCells(span,sel){
+  if(!span.length)return '';
+  const first=parseISO(span[0]).getDay();let h='';
+  for(let i=0;i<first;i++)h+='<div style="visibility:hidden"></div>';
+  span.forEach(d=>{const x=parseISO(d);h+=`<div class="${sel.has(d)?'sel':''}"><b>${x.getDate()}</b>${MONTH_AR[x.getMonth()].slice(0,5)}</div>`});
+  return h;
+}
+function mealCard(m,c,u){
+  const q=c.items[m.id]||0;const conflict=m.al.filter(a=>(u.allergies||[]).includes(a));
+  const tagMap={top_pick:'top_pick',hot:'hot',fit:'fit'};
+  return `<article class="meal ${q?'in':''}">
+   <div class="meal-vis v-${m.cat}" data-a="meal" data-id="${m.id}" title="تفاصيل الوجبة">${m.tag?`<span class="tag">[${tagMap[m.tag]}]</span>`:''}<span class="emo">${m.emoji}</span><span class="kc">${m.kcal} kcal</span></div>
+   <div class="meal-body">
+     <div class="meal-title"><h4>${m.name}</h4><span class="price">${m.price} ر.س</span></div>
+     <p class="ing">${m.ing.join('، ')}</p>
+     <div class="chips">${conflict.length?`<span class="chip danger">${ic('alert',12,2.2)} يحتوي ${conflict.map(a=>ALLERGENS[a]).join('، ')}</span>`:''}${m.al.filter(a=>!conflict.includes(a)).map(a=>`<span class="chip warn">${ALLERGENS[a]}</span>`).join('')}${m.warn?`<span class="chip warn">${m.warn}</span>`:''}${!m.al.length?`<span class="chip good">خالٍ من المسببات الشائعة</span>`:''}</div>
+     <div class="meal-foot">${q?`<div class="stepper"><button data-a="dec" data-id="${m.id}" aria-label="إنقاص">${ic('minus',16,2.4)}</button><b>${q}</b><button data-a="inc" data-id="${m.id}" aria-label="زيادة">${ic('plus',16,2.4)}</button></div>`
+       :`<button class="btn btn-orange w100" data-a="inc" data-id="${m.id}">${ic('plus',16,2.4)} طلب مسبق <span class="mono" style="font-size:11px;opacity:.85">Pre-order</span></button>`}</div>
+   </div></article>`;
+}
+function activeOrders(uid){return S.orders.filter(o=>o.userId===uid&&['pending','preparing','ready'].includes(o.status)&&breakDT(o.date,o.brk)+3*3600e3>Date.now()).sort((a,b)=>{const r={ready:0,preparing:1,pending:2};return breakDT(a.date,a.brk)-breakDT(b.date,b.brk)||r[a.status]-r[b.status]})}
+function statusCard(o){
+  if(!o)return `<div class="card status-card"><div class="key">[status]</div><div class="val pending">no_active_orders</div><p class="small muted mt8">لا توجد طلبات نشطة حالياً. أضف وجبتك وأكّد الطلب لتبدأ.</p></div>`;
+  const cls={pending:'pending',preparing:'prep',ready:'ready'}[o.status];
+  return `<div class="card status-card"><div class="row between"><div class="key">[status]</div>${o.status==='ready'?'<span class="pulse"></span>':''}</div>
+   <div class="val ${cls}">${STATUS[o.status].key}</div>
+   <div class="row between mt12"><span class="cd" data-cd="${breakDT(o.date,o.brk)}">--:--:--</span><span class="small muted">${BREAKS[o.brk].name} · ${fmtShort(o.date)}</span></div>
+   <button class="btn btn-ghost btn-sm w100 mt12" data-a="nav" data-v="orders">${ic('clock',15)} تتبع الطلب ${o.id}</button></div>`;
+}
+function cartCard(c,lines,dates,per,total,u){
+  const kcal=lines.reduce((a,l)=>a+l.kcal*l.qty,0);
+  return `<div class="card">
+   <div class="card-head" style="margin-bottom:6px"><h3>${ic('cart',18)} سلة الطلب</h3><span class="mono tiny muted">cart.items = ${lines.reduce((a,l)=>a+l.qty,0)}</span></div>
+   ${lines.length?lines.map(l=>`<div class="cline"><span class="ce">${l.emoji}</span><div class="cn">${l.name}<small>${l.qty} × ${l.price} = ${r2(l.qty*l.price)} SAR</small></div>
+     <div class="mini-step"><button data-a="dec" data-id="${l.id}">${ic('minus',13,2.4)}</button><b>${l.qty}</b><button data-a="inc" data-id="${l.id}">${ic('plus',13,2.4)}</button></div>
+     <button class="muted" data-a="del" data-id="${l.id}" aria-label="حذف">${ic('trash',16)}</button></div>`).join('')
+     :`<div class="empty"><div class="ei">🍽️</div>السلة فارغة — اختر وجبتك من القائمة</div>`}
+   ${lines.length?`<div class="mt12">
+     <div class="sumrow"><span>قيمة الطلب لليوم</span><b>${money(per)}</b></div>
+     <div class="sumrow"><span>السعرات لليوم</span><b>${kcal} kcal</b></div>
+     <div class="sumrow"><span>الأيام المجدولة (${{daily:'يومي',weekly:'أسبوعي',monthly:'شهري'}[c.mode]})</span><b>× ${dates.length}</b></div>
+     <div class="sumrow"><span>وقت الاستلام</span><span>${BREAKS[c.brk].name} · <span class="mono">${BREAKS[c.brk].time}</span></span></div>
+     <div class="sumrow total"><span>الإجمالي</span><b>${money(total)}</b></div>
+     <div class="lbl">طريقة الدفع</div>
+     <div class="seg full"><button class="${c.pay==='wallet'?'on':''}" data-a="pay" data-v="wallet">المحفظة · <span class="mono">${u.wallet.toFixed(2)}</span></button><button class="${c.pay==='cash'?'on':''}" data-a="pay" data-v="cash">نقداً عند الاستلام</button></div>
+     ${c.pay==='wallet'&&u.wallet<total?`<p class="tiny mt8" style="color:var(--amber)">الرصيد الحالي لا يغطي الإجمالي — <button class="link tiny" data-a="nav" data-v="account">اشحن المحفظة</button></p>`:''}
+     <textarea class="inp mt12" id="cart-note" rows="2" placeholder="ملاحظة للبوفية (اختياري): بدون بصل، صوص جانبي…">${esc(c.note)}</textarea>
+     ${UI.cartErr?`<div class="err mt8">${ic('alert',15)}${UI.cartErr}</div>`:''}
+     <button class="btn btn-orange btn-lg w100 mt12" data-a="confirm" ${dates.length?'':'disabled'}>${ic('check',18,2.4)} تأكيد الطلب ${dates.length>1?`(${dates.length} أيام)`:''}</button>
+     <button class="btn btn-ghost btn-sm w100 mt8" data-a="clearCart">إفراغ السلة</button></div>`:''}
+  </div>`;
+}
+function assistantCard(u,c,lines){
+  const past=S.orders.filter(o=>o.userId===u.id&&o.status!=='cancelled');
+  const cnt={};past.forEach(o=>o.items.forEach(i=>cnt[i.id]=(cnt[i.id]||0)+i.qty));
+  const fav=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  const kcal=lines.reduce((a,l)=>a+l.kcal*l.qty,0);
+  let msg,act='';
+  if(lines.length&&kcal>700){msg='وجبتك تتجاوز 700 سعرة، جرّب إضافة ماء بدل العصير أو خياراً صحياً.';act=`<button class="btn btn-ghost btn-sm mt12" data-a="inc" data-id="m13">${ic('plus',14)} أضف ماء معدني</button>`}
+  else if(lines.length&&!lines.some(l=>l.cat==='drinks')){msg='لم تضف مشروباً بعد — الحليب بالتمر خيار مغذٍّ للفسحة.';act=`<button class="btn btn-ghost btn-sm mt12" data-a="inc" data-id="m12">${ic('plus',14)} أضف حليب بالتمر</button>`}
+  else if(fav&&!c.items[fav[0]]){const m=MENU_BY[fav[0]];msg=`وجبتك المفضلة «${m.name}» — طلبتها ${fav[1]} مرات. أضفها للجدول؟`;act=`<button class="btn btn-ghost btn-sm mt12" data-a="inc" data-id="${m.id}">${ic('plus',14)} أضف ${m.name}</button>`}
+  else if(c.mode==='daily'){msg='وفّر وقتك: الجدولة الأسبوعية تحجز وجبتك لكل أيام الدراسة دفعة واحدة.';act=`<button class="btn btn-ghost btn-sm mt12" data-a="mode" data-v="weekly">${ic('cal',14)} التبديل إلى أسبوعي</button>`}
+  else msg='جدولك جاهز. أكّد الطلب ليصل للبوفية قبل الفسحة.';
+  return `<div class="card ai-card"><div class="row between"><span class="row" style="color:var(--orange)">${ic('bot',20)}<b style="color:var(--text);font-size:14px">المساعد الذكي</b></span><span class="chip mono">smart</span></div>
+   <pre><span class="k">const</span> assistant = <span class="s">"${esc(msg)}"</span>;</pre>${act}</div>`;
+}
+
+/* ================= Student: tracking ================= */
+function vOrders(u){
+  const act=activeOrders(u.id);
+  return `<div class="page-head"><div><h1>تتبع الطلبات <span class="sep">|</span> <span class="en">orders.live</span></h1><p class="muted">تحديث لحظي لحالة كل طلب من البوفية. اعرض رمز QR أو الكود عند الاستلام.</p></div>
+   <button class="btn btn-orange" data-a="nav" data-v="menu">${ic('plus',16,2.4)} طلب جديد</button></div>
+   ${act.length?`<div class="olist">${act.map(orderCard).join('')}</div>`:`<div class="card empty" style="padding:50px 20px"><div class="ei">🧾</div><b style="color:var(--text)">لا توجد طلبات نشطة</b><p class="mt8">اطلب وجبتك الآن وستظهر هنا مع رمز الاستلام.</p><button class="btn btn-orange mt16" data-a="nav" data-v="menu">ابدأ الطلب</button></div>`}`;
+}
+function orderCard(o){
+  const idx=FLOW.indexOf(o.status);
+  return `<div class="card ocard">
+   <div class="ohead"><b class="mono">#${o.id}</b><span class="chip mono ${STATUS[o.status].cls}">[${STATUS[o.status].code}]</span><span class="small muted">${fmtDate(o.date)} · ${BREAKS[o.brk].name} <span class="mono">${BREAKS[o.brk].time}</span></span>
+    <span style="margin-inline-start:auto" class="chip">${{daily:'يومي',weekly:'أسبوعي',monthly:'شهري'}[o.mode]}</span></div>
+   <div class="obody"><div>
+     <div class="steps">${FLOW.map((s,i)=>`<div class="step ${i<idx?'done':i===idx?'cur':''} ${s==='ready'?'ready':''}"><span class="bar"></span>${STATUS[s].ar}</div>`).join('')}</div>
+     <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name} <span class="mono muted">×${i.qty}</span></span><span class="mono">${r2(i.price*i.qty)} SAR</span></div>`).join('')}
+       <div style="border-top:1px dashed var(--border);padding-top:6px"><b>الإجمالي</b><b class="mono" style="color:var(--orange)">${money(o.total)}</b></div></div>
+     <p class="tiny muted mt8">الدفع: ${o.pay==='wallet'?'المحفظة (مدفوع)':'نقداً عند الاستلام'}${o.note?` · ملاحظة: ${esc(o.note)}`:''}</p>
+   </div>
+   <div class="qrbox" data-a="qr" data-id="${o.id}" title="تكبير رمز الاستلام">${qrSvg(qrPayload(o),140)}<span class="pcode">${o.code}</span><span class="tiny muted">رمز الاستلام</span></div></div>
+   <div class="ofoot"><span class="row small"><span class="muted">الوقت المتبقي للفسحة</span><b class="mono" style="color:var(--orange)" data-cd="${breakDT(o.date,o.brk)}">--:--:--</b></span>
+     ${o.status==='pending'?`<button class="btn btn-danger btn-sm" data-a="cancel" data-id="${o.id}">${ic('x',14,2.4)} إلغاء الطلب</button>`:`<span class="tiny muted">آخر تحديث ${fmtTime(o.history[o.history.length-1].at)}</span>`}</div>
+  </div>`;
+}
+
+/* ================= Student: history ================= */
+function vHistory(u){
+  const mine=S.orders.filter(o=>o.userId===u.id).sort((a,b)=>b.createdAt-a.createdAt||b.date.localeCompare(a.date));
+  const past=mine.filter(o=>['delivered','cancelled'].includes(o.status)||breakDT(o.date,o.brk)+3*3600e3<=Date.now());
+  const done=mine.filter(o=>o.status==='delivered');
+  const spent=r2(mine.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+o.total,0));
+  const avgK=done.length?Math.round(done.reduce((a,o)=>a+o.items.reduce((x,i)=>x+i.kcal*i.qty,0),0)/done.length):0;
+  return `<div class="page-head"><div><h1>سجل الطلبات <span class="sep">|</span> <span class="en">history.log</span></h1><p class="muted">كل طلباتك السابقة مع إمكانية إعادة الطلب بضغطة واحدة.</p></div></div>
+  <div class="stats">
+   <div class="card stat"><div class="sl">${ic('queue',15)} إجمالي الطلبات</div><div class="sv">${mine.length}</div></div>
+   <div class="card stat hl"><div class="sl">${ic('check',15)} تم استلامها</div><div class="sv">${done.length}</div></div>
+   <div class="card stat"><div class="sl">${ic('wallet',15)} إجمالي الإنفاق</div><div class="sv">${spent.toFixed(2)}</div><div class="ss">ريال سعودي</div></div>
+   <div class="card stat"><div class="sl">${ic('bolt',15)} متوسط السعرات للوجبة</div><div class="sv">${avgK||'—'}</div><div class="ss">kcal</div></div>
+  </div>
+  <div class="card">${past.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطلب</th><th>التاريخ</th><th>الوجبات</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>
+   ${past.map(o=>{const st=['delivered','cancelled'].includes(o.status)?o.status:(o.status==='ready'?'ready':o.status);return `<tr><td class="mono">#${o.id}</td><td>${fmtShort(o.date)}<div class="tiny muted">${BREAKS[o.brk].name}</div></td>
+   <td>${o.items.map(i=>`${i.emoji} ${i.name} ×${i.qty}`).join('<br>')}</td><td class="mono">${o.total.toFixed(2)}</td>
+   <td><span class="chip mono ${STATUS[st].cls}">${STATUS[st].ar}${!['delivered','cancelled'].includes(o.status)?' · لم يُستلم':''}</span></td>
+   <td><button class="btn btn-ghost btn-sm" data-a="reorder" data-id="${o.id}">${ic('redo',14)} إعادة الطلب</button></td></tr>`}).join('')}
+  </tbody></table></div>`:`<div class="empty" style="padding:40px"><div class="ei">📜</div>لا يوجد سجل بعد. ستظهر هنا الطلبات المستلمة والملغاة.</div>`}</div>`;
+}
+
+/* ================= Staff: queue ================= */
+function staffDays(){return schoolDays(6,'b2',false)}
+function vQueue(){
+  const days=staffDays();if(UI.sDate!=='all'&&!days.includes(UI.sDate))UI.sDate=days[0];
+  const t=todayISO();
+  const scope=S.orders.filter(o=>o.status!=='cancelled'&&(UI.sDate==='all'?o.date>=t:o.date===UI.sDate));
+  const list=scope.filter(o=>UI.sBrk==='all'||o.brk===UI.sBrk);
+  const order={ready:0,preparing:1,pending:2,delivered:3};
+  const cnt=s=>scope.filter(o=>o.status===s).length;const w=wasteStats();
+  const groups={};list.forEach(o=>{const k=o.date+'|'+o.brk;(groups[k]=groups[k]||[]).push(o)});
+  const gkeys=Object.keys(groups).sort((a,b)=>{const [da,ba]=a.split('|'),[db,bb]=b.split('|');return breakDT(da,ba)-breakDT(db,bb)});
+  return `<div class="page-head"><div><h1>شاشة تجهيز الطلبات بالبوفية <span class="sep">|</span> <span class="en">Preparation Queue</span></h1><p class="muted">الطلبات المجدولة مرتبة حسب وقت الفسحة — كل تغيير يظهر للطالب لحظياً.</p></div></div>
+  <div class="stats">
+   <div class="card stat"><div class="sl">${ic('cal',15)} الطلبات المجدولة</div><div class="sv">${scope.length}</div><div class="ss">${UI.sDate==='all'?'كل القادمة':fmtDate(UI.sDate)}</div></div>
+   <div class="card stat"><div class="sl">${ic('chef',15)} قيد التحضير</div><div class="sv" style="color:var(--amber)">${cnt('preparing')}</div><div class="ss">بانتظار البدء: ${cnt('pending')}</div></div>
+   <div class="card stat"><div class="sl">${ic('check',15)} جاهزة للاستلام</div><div class="sv" style="color:var(--green)">${cnt('ready')}</div></div>
+   <div class="card stat"><div class="sl">${ic('user',15)} المسلّمة</div><div class="sv">${cnt('delivered')}</div><div class="ss">${scope.length?Math.round(cnt('delivered')/scope.length*100):0}% من المجدول</div></div>
+   <div class="card stat hl"><div class="sl">${ic('leaf',15)} نسبة تقليل الهدر</div><div class="sv">${w.reduction==null?'—':Math.round(w.reduction)+'%'}</div><div class="ss">${w.reduction==null?'تُحسب بعد أول تسليم':`مقابل هدر مرجعي ${WASTE_BASELINE*100}%`}</div></div>
+  </div>
+  <div class="grid-main">
+   <section class="card">
+    <div class="card-head"><h3>${ic('queue',18)} طابور التجهيز السريع</h3>
+      <div class="seg">${[['all','الكل'],['b1','الأولى'],['b2','الثانية']].map(([k,v])=>`<button class="${UI.sBrk===k?'on':''}" data-a="sBrk" data-v="${k}">${v}</button>`).join('')}</div></div>
+    <div class="dstrip" style="margin-bottom:16px">${days.map(d=>{const x=parseISO(d);const n=S.orders.filter(o=>o.date===d&&o.status!=='cancelled').length;return `<button class="dcell ${UI.sDate===d?'on':''}" data-a="sDate" data-v="${d}"><small>${d===t?'اليوم':DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small class="mono">${n} طلب</small></button>`}).join('')}
+      <button class="dcell ${UI.sDate==='all'?'on':''}" data-a="sDate" data-v="all"><small>القادمة</small><b>∞</b><small>الكل</small></button></div>
+    ${gkeys.length?gkeys.map(k=>{const [d,b]=k.split('|');const g=groups[k].sort((x,y)=>order[x.status]-order[y.status]||x.createdAt-y.createdAt);const pend=g.filter(o=>o.status==='pending').length;
+      return `<div class="qgroup"><div class="qgh"><h4>${BREAKS[b].name} <span class="mono muted small">${BREAKS[b].time}</span> <span class="small muted">· ${fmtDate(d)}</span> <span class="cd small" style="font-size:13px" data-cd="${breakDT(d,b)}">--:--:--</span></h4>
+       ${pend?`<button class="btn btn-amber btn-sm" data-a="batch" data-v="${k}">${ic('chef',14)} بدء تحضير الكل (${pend})</button>`:''}</div>
+       ${g.map((o,i)=>queueRow(o,i)).join('')}</div>`}).join('')
+     :`<div class="empty" style="padding:40px"><div class="ei">👨‍🍳</div>لا توجد طلبات مجدولة ${UI.sDate==='all'?'قادمة':'في '+fmtDate(UI.sDate)} حتى الآن.<br><span class="tiny">تظهر طلبات الطلاب هنا فور تأكيدها.</span></div>`}
+   </section>
+   <aside class="col-side">
+    <div class="card"><div class="card-head"><h3>${ic('scan',18)} تأكيد الاستلام</h3><span class="chip mono">pickup.verify</span></div>
+      <p class="small muted">امسح رمز QR من جوال الطالب أو أدخل كود الاستلام.</p>
+      <div class="row mt12"><input class="inp mono grow" id="pickcode" maxlength="6" placeholder="ABC123" dir="ltr" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-navy" data-a="verifyCode">تحقق</button></div>
+      <button class="btn btn-ghost w100 mt8" data-a="scan">${ic('scan',16)} مسح QR بالكاميرا</button>
+      ${pickResult()}
+    </div>
+    ${prepMini(scope)}
+   </aside>
+  </div>`;
+}
+function queueRow(o,i){
+  const act={pending:`<button class="btn btn-amber btn-sm" data-a="adv" data-id="${o.id}" data-v="preparing">بدء التحضير</button>`,
+    preparing:`<button class="btn btn-green btn-sm" data-a="adv" data-id="${o.id}" data-v="ready">تم التجهيز</button>`,
+    ready:`<button class="btn btn-navy btn-sm" data-a="adv" data-id="${o.id}" data-v="delivered">تأكيد التسليم</button>`,
+    delivered:`<span class="tiny muted">${fmtTime(o.history[o.history.length-1].at)}</span>`}[o.status];
+  return `<div class="qrow s-${o.status}"><span class="qidx">[${pad(i+1)}]</span>
+   <div class="qmain"><div><b>#${esc(o.studentNo)}</b> <span class="small">${esc(o.userName)}</span></div><small>${o.items.map(x=>`${x.emoji} ${x.name}×${x.qty}`).join(' · ')}${o.note?` — 📝 ${esc(o.note)}`:''}</small></div>
+   <span class="arrow">→</span><span class="chip mono ${STATUS[o.status].cls}">${STATUS[o.status].ar}</span>
+   <div class="qactions">${act}<button class="icon-btn" style="width:32px;height:32px" data-a="oDetail" data-id="${o.id}" title="تفاصيل">${ic('info',15)}</button></div></div>`;
+}
+function pickResult(){
+  const p=UI.pick;if(!p)return '';
+  if(p.err)return `<div class="err mt12">${ic('alert',15)}${p.err}</div>`;
+  const o=S.orders.find(x=>x.id===p.id);if(!o)return '';
+  return `<div class="card mt12" style="background:var(--elev);padding:14px"><div class="row between"><b class="mono">#${o.id}</b><span class="chip mono ${STATUS[o.status].cls}">${STATUS[o.status].ar}</span></div>
+   <p class="small mt8"><b>${esc(o.userName)}</b> <span class="mono muted">${o.studentNo}</span></p><p class="tiny muted">${fmtDate(o.date)} · ${BREAKS[o.brk].name}</p>
+   <div class="items-l" style="margin-top:8px">${o.items.map(i=>`<div><span>${i.emoji} ${i.name}</span><span class="mono">×${i.qty}</span></div>`).join('')}</div>
+   ${o.pay==='cash'&&o.status!=='delivered'?`<p class="small mt8" style="color:var(--amber)">يُحصَّل نقداً: <b class="mono">${money(o.total)}</b></p>`:''}
+   ${o.status==='ready'?`<button class="btn btn-green w100 mt12" data-a="adv" data-id="${o.id}" data-v="delivered">${ic('check',16,2.4)} تأكيد التسليم</button>`
+    :o.status==='delivered'?`<p class="ok-msg mt8">تم التسليم ${fmtTime(o.history[o.history.length-1].at)}</p>`
+    :`<p class="small mt8 muted">الطلب ليس جاهزاً بعد — أكمل التجهيز أولاً.</p>`}</div>`;
+}
+function prepMini(scope){
+  const agg={};scope.filter(o=>o.status!=='delivered').forEach(o=>o.items.forEach(i=>{agg[i.id]=(agg[i.id]||0)+i.qty}));
+  const rows=Object.entries(agg).sort((a,b)=>b[1]-a[1]);
+  return `<div class="card"><div class="card-head"><h3>${ic('chef',18)} الكميات المطلوب تجهيزها</h3></div>
+   ${rows.length?rows.map(([id,q])=>`<div class="cline"><span class="ce">${MENU_BY[id].emoji}</span><div class="cn">${MENU_BY[id].name}</div><b class="mono" style="color:var(--orange)">×${q}</b></div>`).join('')
+   :`<p class="small muted">لا توجد كميات متبقية للتجهيز.</p>`}
+   <button class="btn btn-ghost btn-sm w100 mt12" data-a="nav" data-v="prep">${ic('chart',14)} ملخص التجهيز الكامل</button></div>`;
+}
+function wasteStats(){
+  let prepared=0,wasted=0,delivered=0;
+  S.orders.forEach(o=>{const n=o.items.reduce((a,i)=>a+i.qty,0);
+    if(o.status==='delivered'){prepared+=n;delivered+=n}
+    else if(o.status==='ready'&&Date.now()>breakDT(o.date,o.brk)+3*3600e3){prepared+=n;wasted+=n}});
+  const rate=prepared?wasted/prepared:0;
+  return {prepared,wasted,delivered,rate,reduction:prepared?Math.max(0,(WASTE_BASELINE-rate)/WASTE_BASELINE*100):null};
+}
+
+/* ================= Staff: prep summary ================= */
+function vPrep(){
+  const days=staffDays();if(!days.includes(UI.pDate))UI.pDate=days[0];
+  const d=UI.pDate;const w=wasteStats();
+  const week=days.slice(0,5);
+  const live=S.orders.filter(o=>o.status!=='cancelled');
+  const ids=[...new Set(live.filter(o=>week.includes(o.date)).flatMap(o=>o.items.map(i=>i.id)))];
+  const brkBlock=b=>{
+    const os=live.filter(o=>o.date===d&&o.brk===b);const agg={};
+    os.forEach(o=>o.items.forEach(i=>{const a=agg[i.id]=agg[i.id]||{q:0,done:0};a.q+=i.qty;if(['ready','delivered'].includes(o.status))a.done+=i.qty}));
+    const rows=Object.entries(agg).sort((a,b)=>b[1].q-a[1].q);
+    return `<div class="card"><div class="card-head"><h3>${BREAKS[b].name} <span class="mono muted small">${BREAKS[b].time}</span></h3><span class="chip mono">${os.length} طلب</span></div>
+    ${rows.length?`<table class="tbl"><thead><tr><th>الوجبة</th><th>المطلوب</th><th style="width:40%">الجاهز</th></tr></thead><tbody>${rows.map(([id,a])=>`<tr><td>${MENU_BY[id].emoji} ${MENU_BY[id].name}</td><td class="mono"><b>${a.q}</b></td><td><div class="row"><div class="prog grow"><i style="width:${a.done/a.q*100}%"></i></div><span class="mono tiny">${a.done}/${a.q}</span></div></td></tr>`).join('')}</tbody></table>`
+    :`<p class="small muted">لا توجد طلبات لهذه الفسحة.</p>`}</div>`;
+  };
+  return `<div class="page-head"><div><h1>ملخص التجهيز <span class="sep">|</span> <span class="en">prep.summary</span></h1><p class="muted">جهّز الكميات المطلوبة فعلياً فقط — التخطيط المسبق هو أساس تقليل الهدر.</p></div></div>
+  <div class="dstrip" style="margin-bottom:16px">${days.map(x=>{const dd=parseISO(x);return `<button class="dcell ${d===x?'on':''}" data-a="pDate" data-v="${x}"><small>${x===todayISO()?'اليوم':DAY_AR[dd.getDay()]}</small><b>${dd.getDate()}</b><small>${MONTH_AR[dd.getMonth()]}</small></button>`}).join('')}</div>
+  <div class="two">${brkBlock('b1')}${brkBlock('b2')}</div>
+  <div class="card mt16"><div class="card-head"><h3>${ic('chart',18)} توقع الطلب للأيام القادمة</h3><span class="chip mono">demand.forecast</span></div>
+   ${ids.length?`<div class="tbl-wrap"><table class="tbl mx"><thead><tr><th>الوجبة</th>${week.map(x=>`<th style="text-align:center">${DAY_AR[parseISO(x).getDay()]}<div class="tiny mono">${fmtShort(x)}</div></th>`).join('')}<th style="text-align:center">المجموع</th></tr></thead><tbody>
+   ${ids.map(id=>{const vals=week.map(x=>live.filter(o=>o.date===x).reduce((a,o)=>a+o.items.filter(i=>i.id===id).reduce((s,i)=>s+i.qty,0),0));return `<tr><td>${MENU_BY[id].emoji} ${MENU_BY[id].name}</td>${vals.map(v=>`<td class="n ${v?'':'z'}">${v||'·'}</td>`).join('')}<td class="n" style="color:var(--orange)">${vals.reduce((a,b)=>a+b,0)}</td></tr>`}).join('')}</tbody></table></div>`
+   :`<p class="small muted">لا توجد طلبات مجدولة خلال الأيام القادمة.</p>`}</div>
+  <div class="stats mt16">
+   <div class="card stat hl"><div class="sl">${ic('leaf',15)} نسبة تقليل الهدر</div><div class="sv">${w.reduction==null?'—':Math.round(w.reduction)+'%'}</div><div class="ss">مقارنة بمعدل هدر مرجعي ${WASTE_BASELINE*100}% للبيع المباشر</div></div>
+   <div class="card stat"><div class="sl">${ic('chef',15)} وحدات مُجهّزة</div><div class="sv">${w.prepared}</div><div class="ss">جُهّزت بناءً على طلب مؤكد</div></div>
+   <div class="card stat"><div class="sl">${ic('check',15)} وحدات مُسلّمة</div><div class="sv">${w.delivered}</div></div>
+   <div class="card stat"><div class="sl">${ic('alert',15)} وحدات لم تُستلم</div><div class="sv" style="color:var(--red)">${w.wasted}</div><div class="ss">معدل الهدر الفعلي ${(w.rate*100).toFixed(1)}%</div></div>
+  </div>`;
+}
+
+/* ================= Account ================= */
+function vAccount(u){
+  const s=session();const mySess=Object.values(S.sessions).filter(x=>x.userId===u.id&&Date.now()<x.expiresAt).sort((a,b)=>b.startedAt-a.startedAt);
+  const tm=themeMode();const st=u.role==='student';
+  return `<div class="page-head"><div><h1>الحساب والإعدادات <span class="sep">|</span> <span class="en">account.cfg</span></h1><p class="muted">بياناتك، الجلسات النشطة، والمظهر.</p></div>
+   <button class="btn btn-danger" data-a="logout">${ic('out',16)} تسجيل الخروج</button></div>
+  <div class="two">
+   <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card"><div class="row"><span class="avatar" style="width:58px;height:58px;font-size:20px;border-radius:16px">${esc(initials(u.name))}</span><div><h3 style="font-size:19px">${esc(u.name)}</h3><span class="chip mono mt8">${st?'Student':'Cafeteria Staff'} · ${u.studentNo}</span></div></div>
+     <dl class="kv mt16"><dt>${u.kind==='phone'?'رقم الجوال':'البريد المدرسي'}</dt><dd class="mono">${esc(u.identifier)}</dd><dt>الدور</dt><dd>${st?'طالب':'مشرف بوفية'}</dd><dt>تاريخ الإنشاء</dt><dd>${fmtDT(u.createdAt)}</dd><dt>آخر دخول</dt><dd>${fmtDT(u.lastLogin||u.createdAt)}</dd></dl>
+     <div class="field mt16"><label for="acc-name">تعديل الاسم</label><div class="row"><input class="inp grow" id="acc-name" value="${esc(u.name)}"><button class="btn btn-ghost" data-a="saveName">حفظ</button></div></div>
+    </div>
+    ${st?`<div class="card"><div class="card-head"><h3>${ic('wallet',18)} محفظة البوفية</h3></div>
+      <div class="row between"><span class="muted">الرصيد الحالي</span><b class="mono" style="font-size:26px;color:var(--orange)">${u.wallet.toFixed(2)} <span class="small">SAR</span></b></div>
+      <div class="lbl">شحن الرصيد</div><div class="three">${[25,50,100].map(v=>`<button class="btn btn-ghost" data-a="topup" data-v="${v}">+${v} ر.س</button>`).join('')}</div></div>
+     <div class="card"><div class="card-head"><h3>${ic('alert',18)} الحساسية الغذائية</h3></div><p class="small muted">سننبهك عند اختيار وجبة تحتوي على هذه المكونات.</p>
+      <div class="wdays mt12">${Object.entries(ALLERGENS).map(([k,v])=>`<button class="wday ${(u.allergies||[]).includes(k)?'on':''}" data-a="allergy" data-v="${k}">${(u.allergies||[]).includes(k)?ic('check',14,2.4):''}${v}</button>`).join('')}</div></div>`:''}
+   </div>
+   <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card"><div class="card-head"><h3>${ic('sun',18)} المظهر</h3></div>
+     <div class="three">${[['auto','تلقائي','linear-gradient(90deg,#fff 50%,#0D1527 50%)'],['light','نهاري ☀️','#FFFFFF'],['dark','ليلي 🌙','#0D1527']].map(([k,v,bg])=>`<button class="theme-opt ${tm===k?'on':''}" data-a="themeMode" data-v="${k}"><span class="pv" style="background:${bg}"></span>${v}</button>`).join('')}</div>
+     <p class="tiny muted mt12">«تلقائي» يتبع إعداد النظام في جهازك.</p></div>
+    <div class="card"><div class="card-head"><h3>${ic('shield',18)} إدارة الجلسات</h3><span class="chip mono">${mySess.length} active</span></div>
+     ${mySess.map(x=>`<div class="sess"><span class="icon-btn">${ic('phone',17)}</span><div class="grow"><b class="small">${esc(x.device)}</b>${x.id===s.id?' <span class="chip good">الجلسة الحالية</span>':''}<div class="tiny muted">بدأت ${fmtDT(x.startedAt)} · تنتهي ${fmtDT(x.expiresAt)}</div></div>${x.id!==s.id?`<button class="btn btn-danger btn-sm" data-a="endSession" data-id="${x.id}">إنهاء</button>`:''}</div>`).join('')}
+     <p class="tiny muted mt12">تنتهي الجلسة تلقائياً بعد ${SESSION_HOURS} ساعة ويلزم التحقق برمز جديد.</p>
+     <button class="btn btn-danger w100 mt12" data-a="logout">${ic('out',16)} تسجيل الخروج من هذا الجهاز</button></div>
+   </div>
+  </div>`;
+}
+const VIEWS={menu:vMenu,orders:vOrders,history:vHistory,account:vAccount,queue:vQueue,prep:vPrep};
+
+/* ================= QR scanner (staff) ================= */
+let scanStream=null,scanTimer=null;
+async function startScan(){
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){toast('المتصفح الحالي لا يدعم المسح بالكاميرا — أدخل كود الاستلام يدوياً','error',4200);$('#pickcode')?.focus();return}
+  modal(`<div class="row between"><h3>${ic('scan',18)} مسح رمز الاستلام</h3><button data-a="closeModal">${ic('x',18)}</button></div><video class="scan-v mt12" id="scan-v" playsinline muted></video><p class="small muted mt8" style="text-align:center">وجّه الكاميرا نحو رمز QR في جوال الطالب</p>`);
+  try{
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v=$('#scan-v');v.srcObject=scanStream;await v.play();
+    const det=new BarcodeDetector({formats:['qr_code']});
+    scanTimer=setInterval(async()=>{try{const r=await det.detect(v);if(r[0]){const parts=r[0].rawValue.split('|');closeModal();if(parts[0]==='ENDCOOK')lookupCode(parts[2]);else{UI.pick={err:'رمز QR غير صادر من End Cook.'};rerender()}}}catch(e){}},350);
+  }catch(e){closeModal();toast('تعذّر الوصول إلى الكاميرا — تحقق من الأذونات','error')}
+}
+function stopScan(){clearInterval(scanTimer);scanTimer=null;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
+function lookupCode(code){
+  code=String(code||'').trim().toUpperCase();
+  if(code.length!==6){UI.pick={err:'كود الاستلام يتكون من 6 خانات.'};return rerender()}
+  load();const o=S.orders.filter(x=>x.code===code&&x.status!=='cancelled').sort((a,b)=>a.date.localeCompare(b.date)).find(x=>x.status!=='delivered')||S.orders.find(x=>x.code===code&&x.status!=='cancelled');
+  UI.pick=o?{id:o.id}:{err:'لا يوجد طلب مطابق لهذا الكود.'};
+  if(o&&o.date!==todayISO()&&o.status!=='delivered')UI.pick={id:o.id};
+  rerender();
+}
+
+/* ================= Actions ================= */
+const ACT={
+  nav:(t,id,v)=>{UI.view=v;UI.bell=false;sessionStorage.setItem(K.view,v);rerender();window.scrollTo({top:0,behavior:'smooth'})},
+  theme:(t,id,v)=>{localStorage.setItem(K.theme,v);applyTheme();rerender()},
+  themeMode:(t,id,v)=>{localStorage.setItem(K.theme,v);applyTheme();rerender()},
+  role:(t,id,v)=>{A.role=v;A.err='';renderAuth()},
+  sendOtp:()=>{A.ident=$('#f-ident')?.value||A.ident;A.name=$('#f-name')?.value||A.name;sendOtp()},
+  verifyOtp:()=>verifyOtp(otpValue()),
+  resendOtp,
+  editIdent:()=>{A.step='form';OTP=null;saveOtp();renderBanner();renderAuth()},
+  copyOtp:()=>OTP?.code&&copyText(OTP.code),
+  autofillOtp:()=>{if(!OTP?.code)return;OTP.banner=false;saveOtp();renderBanner();if(!$('.otp')){A.step='otp';renderAuth()}$$('.otp input').forEach(i=>i.value='');fillOtp(OTP.code)},
+  closeBanner:()=>{if(OTP){OTP.banner=false;saveOtp()}renderBanner();if($('.otp'))renderAuth()},
+  showBanner:()=>{if(OTP){OTP.banner=true;saveOtp();renderBanner();renderAuth()}},
+  cat:(t,id,v)=>{UI.cat=v;rerender()},
+  mode:(t,id,v)=>{mutate(()=>{getCart(me()).mode=v});UI.cartErr='';rerender()},
+  date:(t,id,v)=>{mutate(()=>{getCart(me()).date=v});rerender()},
+  wday:(t,id,v)=>{mutate(()=>{const c=getCart(me());const d=+v;c.days=c.days.includes(d)?c.days.filter(x=>x!==d):[...c.days,d].sort()});rerender()},
+  brk:(t,id,v)=>{mutate(()=>{getCart(me()).brk=v});rerender()},
+  pay:(t,id,v)=>{mutate(()=>{getCart(me()).pay=v});UI.cartErr='';rerender()},
+  inc:(t,id)=>{mutate(()=>{const c=getCart(me());c.items[id]=Math.min(10,(c.items[id]||0)+1)});UI.cartErr='';rerender()},
+  dec:(t,id)=>{mutate(()=>{const c=getCart(me());c.items[id]=(c.items[id]||0)-1;if(c.items[id]<=0)delete c.items[id]});rerender()},
+  del:(t,id)=>{mutate(()=>{delete getCart(me()).items[id]});rerender()},
+  clearCart:()=>{mutate(()=>{getCart(me()).items={}});UI.cartErr='';rerender()},
+  confirm:()=>confirmOrder(),
+  meal:(t,id)=>{const m=MENU_BY[id];const u=me();const conflict=m.al.filter(a=>(u.allergies||[]).includes(a));
+    modal(`<div class="meal-vis v-${m.cat}" style="height:150px;border-radius:14px;cursor:default"><span class="emo" style="font-size:80px">${m.emoji}</span></div>
+    <div class="row between mt16"><h3 style="font-size:19px">${m.name}</h3><span class="price" style="font-size:18px">${m.price} ر.س</span></div>
+    <div class="three mt16">${[['السعرات',m.kcal,'kcal'],['البروتين',m.p,'g'],['الكربوهيدرات',m.cb,'g']].map(([a,b,c])=>`<div class="card" style="padding:10px;text-align:center"><div class="tiny muted">${a}</div><b class="mono" style="font-size:18px">${b}</b><span class="tiny muted mono"> ${c}</span></div>`).join('')}</div>
+    <p class="small muted mt12">الدهون: <span class="mono">${m.f} g</span></p>
+    <div class="lbl">المكونات</div><p class="small">${m.ing.join('، ')}</p>
+    <div class="lbl">التنبيهات الغذائية</div><div class="chips">${m.al.length?m.al.map(a=>`<span class="chip ${conflict.includes(a)?'danger':'warn'}">${ALLERGENS[a]}${conflict.includes(a)?' — مسجّل لديك':''}</span>`).join(''):'<span class="chip good">خالٍ من المسببات الشائعة</span>'}${m.warn?`<span class="chip warn">${m.warn}</span>`:''}</div>
+    <div class="row mt24"><button class="btn btn-orange grow" data-a="incClose" data-id="${m.id}">${ic('plus',16,2.4)} أضف إلى السلة</button><button class="btn btn-ghost" data-a="closeModal">إغلاق</button></div>`)},
+  incClose:(t,id)=>{closeModal();ACT.inc(t,id);toast('تمت الإضافة إلى السلة')},
+  closeModal,
+  closeModalBg:(t,id,v,e)=>{if(e.target===t)closeModal()},
+  confirmYes:()=>{const cb=confirmCb;confirmCb=null;closeModal();cb&&cb()},
+  qr:(t,id)=>{const o=S.orders.find(x=>x.id===id);if(!o)return;modal(`<div style="text-align:center"><div class="row between"><b class="mono">#${o.id}</b><button data-a="closeModal">${ic('x',18)}</button></div>
+    <div style="display:grid;place-items:center;margin-top:12px">${qrSvg(qrPayload(o),260)}</div><div class="pcode mt12" style="font-size:32px">${o.code}</div>
+    <p class="small muted mt8">${fmtDate(o.date)} · ${BREAKS[o.brk].name} <span class="mono">${BREAKS[o.brk].time}</span></p><p class="tiny muted">اعرض هذا الرمز لمشرف البوفية لتأكيد الاستلام</p></div>`)},
+  cancel:(t,id)=>{const o=S.orders.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`سيتم إلغاء الطلب ${id} (${fmtDate(o.date)})${o.pay==='wallet'?` واسترداد ${money(o.total)} إلى المحفظة`:''}.`,'نعم، إلغاء الطلب',()=>{if(setStatus(id,'cancelled','student')){toast('تم إلغاء الطلب'+(o.pay==='wallet'?' واسترداد المبلغ':''))}else toast('لا يمكن إلغاء الطلب بعد بدء تحضيره','error');rerender()})},
+  reorder:(t,id)=>{const o=S.orders.find(x=>x.id===id);if(!o)return;mutate(()=>{const c=getCart(me());c.items={};o.items.forEach(i=>{if(MENU_BY[i.id])c.items[i.id]=i.qty});c.brk=o.brk;c.mode='daily';c.date=''});UI.view='menu';sessionStorage.setItem(K.view,'menu');rerender();window.scrollTo({top:0});toast('تمت إضافة الطلب إلى السلة — اختر اليوم وأكّد')},
+  topup:(t,id,v)=>{mutate(()=>{const u=S.users[session().userId];u.wallet=r2(u.wallet+ +v)});rerender();toast(`تم شحن المحفظة بمبلغ ${v} ر.س`)},
+  allergy:(t,id,v)=>{mutate(()=>{const u=S.users[session().userId];u.allergies=u.allergies||[];u.allergies=u.allergies.includes(v)?u.allergies.filter(x=>x!==v):[...u.allergies,v]});rerender()},
+  saveName:()=>{const n=$('#acc-name').value.trim();if(n.length<3)return toast('الاسم قصير جداً','error');mutate(()=>{S.users[session().userId].name=n});rerender();toast('تم تحديث الاسم')},
+  bell:()=>{UI.bell=!UI.bell;rerender()},
+  readAll:()=>{mutate(()=>{(S.notifs[target()]||[]).forEach(n=>n.read=true)});rerender()},
+  logout:()=>confirmBox('تسجيل الخروج؟','سيتم إنهاء الجلسة على هذا الجهاز وستحتاج إلى رمز تحقق جديد للدخول.','تسجيل الخروج',logout),
+  endSession:(t,id)=>{mutate(()=>{delete S.sessions[id]});rerender();toast('تم إنهاء الجلسة')},
+  sDate:(t,id,v)=>{UI.sDate=v;rerender()},
+  sBrk:(t,id,v)=>{UI.sBrk=v;rerender()},
+  pDate:(t,id,v)=>{UI.pDate=v;rerender()},
+  adv:(t,id,v)=>{if(setStatus(id,v,'staff')){toast({preparing:'بدأ التحضير — تم إشعار الطالب',ready:'الطلب جاهز — تم إشعار الطالب',delivered:'تم تأكيد التسليم ✓'}[v])}else toast('تغيّرت حالة الطلب، تم التحديث','error');rerender()},
+  batch:(t,id,v)=>{const [d,b]=v.split('|');const ids=S.orders.filter(o=>o.date===d&&o.brk===b&&o.status==='pending').map(o=>o.id);ids.forEach(i=>setStatus(i,'preparing','staff'));rerender();toast(`بدأ تحضير ${ids.length} طلبات`)},
+  verifyCode:()=>lookupCode($('#pickcode')?.value),
+  scan:()=>startScan(),
+  oDetail:(t,id)=>{const o=S.orders.find(x=>x.id===id);if(!o)return;modal(`<div class="row between"><b class="mono">#${o.id}</b><button data-a="closeModal">${ic('x',18)}</button></div>
+    <p class="mt8"><b>${esc(o.userName)}</b> <span class="mono muted">${o.studentNo}</span></p><p class="small muted">${fmtDate(o.date)} · ${BREAKS[o.brk].name} · كود <span class="mono">${o.code}</span></p>
+    <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name}</span><span class="mono">×${i.qty}</span></div>`).join('')}<div><b>الإجمالي</b><b class="mono">${money(o.total)}</b></div></div>
+    <p class="small mt8">الدفع: ${o.pay==='wallet'?'المحفظة (مدفوع)':'نقداً عند الاستلام'}</p>${o.note?`<p class="small mt8">📝 ${esc(o.note)}</p>`:''}
+    <div class="lbl">سجل الحالة</div>${o.history.map(h=>`<div class="sumrow"><span>${STATUS[h.s].ar}</span><span class="mono tiny">${fmtDT(h.at)}</span></div>`).join('')}`)}
+};
+function logout(){mutate(()=>{delete S.sessions[SID]});sessionStorage.removeItem(K.sid);if(localStorage.getItem(K.lastSid)===SID)localStorage.removeItem(K.lastSid);SID='';UI.view='';UI.bell=false;UI.pick=null;A.step='form';render();toast('تم تسجيل الخروج بأمان')}
+
+/* ================= Events ================= */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');
+  if(UI.bell&&!e.target.closest('.bell-wrap')){UI.bell=false;if(!t){rerender();return}}
+  if(!t)return;
+  const f=ACT[t.dataset.a];if(f)f(t,t.dataset.id,t.dataset.v,e);
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='f-ident')A.ident=t.value;
+  else if(t.id==='f-name')A.name=t.value;
+  else if(t.id==='cart-note'){clearTimeout(t._d);t._d=setTimeout(()=>mutate(()=>{getCart(me()).note=t.value.slice(0,200)}),300)}
+  else if(t.id==='pickcode'){t.value=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'')}
+  else if(t.classList.contains('otp-box')){
+    const i=+t.dataset.i;const v=t.value.replace(/\D/g,'');
+    $('.otp')?.classList.remove('bad');
+    if(v.length>1){t.value='';fillOtp(v,v.length>=6?0:i);return}
+    t.value=v;t.classList.toggle('f',!!v);
+    if(v&&i<5)$$('.otp input')[i+1].focus();
+    if($$('.otp input').every(b=>b.value))verifyOtp(otpValue());
+  }
+});
+document.addEventListener('keydown',e=>{
+  const t=e.target;
+  if(e.key==='Escape'&&$('#modal').innerHTML){closeModal();return}
+  if(t.classList?.contains('otp-box')){
+    const i=+t.dataset.i;const bs=$$('.otp input');
+    if(e.key==='Backspace'&&!t.value&&i>0){e.preventDefault();bs[i-1].value='';bs[i-1].classList.remove('f');bs[i-1].focus()}
+    else if(e.key==='ArrowLeft'&&i<5){e.preventDefault();bs[i+1].focus()}
+    else if(e.key==='ArrowRight'&&i>0){e.preventDefault();bs[i-1].focus()}
+    else if(e.key==='Enter')verifyOtp(otpValue());
+    return;
+  }
+  if(e.key==='Enter'&&(t.id==='f-ident'||t.id==='f-name')){e.preventDefault();ACT.sendOtp()}
+  if(e.key==='Enter'&&t.id==='pickcode')lookupCode(t.value);
+  if(e.key==='Enter'&&t.id==='acc-name')ACT.saveName();
+});
+document.addEventListener('paste',e=>{
+  const t=e.target;if(!t.classList?.contains('otp-box'))return;
+  e.preventDefault();const d=(e.clipboardData||window.clipboardData).getData('text').replace(/\D/g,'');
+  if(d){$$('.otp input').forEach(b=>{b.value='';b.classList.remove('f')});fillOtp(d.slice(0,6),0)}
+});
+
+/* ================= Live sync & timers ================= */
+function checkNotifs(){
+  const u=me();if(!u)return;const ns=S.notifs[target(u)]||[];
+  ns.slice().reverse().forEach(n=>{if(!seen.has(n.id)){seen.add(n.id);if(!n.read)toast(esc(n.text),'info',5000)}});
+}
+function syncCheck(){
+  const raw=rawNow();if(raw===lastRaw)return;lastRaw=raw;
+  const wasIn=!!me();load();
+  if(wasIn&&!session()){SID='';sessionStorage.removeItem(K.sid);render();toast('انتهت الجلسة، يرجى تسجيل الدخول مجدداً','error');return}
+  if(!session()){if(!$('.auth'))render();return}
+  checkNotifs();
+  if(!$('#modal').innerHTML)rerender();
+}
+window.addEventListener('storage',e=>{if(e.key===K.theme){applyTheme();rerender();return}syncCheck()});
+setInterval(syncCheck,2500);
+setInterval(()=>{
+  const now=Date.now();
+  $$('[data-cd]').forEach(el=>{const ms=+el.dataset.cd-now;el.textContent=ms>0?fmtCD(ms):'حان وقت الفسحة'});
+  if(OTP){
+    const left=Math.max(0,OTP.expiresAt-now);
+    const bl=$('#bn-left'),bar=$('#bn-bar');if(bl)bl.textContent=Math.ceil(left/1000);if(bar)bar.style.width=(left/(OTP_TTL*10))+'%';
+    if(OTP.banner&&left<=0){OTP.banner=false;saveOtp();renderBanner()}
+    const tm=$('#otp-timer'),rb=$('#resend-btn');
+    if(tm){const alive=OTP.code&&left>0;tm.innerHTML=alive?`ينتهي الرمز خلال <b class="mono">${fmtCD(left).slice(3)}</b>`:'<span style="color:var(--red)">انتهت صلاحية الرمز</span>';if(rb)rb.disabled=!!alive}
+  }
+  const s=S.sessions[SID];if(s&&now>=s.expiresAt&&$('.shell')){mutate(()=>{delete S.sessions[SID]});SID='';sessionStorage.removeItem(K.sid);render();toast('انتهت مدة الجلسة، يرجى تسجيل الدخول مجدداً','error')}
+},1000);
+
+/* ================= Boot ================= */
+load();lastRaw=rawNow();
+if(SID&&session())sessionStorage.setItem(K.sid,SID);
+{const u=me();if(u)seen=new Set((S.notifs[target(u)]||[]).map(n=>n.id))}
+render();
+</script>
+</body>
+</html>
