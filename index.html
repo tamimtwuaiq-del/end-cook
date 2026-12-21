@@ -311,7 +311,7 @@ footer a{color:#fff;text-decoration:underline;text-underline-offset:3px;text-dec
   <p class="lead reveal">من الجوال إلى يدك بدون انتظار.</p>
   <div class="steps">
     <div class="step spot reveal"><div class="n">01</div><h4>اختر مطعمك ووجبتك</h4><p>Dunkin'، شاي خثره، Subway أو شاي رقاق — السعرات والمكونات وتنبيهات الحساسية واضحة قبل الطلب.</p></div>
-    <div class="step spot reveal" style="transition-delay:.12s"><div class="n">02</div><h4>جدوِلها كما تحب</h4><p>طلب ليوم واحد، أو أسبوع كامل، أو شهر — مع اختيار الفسحة الأولى أو الثانية.</p></div>
+    <div class="step spot reveal" style="transition-delay:.12s"><div class="n">02</div><h4>جدوِلها كما تحب</h4><p>طلب ليوم واحد، أو أسبوع كامل، أو شهر — والطلب يوصلك جاهز في الفسحة الساعة 8:30.</p></div>
     <div class="step spot reveal" style="transition-delay:.24s"><div class="n">03</div><h4>استلم بكود QR</h4><p>تابع الحالة لحظة بلحظة: <span class="mono">queued → prep → ready</span> ثم اعرض الكود واستلم.</p></div>
   </div>
 </section>
@@ -383,7 +383,7 @@ $$('[data-split]').forEach(el=>{let i=0;const walk=node=>{[...node.childNodes].f
   else if(n.nodeType===1&&n.id!=='bname')walk(n)})};walk(el)});
 
 /* ---------- live countdown to next break ---------- */
-const BREAKS=[{n:'الفسحة الأولى',h:8,m:30},{n:'الفسحة الثانية',h:11,m:45}];
+const BREAKS=[{n:'الفسحة',h:8,m:30}];
 function nextBreak(now){
   for(let d=0;d<8;d++){const day=new Date(now);day.setDate(now.getDate()+d);
     if(day.getDay()===5||day.getDay()===6)continue; // الجمعة والسبت

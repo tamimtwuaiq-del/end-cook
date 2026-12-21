@@ -215,7 +215,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .wdays{display:flex;gap:8px;flex-wrap:wrap}
 .wday{padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--elev);font-weight:600;font-size:13.5px;display:flex;gap:6px;align-items:center}
 .wday.on{border-color:var(--orange);color:var(--orange);background:rgba(255,87,34,.08)}
-.brks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.brks{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
 .brk{border:1.5px solid var(--border);background:var(--elev);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
 .brk.on{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,87,34,.1)}
 .brk b{font-size:14px}
@@ -392,7 +392,8 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 'use strict';
 /* ================= Config & data ================= */
 const K = {users:'ec.users',orders:'ec.orders',sessions:'ec.sessions',carts:'ec.carts',notifs:'ec.notifs',theme:'ec.theme',lastSid:'ec.lastSid',otp:'ec.otp',sid:'ec.sid',view:'ec.view'};
-const BREAKS = { b1:{name:'الفسحة الأولى',time:'08:30'}, b2:{name:'الفسحة الثانية',time:'11:45'} };
+// فسحة واحدة يومياً. أي مفتاح قديم (مثل b2 في طلبات سابقة) يُعرض كالفسحة نفسها.
+const BREAKS = new Proxy({ b1:{name:'الفسحة',time:'08:30'} },{get:(o,k)=>typeof k==='string'?(o[k]||o.b1):o[k]});
 const CUTOFF_MIN = 30, OTP_TTL = 60, OTP_MAX = 5, SESSION_HOURS = 12, WASTE_BASELINE = 0.25;
 const DAY_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -719,7 +720,7 @@ function otpForm(){
 }
 
 /* ================= Cart & schedule ================= */
-function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'daily',date:'',days:[0,1,2,3,4],brk:'b1',pay:'wallet',note:''};return S.carts[u.id]}
+function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'daily',date:'',days:[0,1,2,3,4],brk:'b1',pay:'wallet',note:''};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';return c}
 function ensureDate(c){const d=schoolDays(10,c.brk);if(!d.includes(c.date))c.date=d[0]||''}
 function scheduledDates(c){
   ensureDate(c);
@@ -983,7 +984,7 @@ function vHistory(u){
 }
 
 /* ================= Staff: queue ================= */
-function staffDays(){return schoolDays(6,'b2',false)}
+function staffDays(){return schoolDays(6,'b1',false)}
 function vQueue(){
   const days=staffDays();if(UI.sDate!=='all'&&!days.includes(UI.sDate))UI.sDate=days[0];
   const t=todayISO();
@@ -1004,7 +1005,7 @@ function vQueue(){
   <div class="grid-main">
    <section class="card">
     <div class="card-head"><h3>${ic('queue',18)} طابور التجهيز السريع</h3>
-      <div class="seg">${[['all','الكل'],['b1','الأولى'],['b2','الثانية']].map(([k,v])=>`<button class="${UI.sBrk===k?'on':''}" data-a="sBrk" data-v="${k}">${v}</button>`).join('')}</div></div>
+      <span class="chip mono">${BREAKS.b1.name} ${BREAKS.b1.time}</span></div>
     <div class="dstrip" style="margin-bottom:16px">${days.map(d=>{const x=parseISO(d);const n=S.orders.filter(o=>o.date===d&&o.status!=='cancelled').length;return `<button class="dcell ${UI.sDate===d?'on':''}" data-a="sDate" data-v="${d}"><small>${d===t?'اليوم':DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small class="mono">${n} طلب</small></button>`}).join('')}
       <button class="dcell ${UI.sDate==='all'?'on':''}" data-a="sDate" data-v="all"><small>القادمة</small><b>∞</b><small>الكل</small></button></div>
     ${gkeys.length?gkeys.map(k=>{const [d,b]=k.split('|');const g=groups[k].sort((x,y)=>order[x.status]-order[y.status]||x.createdAt-y.createdAt);const pend=g.filter(o=>o.status==='pending').length;
@@ -1080,7 +1081,7 @@ function vPrep(){
   };
   return `<div class="page-head"><div><h1>ملخص التجهيز <span class="sep">|</span> <span class="en">prep.summary</span></h1><p class="muted">جهّز الكميات المطلوبة فعلياً فقط — التخطيط المسبق هو أساس تقليل الهدر.</p></div></div>
   <div class="dstrip" style="margin-bottom:16px">${days.map(x=>{const dd=parseISO(x);return `<button class="dcell ${d===x?'on':''}" data-a="pDate" data-v="${x}"><small>${x===todayISO()?'اليوم':DAY_AR[dd.getDay()]}</small><b>${dd.getDate()}</b><small>${MONTH_AR[dd.getMonth()]}</small></button>`}).join('')}</div>
-  <div class="two">${brkBlock('b1')}${brkBlock('b2')}</div>
+  <div>${brkBlock('b1')}</div>
   <div class="card mt16"><div class="card-head"><h3>${ic('chart',18)} توقع الطلب للأيام القادمة</h3><span class="chip mono">demand.forecast</span></div>
    ${ids.length?`<div class="tbl-wrap"><table class="tbl mx"><thead><tr><th>الوجبة</th>${week.map(x=>`<th style="text-align:center">${DAY_AR[parseISO(x).getDay()]}<div class="tiny mono">${fmtShort(x)}</div></th>`).join('')}<th style="text-align:center">المجموع</th></tr></thead><tbody>
    ${ids.map(id=>{const vals=week.map(x=>live.filter(o=>o.date===x).reduce((a,o)=>a+o.items.filter(i=>i.id===id).reduce((s,i)=>s+i.qty,0),0));return `<tr><td>${mby(id).emoji} ${mby(id).name}</td>${vals.map(v=>`<td class="n ${v?'':'z'}">${v||'·'}</td>`).join('')}<td class="n" style="color:var(--orange)">${vals.reduce((a,b)=>a+b,0)}</td></tr>`}).join('')}</tbody></table></div>`
