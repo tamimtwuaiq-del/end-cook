@@ -9,3 +9,6 @@ SITE_ORIGIN = "https://tamimtwuaiq-del.github.io"
 binding = "DB"
 database_name = "end-cook"
 database_id = "3d8c6add-837f-47f3-a1db-81427f824d50"
+
+[observability]
+enabled = true

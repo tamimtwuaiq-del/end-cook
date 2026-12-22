@@ -48,7 +48,7 @@ async function sendCode(env,to,code){
     html=`<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;text-align:center;padding:24px;color:#37323E"><p style="font-size:16px">رمز الدخول إلى End Cook</p><p dir="ltr" style="font-size:34px;font-weight:bold;letter-spacing:8px;margin:16px 0">${code}</p><p style="font-size:14px;color:#76707E">صالح 10 دقايق. لا تعطيه أحد.</p></div>`;
   let why;
   try{
-    if(gmail(env)){await smtp({user:env.MAIL_FROM.trim(),pass:env.GMAIL_PASS.replace(/\s/g,''),connect:env.SMTP_CONNECT},{to,subject,text,html});return}
+    if(gmail(env)){const ok=await smtp({user:env.MAIL_FROM.trim(),pass:env.GMAIL_PASS.replace(/\s/g,''),connect:env.SMTP_CONNECT},{to,subject,text,html});console.log('mail accepted:',ok);return}
     const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_KEY,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({sender:{name:'End Cook',email:env.MAIL_FROM},to:[{email:to}],subject,textContent:text,htmlContent:html})});
     if(r.ok)return;why='brevo '+r.status;
   }catch(e){why=e.message}
