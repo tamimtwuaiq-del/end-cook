@@ -166,3 +166,11 @@ test('gmail: code is sent over TLS and works',async()=>{
   g.SMTP_CONNECT=fakeSmtp([],{auth:'535 bad'});assert.equal((await gc('/code',{ident:'t2@school.sa'})).s,502);
 });
 test('gmail: silent server times out',async()=>{const log=[];await assert.rejects(smtp({user:'a@b.co',pass:'x',timeout:50,connect:fakeSmtp(log,{mute:true})},{to:'c@d.co',subject:'s',text:'t',html:'h'}),/timeout/);assert.ok(log.includes('closed'))});
+test('email: first admin is created with a verified address',async()=>{
+  let subj='';const g=makeEnv({BREVO_KEY:'k',MAIL_FROM:'f@e.co'}),old=globalThis.fetch;globalThis.fetch=async(u,o)=>{subj=JSON.parse(o.body).subject;return new Response('{}')};
+  const gc=async(p,b)=>{const r=await worker.fetch(new Request('http://x'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),g);return {s:r.status,...await r.json()}};
+  const a={code:'local-setup',name:'Boss One',ident:'boss@x.co'};assert.equal((await gc('/setup',a)).s,403);
+  await gc('/code',{ident:a.ident});const {ticket}=await gc('/verify',{ident:a.ident,code:subj.slice(0,6)});
+  assert.equal((await gc('/setup',{...a,ticket,code:'bad'})).s,403);assert.equal((await gc('/setup',{...a,ticket,ident:'z@x.co'})).s,403);
+  assert.ok((await gc('/setup',{...a,ticket})).token);assert.equal((await gc('/setup',{...a,ticket})).s,409);globalThis.fetch=old;
+});

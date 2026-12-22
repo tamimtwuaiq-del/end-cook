@@ -170,6 +170,11 @@ async function route(req,env){
     if(!(await q('DELETE FROM codes WHERE ident=? AND hash=?',id,row.hash).run()).meta.changes)bad('انتهى الرمز. اطلب رمز جديد.',410);
   };
 
+  const useTicket=async id=>{
+    const [exp,sig]=String(body.ticket||'').split('.');
+    if(!(Number(exp)>now)||!same(sig||'',await hmac(env,'ticket',id+'|'+exp)))bad('أكّد إيميلك من جديد.',403);
+  };
+
   /* ---------- public ---------- */
   if(at('GET','/'))return {ok:true,service:'end-cook',email:mailOn(env)};
   if(at('POST','/code')){
@@ -195,10 +200,7 @@ async function route(req,env){
   if(at('POST','/register')){
     await hit('reg:'+ip,300,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
     const id=ident(body.ident);
-    if(mailOn(env)){
-      const [exp,sig]=String(body.ticket||'').split('.');
-      if(!(Number(exp)>now)||!same(sig||'',await hmac(env,'ticket',id+'|'+exp)))bad('أكّد إيميلك من جديد.',403);
-    }
+    if(mailOn(env))await useTicket(id);
     const u=await makeUser({role:'student',name:str(body.name,3,60,'اكتب اسمك الكامل.'),id,nidv:nid(body.nid),pw:mailOn(env)?'':checkPw(body.pw),status:'pending'});
     await db.batch([notify('staff','طالب جديد ينتظر التفعيل: '+String(body.name).trim().slice(0,60),'info'),staffVer()]);
     return newSession(u);
@@ -207,7 +209,8 @@ async function route(req,env){
     await hit('setup:'+ip,8,HOUR,'محاولات كثيرة. جرّب بعد % دقيقة.');
     if(!env.SETUP_CODE||!same(await sha(String(body.code||'')),await sha(env.SETUP_CODE)))bad('رمز الإعداد غير صحيح.',403);
     if(await q("SELECT 1 x FROM users WHERE role='staff' LIMIT 1").first())bad('المشرف الأول موجود. اطلب منه يضيفك.',409);
-    return newSession(await makeUser({role:'staff',admin:1,name:str(body.name,3,60,'اكتب اسمك الكامل.'),id:ident(body.ident),pw:checkPw(body.pw),status:'active'}));
+    const id=ident(body.ident);if(!body.pw&&mailOn(env))await useTicket(id);
+    return newSession(await makeUser({role:'staff',admin:1,name:str(body.name,3,60,'اكتب اسمك الكامل.'),id,pw:!body.pw&&mailOn(env)?'':checkPw(body.pw),status:'active'}));
   }
   if(at('POST','/login')){
     const id=ident(body.ident);checkPw(body.pw);

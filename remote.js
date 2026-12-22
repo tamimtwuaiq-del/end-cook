@@ -3,7 +3,7 @@
 'use strict';
 if(API){
 const TOK='ec.tok';
-const R={tok:localStorage.getItem(TOK)||'',ver:'',ledger:[],pop:{},ratings:{},mode:localStorage.getItem('ec.known')||localStorage.getItem(TOK)?'login':'register',err:'',busy:false,f:{},off:false,mail:undefined,role:'student',mailTo:'',ticket:'',forgot:false,nextMail:0};
+const R={tok:localStorage.getItem(TOK)||'',ver:'',ledger:[],pop:{},ratings:{},mode:localStorage.getItem('ec.known')||localStorage.getItem(TOK)?'login':'register',err:'',busy:false,f:{},off:false,mail:undefined,role:'student',tab:localStorage.getItem('ec.known')||localStorage.getItem(TOK)?'in':'new',mailTo:'',ticket:'',nextMail:0};
 
 /* ---------- network ---------- */
 async function api(path,body){
@@ -75,44 +75,48 @@ const lnk=(v,label)=>`<button class="link small" data-a="rMode" data-v="${v}">${
 const PWF=t=>fld('r-pw','كلمة المرور',`${LTR} type="password" autocomplete="${t}"`);
 const IDF=()=>fld('r-ident','رقم الجوال أو الإيميل',`${LTR} autocomplete="username" autocapitalize="off"`,'mono');
 const codeField=id=>`<input class="inp mono" id="${id}" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="رمز التحقق" placeholder="••••••" style="text-align:center;font-size:28px;letter-spacing:.3em;padding:14px 0" value="${esc(R.f[id]||'')}">`;
+const NIDF=()=>fld('r-nid','رقم الهوية أو الإقامة',`${LTR} inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1XXXXXXXXX"`,'mono');
+const segs=(a,on,l)=>`<div class="seg full mt12">${l.map(([k,n])=>`<button class="${on===k?'on':''}" data-a="${a}" data-v="${k}" aria-pressed="${on===k}">${n}</button>`).join('')}</div>`;
 const FORMS={
-  mail:()=>`<h2>تسجيل الدخول</h2>
-   <div class="seg full mt16">${[['student','طالب'],['staff','مطعم']].map(([k,n])=>`<button class="${R.role===k?'on':''}" data-a="rRole" data-v="${k}" aria-pressed="${R.role===k}">${n}</button>`).join('')}</div>
+  // tab: new = إنشاء حساب، in = تسجيل الدخول، setup = المشرف الأول. كلها تنتهي برمز
+  mail:()=>`${R.tab==='setup'?'<h2>إعداد المشرف الأول</h2>':segs('rTab',R.tab,[['new','إنشاء حساب'],['in','تسجيل الدخول']])}
+   ${R.tab==='in'?segs('rRole',R.role,[['student','طالب'],['staff','مطعم']]):fld('r-name','الاسم الكامل','autocomplete="name"')}
    ${fld('r-mail','الإيميل',`${LTR} type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@example.com"`,'mono')}
-   ${goBtn('أرسل الرمز')}<div class="mt16" style="text-align:center">${lnk('login','الدخول بكلمة المرور')}</div>`,
+   ${R.tab==='new'?NIDF():R.tab==='setup'?fld('r-code','رمز الإعداد',`${LTR} type="password" autocomplete="off"`,'mono'):''}
+   ${goBtn('أرسل الرمز')}`,
   code:()=>`<h2>اكتب الرمز</h2><p class="lead">أرسلناه إلى <bdi class="mono" dir="ltr">${esc(R.mailTo)}</bdi></p>
-   <div class="mt16">${codeField('r-otp')}</div>${goBtn('دخول')}
+   <div class="mt16">${codeField('r-otp')}</div>${goBtn('تأكيد')}
    <div class="row between mt16"><button class="link small" id="r-again" data-a="rAgain">إعادة الإرسال</button>${lnk('mail','تغيير الإيميل')}</div>
    <p class="tiny muted mt12" style="text-align:center">ما وصلك؟ شوف البريد غير المرغوب.</p>`,
-  fresh:()=>`<h2>حساب جديد</h2>${fld('r-name','الاسم الكامل','autocomplete="name"')}
-   ${fld('r-nid','رقم الهوية أو الإقامة',`${LTR} inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1XXXXXXXXX"`,'mono')}${goBtn('إنشاء الحساب')}`,
+  fresh:()=>`<h2>كمّل حسابك</h2>${fld('r-name','الاسم الكامل','autocomplete="name"')}${NIDF()}${goBtn('إنشاء الحساب')}<div class="mt16">${lnk('mail','رجوع')}</div>`,
+  // كلمة المرور: فقط إذا الإيميل غير مفعّل، أو للحسابات القديمة عبر ‎#old
   login:()=>`<h2>تسجيل الدخول</h2>${IDF()}${PWF('current-password')}${goBtn('دخول')}
-   <div class="row between mt16">${R.mail?`${lnk('mail','الدخول برمز')}<button class="link small" data-a="rForgot">نسيت كلمة المرور؟</button>`:`${lnk('register','حساب طالب جديد')}<span class="tiny muted">نسيت كلمة المرور؟ راجع البوفية.</span>`}</div>`,
+   <div class="row between mt16">${R.mail?lnk('mail','الدخول بالإيميل'):`${lnk('register','حساب طالب جديد')}<span class="tiny muted">نسيت كلمة المرور؟ راجع البوفية.</span>`}</div>`,
   register:()=>`<h2>حساب طالب جديد</h2>${fld('r-name','الاسم الكامل','autocomplete="name"')}${IDF()}
    ${fld('r-nid','رقم الهوية أو الإقامة',`${LTR} inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1XXXXXXXXX"`,'mono')}${PWF('new-password')}${goBtn('إنشاء الحساب')}
    <div class="mt16">${lnk('login','عندي حساب')}</div>`,
   setup:()=>`<h2>إعداد المشرف الأول</h2>${fld('r-name','الاسم الكامل','autocomplete="name"')}${IDF()}
    ${fld('r-code','رمز الإعداد',`${LTR} type="password" autocomplete="off"`,'mono')}${PWF('new-password')}${goBtn('إنشاء الحساب')}
-   <div class="mt16">${lnk(R.mail?'mail':'login','عندي حساب')}</div>`};
+   <div class="mt16">${lnk('login','عندي حساب')}</div>`};
 authForm=()=>FORMS[R.mode]();
 // أول مرة نسأل الخادم: هل إرسال الإيميل مفعّل؟
 let asking=false;
 async function ready(){
   if(asking)return;asking=true;renderBoot();
-  try{R.mail=!!(await api('/')).email;if(R.mode!=='setup'&&R.mail)R.mode='mail';asking=false;renderAuth()}
+  try{R.mail=!!(await api('/')).email;if(R.mail&&location.hash!=='#old'){if(R.mode==='setup')R.tab='setup';R.mode='mail'}asking=false;renderAuth()}
   catch(e){asking=false;renderBoot(true)}
 }
 const oldRenderAuth=renderAuth;
 renderAuth=function(){
   if(R.mail===undefined)return void ready();
   if(!R.mail&&['mail','code','fresh'].includes(R.mode))R.mode='login';
-  oldRenderAuth();tickAgain();
+  const again=!!$('.auth-card');oldRenderAuth();tickAgain();if(again)$('.auth').classList.add('still');
   if(R.mode==='code'&&!R.busy)$('#r-otp').focus();
 };
 function tickAgain(){const b=$('#r-again')||$('#em-again');if(!b)return;const n=Math.ceil(((R.nextMail||0)-Date.now())/1000);b.disabled=n>0;b.textContent=n>0?`إعادة الإرسال بعد ${n}`:'إعادة الإرسال'}
 setInterval(tickAgain,1000);
 const askCode=async id=>{await api('/code',{ident:id});R.nextMail=Date.now()+60000};
-const signedIn=async d=>{R.tok=d.token;localStorage.setItem(TOK,R.tok);localStorage.setItem('ec.known','1');R.f={};R.busy=false;R.forgot=false;R.ticket='';R.mode=R.mail?'mail':'login';R.ver='';if(location.hash==='#setup')history.replaceState(null,'',location.pathname);await pull(true)};
+const signedIn=async d=>{R.tok=d.token;localStorage.setItem(TOK,R.tok);localStorage.setItem('ec.known','1');R.f={};R.busy=false;R.ticket='';R.tab='in';R.mode=R.mail?'mail':'login';R.ver='';if(location.hash==='#setup')history.replaceState(null,'',location.pathname);await pull(true)};
 renderBanner=function(){$('#banner').classList.remove('show')};
 if(location.hash==='#setup')R.mode='setup';
 A.step='form';OTP=null;
@@ -135,10 +139,10 @@ walletCard=function(u){return `<div class="card"><div class="card-head"><h3>${ic
   ${R.ledger.length?`<div class="tbl-wrap mt12"><table class="tbl"><thead><tr><th>الحركة</th><th>المبلغ</th><th>الرصيد بعدها</th></tr></thead><tbody>${R.ledger.slice(0,10).map(l=>`<tr><td>${KIND[l.kind]}<div class="tiny muted">${fmtDT(l.at)}</div></td><td>${amt(l.amount)}</td><td class="mono">${l.balance==null?'':l.balance.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`};
 accountExtra=function(u){
   const staff=u.admin?Object.values(S.users).filter(x=>x.role==='staff'):[];
-  return `<div class="card"><div class="card-head"><h3>${ic('shield',18)} الدخول</h3></div><button class="btn btn-ghost w100" data-a="pwForm">${u.hasPw?'تغيير كلمة المرور':'إضافة كلمة مرور'}</button>${R.mail&&u.kind==='phone'?'<button class="btn btn-ghost w100 mt8" data-a="emForm">الدخول بالإيميل</button>':''}</div>
+  return `${R.mail&&u.kind!=='phone'?'':`<div class="card"><div class="card-head"><h3>${ic('shield',18)} الدخول</h3></div>${R.mail?'<button class="btn btn-ghost w100" data-a="emForm">الدخول بالإيميل</button>':'<button class="btn btn-ghost w100" data-a="pwForm">تغيير كلمة المرور</button>'}</div>`}
   ${u.admin?`<div class="card"><div class="card-head"><h3>${ic('chef',18)} مشرفو البوفية</h3><button class="btn btn-orange btn-sm" data-a="staffForm">إضافة</button></div>
    ${staff.map(x=>`<div class="sess"><div class="grow"><b class="small">${esc(x.name)}</b>${x.admin?' <span class="chip good">مدير</span>':x.status==='blocked'?' <span class="chip danger">موقوف</span>':''}<div class="tiny muted mono">${esc(x.identifier)}</div></div>
-     ${x.id===u.id||x.admin?'':`<button class="btn btn-ghost btn-sm" data-a="pwReset" data-id="${x.id}">كلمة مرور جديدة</button><button class="btn btn-ghost btn-sm" data-a="staffStatus" data-id="${x.id}" data-v="${x.status==='blocked'?'active':'blocked'}">${x.status==='blocked'?'تفعيل':'إيقاف'}</button>`}</div>`).join('')}</div>`:''}`;
+     ${x.id===u.id||x.admin?'':`${R.mail?'':`<button class="btn btn-ghost btn-sm" data-a="pwReset" data-id="${x.id}">كلمة مرور جديدة</button>`}<button class="btn btn-ghost btn-sm" data-a="staffStatus" data-id="${x.id}" data-v="${x.status==='blocked'?'active':'blocked'}">${x.status==='blocked'?'تفعيل':'إيقاف'}</button>`}</div>`).join('')}</div>`:''}`;
 };
 const oldAccount=VIEWS.account;
 VIEWS.account=u=>oldAccount(u).replace(/<div class="field mt16"><label for="acc-(name|nid)">[\s\S]*?<\/button><\/div><\/div>/g,'').replace('ويلزم التحقق برمز جديد','ويلزم تسجيل الدخول من جديد').replace(/بعد \d+ ساعة/,u.role==='staff'?'بعد 12 ساعة':'بعد 30 يوم');
@@ -174,6 +178,8 @@ VIEWS.students=function(){
 
 /* ---------- dialogs ---------- */
 const head=t=>`<div class="row between"><h3 style="font-size:18px">${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
+const IDL=()=>R.mail?'الإيميل':'رقم الجوال أو الإيميل';
+const newIdent=q=>{const id=normIdent($(q).value);if(id&&(!R.mail||id.kind==='email'))return id;mErr(R.mail?'اكتب إيميل صحيح.':'اكتب رقم جوال (05XXXXXXXX) أو إيميل صحيح.');return null};
 const errBox=()=>`<div id="m-err"></div>`;
 const mErr=m=>{const e=$('#m-err');if(e)e.innerHTML=`<div class="err mt12">${ic('alert',16)}${esc(m)}</div>`;else toast(esc(m),'error',5000)};
 async function submit(path,body,ok){
@@ -195,9 +201,9 @@ function showTemp(name,ident,pw){modal(`${head('سلّمه كلمة المرور
 stuSheet=function(){const f=UI.stu,u=S.users[f.id];return `${head(u?'تعديل بيانات الطالب':'إضافة طالب')}
   <div class="field mt16"><label for="st-name">اسم الطالب</label><input class="inp" id="st-name" value="${esc(f.name)}"></div>
   <div class="field mt12"><label for="st-nid">رقم الهوية أو الإقامة${u?' (اتركه فاضي إذا ما تغيّر)':''}</label><input class="inp mono" id="st-nid" ${LTR} inputmode="numeric" maxlength="10" placeholder="${u?u.nid:'1XXXXXXXXX'}"></div>
-  ${u?'':`<div class="field mt12"><label for="st-ident">رقم الجوال أو الإيميل</label><input class="inp mono" id="st-ident" ${LTR}></div>`}${errBox()}
+  ${u?'':`<div class="field mt12"><label for="st-ident">${IDL()}</label><input class="inp mono" id="st-ident" ${LTR}></div>`}${errBox()}
   <button class="btn btn-orange w100 mt16" id="m-ok" data-a="stuSave">حفظ</button>
-  ${u?`<div class="row mt8"><button class="btn btn-ghost btn-sm grow" data-a="pwReset" data-id="${u.id}">كلمة مرور جديدة</button><button class="btn btn-danger btn-sm grow" data-a="stuStatus" data-id="${u.id}" data-v="${u.status==='blocked'?'active':'blocked'}">${u.status==='blocked'?'رفع الإيقاف':'إيقاف الحساب'}</button></div>`:''}`};
+  ${u?`<div class="row mt8">${R.mail?'':`<button class="btn btn-ghost btn-sm grow" data-a="pwReset" data-id="${u.id}">كلمة مرور جديدة</button>`}<button class="btn btn-danger btn-sm grow" data-a="stuStatus" data-id="${u.id}" data-v="${u.status==='blocked'?'active':'blocked'}">${u.status==='blocked'?'رفع الإيقاف':'إيقاف الحساب'}</button></div>`:''}`};
 function walletSheet(){const w=UI.w,u=S.users[w.id];modal(`${head(w.out?'سحب من الرصيد':'شحن الرصيد')}
   <p class="mt8"><b>${esc(u.name)}</b> <span class="muted mono">${u.studentNo}</span></p><p class="small muted">الرصيد الحالي: <b class="mono">${u.wallet.toFixed(2)}</b> ر.س</p>
   <div class="seg full mt16"><button class="${w.out?'':'on'}" data-a="walletDir" data-v="">شحن</button><button class="${w.out?'on':''}" data-a="walletDir" data-v="1">سحب</button></div>
@@ -212,15 +218,17 @@ const profile=fn=>{const u=me();fn(u);rerender();return act('/profile',{allergie
 Object.assign(ACT,{
   rRetry:()=>{if(!R.tok)return ready();renderBoot();pull()},
   rRole:(t,id,v)=>{R.role=v;R.err='';renderAuth()},
-  rMode:(t,id,v)=>{if(R.busy)return;R.mode=v;R.err='';R.forgot=false;R.f['r-otp']='';renderAuth()},
-  rForgot:()=>{const id=normIdent(R.f['r-ident']);if(id&&id.kind==='phone')return authErr('راجع البوفية تعطيك كلمة مرور جديدة.');R.mode='mail';R.err='';if(id)R.f['r-mail']=id.display;R.forgot=true;renderAuth()},
+  rMode:(t,id,v)=>{if(R.busy)return;R.mode=v;R.err='';R.f['r-otp']='';renderAuth()},
+  rTab:(t,id,v)=>{if(R.busy)return;R.tab=v;R.err='';renderAuth()},
   rAgain:async()=>{if(R.busy)return;R.busy=true;R.err='';R.f['r-otp']='';renderAuth();try{await askCode(R.mailTo);R.busy=false;renderAuth();toast('أرسلنا رمز جديد')}catch(e){authErr(e.message)}},
   rAuth:async()=>{
     if(R.busy)return;const f=R.f,mode=R.mode,name=(f['r-name']||'').trim(),pw=f['r-pw']||'',dev=device();let path,body;
-    if(['fresh','register','setup'].includes(mode)&&name.length<3)return authErr('اكتب اسمك الكامل.');
-    const n=['fresh','register'].includes(mode)?normNid(f['r-nid']):'';if(n===null)return authErr(NID_ERR);
+    const tab=R.mode==='mail'?R.tab:'';
+    if((['fresh','register','setup'].includes(mode)||tab==='new'||tab==='setup')&&name.length<3)return authErr('اكتب اسمك الكامل.');
+    const n=['fresh','register'].includes(mode)||tab==='new'?normNid(f['r-nid']):'';if(n===null)return authErr(NID_ERR);
+    if(tab==='setup'&&!f['r-code'])return authErr('اكتب رمز الإعداد.');
     if(mode==='mail'){const id=normIdent(f['r-mail']);if(!id||id.kind!=='email')return authErr('اكتب إيميل صحيح.');R.mailTo=id.display}
-    else if(mode==='code'){if(!/^\d{6}$/.test(f['r-otp']||''))return authErr('الرمز 6 أرقام.');path='/verify';body={ident:R.mailTo,code:f['r-otp'],forgot:R.forgot,device:dev}}
+    else if(mode==='code'){if(!/^\d{6}$/.test(f['r-otp']||''))return authErr('الرمز 6 أرقام.');path='/verify';body={ident:R.mailTo,code:f['r-otp'],device:dev}}
     else if(mode==='fresh'){path='/register';body={ident:R.mailTo,ticket:R.ticket,name,nid:n,device:dev}}
     else{
       const id=normIdent(f['r-ident']);if(!id)return authErr('اكتب رقم جوال (05XXXXXXXX) أو إيميل صحيح.');
@@ -237,11 +245,14 @@ Object.assign(ACT,{
       if(mode!=='code'&&mode!=='fresh')body.pw=await stretch(body.ident,pw);
       const d=await api(path,body);
       if(d.fresh){
-        R.busy=false;R.lastMail='';R.f['r-otp']='';
-        if(R.role==='staff'){R.mode='mail';return authErr('هذا الإيميل غير مضاف كمطعم. اطلب من المدير يضيفه.')}
-        R.ticket=d.ticket;R.mode='fresh';return renderAuth();
+        R.lastMail='';R.f['r-otp']='';R.ticket=d.ticket;
+        if(R.tab==='setup'){try{await signedIn(await api('/setup',{ident:R.mailTo,ticket:d.ticket,name,code:f['r-code'],device:dev}))}catch(e){R.mode='mail';authErr(e.message)}return}
+        if(R.tab==='in'&&R.role==='staff'){R.mode='mail';return authErr('هذا الإيميل غير مضاف كمطعم. اطلب من المدير يضيفه.')}
+        // الإيميل تأكد، فلو فيه خطأ بالبيانات يعدّلها بدون رمز جديد
+        R.mode='fresh';if(R.tab==='in')return authErr('ما لقينا حساب بهذا الإيميل. كمّل بياناتك وننشئه لك.');
+        try{await signedIn(await api('/register',{ident:R.mailTo,ticket:d.ticket,name,nid:normNid(f['r-nid']),device:dev}))}catch(e){authErr(e.message)}return;
       }
-      R.lastMail='';await signedIn(d);
+      const had=mode==='code'&&R.tab!=='in';R.lastMail='';await signedIn(d);if(had)toast('عندك حساب بهذا الإيميل، دخلناك عليه','info');
     }catch(e){if(mode==='code'){R.f['r-otp']='';if(e.status===410)R.lastMail=''}authErr(e.message)}
   },
   emForm:()=>{R.em='';R.f['em-mail']=R.f['em-otp']='';emSheet()},
@@ -280,7 +291,7 @@ Object.assign(ACT,{
     const f=UI.stu,name=$('#st-name').value.trim(),raw=$('#st-nid').value.trim(),n=raw?normNid(raw):'';
     if(name.length<3)return mErr('اكتب اسم الطالب كاملاً.');if(n===null||(!f.id&&!n))return mErr(NID_ERR);
     if(f.id)return submit('/students/edit',{id:f.id,name,nid:n},'تم حفظ التعديل');
-    const id=normIdent($('#st-ident').value);if(!id)return mErr('اكتب رقم جوال (05XXXXXXXX) أو إيميل صحيح.');
+    const id=newIdent('#st-ident');if(!id)return;
     if(R.mail&&id.kind==='email')return submit('/students',{name,nid:n,ident:id.display},'تمت الإضافة. يدخل بإيميله');
     const p=tempPw();if(await submit('/students',{name,nid:n,ident:id.display,pw:await stretch(id.display,p)}))showTemp(name,id.display,p);
   },
@@ -294,8 +305,8 @@ Object.assign(ACT,{
     const key=`${w.out}|${a}`;if(w.key&&w.key!==key)w.ref=ref();w.key=key; // إعادة المحاولة بنفس المبلغ ما تشحن مرتين
     const d=await submit('/wallet',{id:w.id,amount:w.out?-a:a,ref:w.ref});if(d)toast(`${w.out?'تم سحب':'تم شحن'} ${money(a)} — رصيد ${esc(u.name)} الآن ${money(d.wallet)}`,'success',5000);
   },
-  staffForm:()=>{modal(`${head('إضافة مشرف')}<div class="field mt16"><label for="sf-name">الاسم الكامل</label><input class="inp" id="sf-name"></div><div class="field mt12"><label for="sf-ident">رقم الجوال أو الإيميل</label><input class="inp mono" id="sf-ident" ${LTR}></div>${errBox()}<button class="btn btn-orange w100 mt16" id="m-ok" data-a="staffSave">إضافة</button>`)},
-  staffSave:async()=>{const name=$('#sf-name').value.trim(),id=normIdent($('#sf-ident').value);if(name.length<3)return mErr('اكتب الاسم الكامل.');if(!id)return mErr('اكتب رقم جوال أو إيميل صحيح.');if(R.mail&&id.kind==='email')return submit('/staff',{name,ident:id.display},'تمت الإضافة. يدخل بإيميله');const p=tempPw();if(await submit('/staff',{name,ident:id.display,pw:await stretch(id.display,p)}))showTemp(name,id.display,p)},
+  staffForm:()=>{modal(`${head('إضافة مشرف')}<div class="field mt16"><label for="sf-name">الاسم الكامل</label><input class="inp" id="sf-name"></div><div class="field mt12"><label for="sf-ident">${IDL()}</label><input class="inp mono" id="sf-ident" ${LTR}></div>${errBox()}<button class="btn btn-orange w100 mt16" id="m-ok" data-a="staffSave">إضافة</button>`)},
+  staffSave:async()=>{const name=$('#sf-name').value.trim(),id=name.length<3?mErr('اكتب الاسم الكامل.'):newIdent('#sf-ident');if(!id)return;if(R.mail&&id.kind==='email')return submit('/staff',{name,ident:id.display},'تمت الإضافة. يدخل بإيميله');const p=tempPw();if(await submit('/staff',{name,ident:id.display,pw:await stretch(id.display,p)}))showTemp(name,id.display,p)},
   staffStatus:(t,id,v)=>act('/staff/status',{id,status:v},v==='active'?'تم التفعيل':'تم الإيقاف')
 });
 // نافذة تغيير الكلمة المؤقتة إجبارية

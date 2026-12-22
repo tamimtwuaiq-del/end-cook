@@ -358,6 +358,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .view.anim .meal,.view.anim .card,.view.anim .stat{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
 .view.anim .meal:nth-child(1){animation-delay:.15s}.view.anim .meal:nth-child(2){animation-delay:.2s}.view.anim .meal:nth-child(3){animation-delay:.25s}.view.anim .meal:nth-child(4){animation-delay:.3s}.view.anim .meal:nth-child(5){animation-delay:.35s}.view.anim .meal:nth-child(6){animation-delay:.4s}.view.anim .meal:nth-child(n+7){animation-delay:.45s}
 .auth-card{animation:rise .7s .1s cubic-bezier(.2,.8,.2,1) both}
+.auth.still .auth-hero>*,.auth.still .auth-card{animation:none!important}
 .auth-hero>*{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}.auth-hero>*:nth-child(2){animation-delay:.12s}.auth-hero>*:nth-child(3){animation-delay:.22s}.auth-hero>*:nth-child(4){animation-delay:.32s}
 .btn-orange{position:relative;overflow:hidden}
 .meal{transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .35s}
@@ -521,8 +522,8 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=8"></script>
-<script src="menu.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="menu.js?v=9"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1575,6 +1576,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=8"></script>
+<script src="remote.js?v=9"></script>
 </body>
 </html>
