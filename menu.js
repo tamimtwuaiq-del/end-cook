@@ -113,9 +113,11 @@ function allergens(id,sec,name){
   if(id==='h97')['gluten','dairy'].forEach(x=>a.add(x));
   return [...a];
 }
+// صور الأصناف: assets/food/<الاسم>.jpg. «صنف» يعني الصورة باسم المعرّف، و«صنف:اسم» يعني صورة مشتركة.
+const IMG=Object.fromEntries(`b01 b02 b03 b04 b10 b11 b12 b13 b14 b15 b16 b17 b18 b19 b21 b22 b24 b25 b31 b32 b33 b34 b35 b41 b42 b43 b44 b51 b52 b54 b55 b61 b62 b63 b64 b72`.split(/\s+/).map(x=>{const [i,f]=x.split(':');return [i,f||i]}));
 const MENU=[],OPTS={};
 SECTIONS.forEach(([cat,sec,type,emoji,items],si)=>items.forEach(([id,name,price,kcal,en='',opt])=>{
-  MENU.push({id,name,cat,sec,si,type,price,kcal,en,emoji:EMOJI[id]||emoji,al:allergens(id,sec,name),drink:type==='drink',tag:TOP.includes(id)?'top_pick':type==='fit'||id==='b31'?'fit':''});
+  MENU.push({id,name,cat,sec,si,type,price,kcal,en,emoji:EMOJI[id]||emoji,img:IMG[id]||'',al:allergens(id,sec,name),drink:type==='drink',tag:TOP.includes(id)?'top_pick':type==='fit'||id==='b31'?'fit':''});
   if(opt)OPTS[id]={t:opt.t,c:opt.c.map(([c,n,p,k])=>[c,n,p,k==='x2'?kcal:k])};
 }));
 const PRICES={},RESTOF={},NAMES={};
