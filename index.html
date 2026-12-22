@@ -68,14 +68,14 @@ img{display:block}
 
 .orb{position:absolute;left:50%;top:50%;width:var(--s);height:calc(var(--s)*1.18);margin:calc(var(--s)*-.59) 0 0 calc(var(--s)*-.5);border-radius:28px;will-change:transform,filter,opacity;outline:none}
 .orb .ph{position:absolute;inset:0;border-radius:inherit;overflow:hidden;border:4px solid #fff;box-shadow:0 30px 70px -20px rgba(191,54,12,.55),0 0 0 8px var(--c);transition:box-shadow .35s,border-color .35s;background:#FFCCBC}
-.orb img{width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform .9s var(--ease)}
-.orb .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,var(--c))}
-.orb .lab{position:absolute;bottom:14px;right:16px;left:16px;z-index:2;text-align:right}
-.orb .lab b{display:block;font-size:clamp(17px,1.7vw,24px);line-height:1.2}
-.orb .lab small{font:700 11px var(--mono);letter-spacing:.18em;color:#fff;opacity:.9;direction:ltr;display:inline-block}
+.orb .ph{display:flex;flex-direction:column}
+.orb .lg{flex:1;min-height:0;display:grid;place-items:center;background:var(--lb,#fff);overflow:hidden}
+.orb img{width:var(--lw,100%);height:auto;max-height:100%;object-fit:contain;transition:transform .9s var(--ease)}
+.orb .lab{background:var(--c);color:#fff;padding:8px 6px 10px;text-align:center}
+.orb .lab b{display:block;font-size:clamp(15px,1.5vw,21px);line-height:1.25}
 .orb .go{position:absolute;top:12px;left:12px;z-index:2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--c);font-weight:800;opacity:0;transform:scale(.6) rotate(-45deg);transition:.35s var(--ease)}
 .orb:hover .ph,.orb:focus-visible .ph{box-shadow:0 30px 70px -20px rgba(191,54,12,.6),0 0 0 12px var(--c)}
-.orb:hover img{transform:scale(1.18)}
+.orb:hover img{transform:scale(1.07)}
 .orb:hover .go{opacity:1;transform:none}
 
 #orbs{position:absolute;inset:0;z-index:2}
@@ -359,10 +359,10 @@ $('#brand').innerHTML=logo();$('#flogo').innerHTML=logo();
 /* restaurants — names and prices come from menu.js, the same file the ordering app reads */
 const PICK={ruqaq:['q01','q03','q06','q16'],maps:['m09','m27','m44','m59'],khathra:['h02','h41','h62','h35'],subway:['b10','b12','b22','b03']};
 const INFO={
-  ruqaq:{en:'RUQAQ',tag:'رقاق حساوي ولبنة وزعتر وشوكولاتة، ومعه شاي ورد أو زعفران.',b2:['🏷️','خصم أكاديمية طويق','25%']},
-  maps:{en:'MAPS',latin:1,tag:'قهوة مختصة حارة وباردة، وكرواسون وحلا.',b2:['☕','قهوة اليوم','8 ر.س']},
-  khathra:{en:'KHATHRA',tag:'شاي وكرك، وجباتي ومطبق وفطائر ساخنة.',b2:['🌯','جباتي من','6 ر.س']},
-  subway:{en:'SUBWAY',latin:1,tag:'ساندويتشات 6 و12 إنش، وراب وسلطات.',b2:['🥖','صب من','17 ر.س']}
+  ruqaq:{lb:'#fff',lw:'84%',en:'RUQAQ',tag:'رقاق حساوي ولبنة وزعتر وشوكولاتة، ومعه شاي ورد أو زعفران.',b2:['🏷️','خصم أكاديمية طويق','25%']},
+  maps:{lb:'#fff',lw:'88%',en:'MAPS',latin:1,tag:'قهوة مختصة حارة وباردة، وكرواسون وحلا.',b2:['☕','قهوة اليوم','8 ر.س']},
+  khathra:{lb:'#EBAF1D',lw:'100%',en:'KHATHRA',tag:'شاي وكرك، وجباتي ومطبق وفطائر ساخنة.',b2:['🌯','جباتي من','6 ر.س']},
+  subway:{lb:'#008633',lw:'100%',en:'SUBWAY',latin:1,tag:'ساندويتشات 6 و12 إنش، وراب وسلطات.',b2:['🥖','صب من','17 ر.س']}
 };
 const R=Object.fromEntries(Object.entries(EC_MENU.REST).map(([k,r])=>[k,{...r,...INFO[k],c2:'#FFB74D',b:['⏱','جاهز خلال',r.prep+' د'],
   items:PICK[k].map(id=>{const m=EC_MENU.MENU.find(x=>x.id===id);return [m.emoji,m.name,m.price,m.kcal]})}]));
@@ -397,7 +397,7 @@ const fmtT=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).pa
 tickClock();setInterval(tickClock,1000);
 
 /* ---------- orbit → row ---------- */
-$('#orbs').innerHTML=KEYS.map((k,i)=>{const r=R[k];return `<button class="orb" data-k="${k}" style="--c:${r.color}" aria-label="${r.name}"><span class="ph"><img src="${r.img}" alt=""></span><span class="go">←</span><span class="lab"><small>0${i+1} · ${r.en}</small><b><bdi>${r.name}</bdi></b></span></button>`}).join('');
+$('#orbs').innerHTML=KEYS.map((k,i)=>{const r=R[k];return `<button class="orb" data-k="${k}" style="--c:${r.color};--lb:${r.lb};--lw:${r.lw}" aria-label="${r.name}"><span class="ph"><span class="lg"><img src="${r.logo}" alt=""></span><span class="lab"><b><bdi>${r.name}</bdi></b></span></span><span class="go">←</span></button>`}).join('');
 const orbs=$$('.orb');
 const hero=$('#top'),reel=$('#places');
 let target=0,cur=0,mx=0,my=0,smx=0,smy=0,t1on=true,t2on=false;
