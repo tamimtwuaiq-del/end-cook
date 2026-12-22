@@ -521,8 +521,8 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=6"></script>
-<script src="menu.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="menu.js?v=7"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1370,7 +1370,7 @@ function vAccount(u){
     ${accountExtra(u)}
     <div class="card"><div class="card-head"><h3>${ic('shield',18)} إدارة الجلسات</h3></div>
      ${mySess.map(x=>`<div class="sess"><span class="icon-btn">${ic('phone',17)}</span><div class="grow"><b class="small">${esc(x.device)}</b>${x.id===s.id?' <span class="chip good">الجلسة الحالية</span>':''}<div class="tiny muted">بدأت ${fmtDT(x.startedAt)} · تنتهي ${fmtDT(x.expiresAt)}</div></div>${x.id!==s.id?`<button class="btn btn-danger btn-sm" data-a="endSession" data-id="${x.id}">إنهاء</button>`:''}</div>`).join('')}
-     <button class="btn btn-danger w100 mt12" data-a="logout">${ic('out',16)} تسجيل الخروج من هذا الجهاز</button></div>
+     <button class="btn btn-danger w100 mt12" data-a="logout">${ic('out',16)} تسجيل الخروج من هذا الجهاز</button></div><a class="tiny muted" style="text-align:center" href="credits.html">مصادر الصور</a>
    </div>
   </div>`;
 }
@@ -1575,6 +1575,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=6"></script>
+<script src="remote.js?v=7"></script>
 </body>
 </html>
