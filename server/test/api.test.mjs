@@ -92,3 +92,48 @@ test('staff accounts: only admin adds or blocks',async()=>{
   const u=(await st(admin)).users.find(x=>x.name==='Staff Two');await call('/staff/status',{id:u.id,status:'blocked'},admin);assert.equal((await st(t)).s,401);
 });
 test('state version short-circuits',async()=>{const s=await st(stu);assert.equal((await call('/state?v='+encodeURIComponent(s.ver),null,stu)).same,true)});
+
+/* ---------- الدخول بالإيميل ---------- */
+const E=makeEnv({BREVO_KEY:'k',MAIL_FROM:'from@example.test'});let sent=[],mailOk=true;
+globalThis.fetch=async(u,o)=>{assert.equal(String(u),'https://api.brevo.com/v3/smtp/email');const b=JSON.parse(o.body);sent.push([b.to[0].email,b.subject.slice(0,6)]);return new Response('{}',{status:mailOk?201:500})};
+async function ec(path,body,token){const r=await worker.fetch(new Request('http://x'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined}),E);return {s:r.status,...await r.json()}}
+const unthrottle=()=>E.raw.exec('DELETE FROM throttle');
+const mail=async id=>{unthrottle();const r=await ec('/code',{ident:id});assert.equal(r.s,200,r.error);return sent.at(-1)[1]};
+const wrong=c=>c==='111111'?'222222':'111111';
+test('email off: old way still works',async()=>{assert.equal((await call('/')).email,false);assert.equal((await call('/code',{ident:'a@b.co'})).s,503)});
+test('email: register needs a verified address',async()=>{
+  assert.equal((await ec('/')).email,true);
+  assert.equal((await ec('/register',{name:'Student E',ident:'e@school.sa',nid:'1000000008',pw:pw('b')})).s,403);
+  assert.equal((await ec('/code',{ident:'0500000001'})).s,400);
+  const c=await mail('E@School.sa');assert.equal(sent.at(-1)[0],'e@school.sa');assert.ok(!JSON.stringify(E.raw.prepare('SELECT * FROM codes').all()).includes(c));
+  assert.equal((await ec('/code',{ident:'e@school.sa'})).s,429);
+  assert.equal((await ec('/verify',{ident:'e@school.sa',code:wrong(c)})).s,403);
+  const v=await ec('/verify',{ident:'e@school.sa',code:c});assert.equal(v.fresh,true);
+  assert.equal((await ec('/verify',{ident:'e@school.sa',code:c})).s,410);
+  assert.equal((await ec('/register',{name:'Thief',ident:'other@school.sa',ticket:v.ticket,nid:'1000000008'})).s,403);
+  const r=await ec('/register',{name:'Student E',ident:'e@school.sa',ticket:v.ticket,nid:'1000000008'});assert.equal(r.s,200,r.error);
+  const s=await ec('/state',null,r.token);assert.equal(s.me.status,'pending');assert.equal(s.me.role,'student');assert.equal(s.me.hasPw,false);assert.equal(s.email,true);
+  for(const p of ['b','0'])assert.equal((await ec('/login',{ident:'e@school.sa',pw:pw(p)})).s,401);
+});
+test('email: five wrong tries kill the code, expiry works',async()=>{
+  let c=await mail('e@school.sa');for(let i=0;i<4;i++)assert.equal((await ec('/verify',{ident:'e@school.sa',code:wrong(c)})).s,403);
+  assert.equal((await ec('/verify',{ident:'e@school.sa',code:wrong(c)})).s,410);assert.equal((await ec('/verify',{ident:'e@school.sa',code:c})).s,410);
+  c=await mail('e@school.sa');E.raw.exec('UPDATE codes SET expires_at=1');assert.equal((await ec('/verify',{ident:'e@school.sa',code:c})).s,410);
+  c=await mail('e@school.sa');const r=await Promise.all([1,2].map(()=>ec('/verify',{ident:'e@school.sa',code:c})));assert.deepEqual(r.map(x=>x.s).sort(),[200,410]);
+});
+test('email: password is optional, forgot clears it and ends other sessions',async()=>{
+  const a=(await ec('/verify',{ident:'e@school.sa',code:await mail('e@school.sa')})).token;
+  assert.equal((await ec('/password',{pw:pw('d')},a)).s,200);assert.equal((await ec('/password',{pw:pw('c')},a)).s,400);
+  assert.equal((await ec('/login',{ident:'e@school.sa',pw:pw('d')})).s,200);
+  const b=(await ec('/verify',{ident:'e@school.sa',code:await mail('e@school.sa'),forgot:true})).token;
+  assert.equal((await ec('/state',null,a)).s,401);assert.equal((await ec('/state',null,b)).me.hasPw,false);
+});
+test('email: admin adds staff without a password; phone account links an email',async()=>{
+  const adm=(await ec('/setup',{code:'local-setup',name:'Admin One',ident:'0500000009',pw:pw('a')})).token;
+  assert.equal((await ec('/staff',{name:'Rest One',ident:'rest@school.sa'},adm)).s,200);assert.equal((await ec('/staff',{name:'Rest Two',ident:'0500000003'},adm)).s,400);
+  const t=(await ec('/verify',{ident:'rest@school.sa',code:await mail('rest@school.sa')})).token;const s=await ec('/state',null,t);assert.equal(s.me.role,'staff');assert.equal(s.me.mustChange,false);assert.equal(s.me.admin,false);
+  assert.equal((await ec('/email',{ident:'e@school.sa',code:'123456'},adm)).s,409);
+  const c=await mail('boss@school.sa');assert.equal((await ec('/email',{ident:'boss@school.sa',code:wrong(c)},adm)).s,403);assert.equal((await ec('/email',{ident:'boss@school.sa',code:c},adm)).s,200);
+  assert.equal((await ec('/state',null,adm)).me.identifier,'boss@school.sa');assert.equal((await ec('/login',{ident:'0500000009',pw:pw('a')})).s,401);
+});
+test('email: provider failure is reported',async()=>{mailOk=false;unthrottle();assert.equal((await ec('/code',{ident:'x@school.sa'})).s,502);mailOk=true});

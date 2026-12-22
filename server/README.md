@@ -21,3 +21,11 @@ npx wrangler deploy
 
 - لا تغيّر `APP_SECRET` بعد الإطلاق: كلمات المرور والهويات المشفّرة مربوطة فيه.
 - الأسعار في `menu.js`. بعد أي تعديل أعد `npx wrangler deploy` وارفع الموقع معه.
+
+## الدخول بالإيميل (Brevo)
+قاعدة قديمة: أعد تنفيذ `schema.sql` أولاً (يضيف جدول `codes` فقط).
+```
+npx wrangler secret put BREVO_KEY              # مفتاح API v3 من Brevo
+npx wrangler secret put MAIL_FROM              # الإيميل المؤكد كمرسل في Brevo
+```
+بدون السرّين يبقى التسجيل والدخول بكلمة المرور. لإيقافه: `npx wrangler secret delete BREVO_KEY`.

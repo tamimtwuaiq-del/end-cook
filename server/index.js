@@ -1,5 +1,6 @@
 /* End Cook — خادم الحسابات والطلبات والمحفظة (Cloudflare Worker + D1).
  * Secrets: APP_SECRET (عشوائي طويل)، SETUP_CODE (لإنشاء أول مشرف فقط)
+ *          BREVO_KEY و MAIL_FROM (إرسال رمز الدخول بالإيميل. بدونهما يبقى الدخول بكلمة المرور)
  * Vars:    SITE_ORIGIN
  *
  * مبادئ:
@@ -38,12 +39,24 @@ const pwHash = (env,salt,p)=>hmac(env,'pw',salt+'|'+p);
 const checkPw = p=>/^[0-9a-f]{64}$/.test(p||'')?p:bad('كلمة المرور غير صالحة.');
 function same(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
 
+/* ---------- email ---------- */
+const mailOn = env=>!!(env.BREVO_KEY&&env.MAIL_FROM);
+async function sendCode(env,to,code){
+  const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_KEY,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({
+    sender:{name:'End Cook',email:env.MAIL_FROM},to:[{email:to}],subject:`${code} رمز الدخول إلى End Cook`,
+    textContent:`رمز الدخول: ${code}\nصالح 10 دقايق. لا تعطيه أحد.`,
+    htmlContent:`<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;text-align:center;padding:24px;color:#37323E"><p style="font-size:16px">رمز الدخول إلى End Cook</p><p dir="ltr" style="font-size:34px;font-weight:bold;letter-spacing:8px;margin:16px 0">${code}</p><p style="font-size:14px;color:#76707E">صالح 10 دقايق. لا تعطيه أحد.</p></div>`})}).catch(()=>null);
+  if(r&&r.ok)return;
+  console.error('mail failed',r?r.status:'network');bad('ما قدرنا نرسل الإيميل. جرّب بعد شوي.',502);
+}
+
 /* ---------- validation ---------- */
 function ident(raw){
   const v=String(raw||'').trim().toLowerCase();
   if(/^05\d{8}$/.test(v)||(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(v)&&v.length<=80))return v;
   bad('أدخل رقم جوال سعودي صحيح أو بريداً مدرسياً.');
 }
+const email = raw=>{const v=ident(raw);return v.includes('@')?v:bad('اكتب إيميل صحيح.')};
 function nid(raw){
   const d=String(raw||'');let s=0;
   if(/^[12]\d{9}$/.test(d)){for(let i=0;i<10;i++){let x=+d[i];if(i%2===0){x*=2;if(x>9)x-=9}s+=x}if(s%10===0)return d}
@@ -78,7 +91,7 @@ function priceOrder(b){
 
 /* ---------- shapes sent to the app ---------- */
 const sar = h=>h/100;
-const userOut = u=>{const p=JSON.parse(u.prefs||'{}');return {id:u.id,role:u.role,admin:!!u.admin,name:u.name,identifier:u.ident,kind:u.ident.includes('@')?'email':'phone',nid:u.nid_mask,studentNo:u.no,status:u.status,mustChange:!!u.must_change,wallet:sar(u.wallet),allergies:p.allergies||[],favs:p.favs||[],createdAt:u.created_at,lastLogin:u.last_login}};
+const userOut = u=>{const p=JSON.parse(u.prefs||'{}');return {id:u.id,role:u.role,admin:!!u.admin,name:u.name,identifier:u.ident,kind:u.ident.includes('@')?'email':'phone',nid:u.nid_mask,studentNo:u.no,status:u.status,mustChange:!!u.must_change,hasPw:!!u.pw,wallet:sar(u.wallet),allergies:p.allergies||[],favs:p.favs||[],createdAt:u.created_at,lastLogin:u.last_login}};
 const orderOut = o=>({id:o.id,groupId:o.group_id,userId:o.user_id,userName:o.user_name,studentNo:o.user_no,rest:o.rest,items:JSON.parse(o.items),subtotal:sar(o.subtotal),total:sar(o.total),discount:sar(o.subtotal-o.total),promo:o.promo,date:o.date,brk:'b1',mode:o.mode,pay:o.pay,note:o.note,status:o.status,code:o.code,createdAt:o.created_at,history:JSON.parse(o.history),rating:o.stars?{stars:o.stars,text:o.review||'',at:o.rated_at}:undefined});
 const ledgerOut = l=>({id:l.id,userId:l.user_id,userName:l.user_name,studentNo:l.user_no,amount:sar(l.amount),kind:l.kind,ref:l.ref,by:l.by_name,at:l.at,balance:l.balance==null?null:sar(l.balance)});
 const notifOut = n=>({id:String(n.id),text:n.text,kind:n.kind,at:n.at,read:!!n.read});
@@ -133,7 +146,7 @@ async function route(req,env){
     const uid=rand(12),salt=rand(16),nh=nidv?await hmac(env,'nid',nidv):null;
     if(await q('SELECT 1 x FROM users WHERE ident=?',id).first())bad('هذا الجوال أو البريد مسجّل من قبل.',409);
     if(nh&&await q('SELECT 1 x FROM users WHERE nid_hash=?',nh).first())bad('رقم الهوية مسجّل من قبل. راجع البوفية.',409);
-    const vals=[uid,role,admin,name,id,nh,nidv?await seal(env,nidv):null,nidv?mask(nidv):'',salt,await pwHash(env,salt,pw),must,status,now];
+    const vals=[uid,role,admin,name,id,nh,nidv?await seal(env,nidv):null,nidv?mask(nidv):'',salt,pw?await pwHash(env,salt,pw):'',must,status,now];
     for(let i=0;i<6;i++){
       try{await q('INSERT INTO users(id,role,admin,name,ident,nid_hash,nid_enc,nid_mask,salt,pw,must_change,status,created_at,no) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',...vals,(role==='staff'?'STF-':'STU-')+digits(5)).run();return {id:uid,role}}
       catch(e){if(!/users\.no/.test(e.message)){if(/UNIQUE/.test(e.message))bad('البيانات مسجّلة من قبل.',409);throw e}}
@@ -141,11 +154,47 @@ async function route(req,env){
     throw new Error('no free number');
   };
 
+  // حساب بالإيميل ما يحتاج كلمة مرور: يدخل برمز
+  const firstPw=id=>!body.pw&&mailOn(env)&&id.includes('@')?{pw:'',must:0}:{pw:checkPw(body.pw),must:1};
+  const useCode=async id=>{
+    await hit('try:'+ip,120,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
+    const c=String(body.code||'').trim();if(!/^\d{6}$/.test(c))bad('الرمز 6 أرقام.');
+    const row=await q('UPDATE codes SET tries=tries+1 WHERE ident=? AND expires_at>? AND tries<5 RETURNING hash,tries',id,now).first();
+    if(!row)bad('انتهى الرمز. اطلب رمز جديد.',410);
+    if(!same(row.hash,await hmac(env,'code',id+'|'+c)))bad(row.tries>=5?'انتهى الرمز. اطلب رمز جديد.':'الرمز غير صحيح.',row.tries>=5?410:403);
+    if(!(await q('DELETE FROM codes WHERE ident=? AND hash=?',id,row.hash).run()).meta.changes)bad('انتهى الرمز. اطلب رمز جديد.',410);
+  };
+
   /* ---------- public ---------- */
-  if(at('GET','/'))return {ok:true,service:'end-cook'};
+  if(at('GET','/'))return {ok:true,service:'end-cook',email:mailOn(env)};
+  if(at('POST','/code')){
+    if(!mailOn(env))bad('الدخول بالإيميل غير مفعّل.',503);
+    const id=email(body.ident);
+    await hit('mail:'+ip,80,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
+    await hit('mail1:'+id,1,50000,'أرسلنا لك رمز قبل شوي. جرّب بعد % دقيقة.');
+    await hit('mail5:'+id,5,HOUR,'طلبت رموز كثيرة. جرّب بعد % دقيقة.');
+    await hit('mail-day',290,DAY,'وصلنا الحد اليومي للإيميلات. جرّب لاحقاً.');
+    const code=digits(6);
+    await db.batch([q('DELETE FROM codes WHERE expires_at<?',now),q('INSERT INTO codes(ident,hash,tries,expires_at) VALUES(?1,?2,0,?3) ON CONFLICT(ident) DO UPDATE SET hash=?2,tries=0,expires_at=?3',id,await hmac(env,'code',id+'|'+code),now+10*60000)]);
+    await sendCode(env,id,code);return {ok:true};
+  }
+  if(at('POST','/verify')){
+    const id=email(body.ident);await useCode(id);
+    const u=await q('SELECT * FROM users WHERE ident=?',id).first();
+    if(!u){const exp=now+20*60000;return {fresh:true,ticket:exp+'.'+await hmac(env,'ticket',id+'|'+exp)}}
+    if(u.status==='blocked')bad('الحساب موقوف. راجع البوفية.',403);
+    // نسي كلمته أو عنده كلمة مؤقتة: أثبت ملكية الإيميل، فتنمسح القديمة وتنتهي جلساته الثانية
+    if(body.forgot||u.must_change)await db.batch([q("UPDATE users SET pw='',must_change=0,ver=ver+1 WHERE id=?",u.id),q('DELETE FROM sessions WHERE user_id=?',u.id)]);
+    return newSession(u);
+  }
   if(at('POST','/register')){
     await hit('reg:'+ip,40,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
-    const u=await makeUser({role:'student',name:str(body.name,3,60,'اكتب اسمك الكامل.'),id:ident(body.ident),nidv:nid(body.nid),pw:checkPw(body.pw),status:'pending'});
+    const id=ident(body.ident);
+    if(mailOn(env)){
+      const [exp,sig]=String(body.ticket||'').split('.');
+      if(!(Number(exp)>now)||!same(sig||'',await hmac(env,'ticket',id+'|'+exp)))bad('أكّد إيميلك من جديد.',403);
+    }
+    const u=await makeUser({role:'student',name:str(body.name,3,60,'اكتب اسمك الكامل.'),id,nidv:nid(body.nid),pw:mailOn(env)?'':checkPw(body.pw),status:'pending'});
     await db.batch([notify('staff','طالب جديد ينتظر التفعيل: '+String(body.name).trim().slice(0,60),'info'),staffVer()]);
     return newSession(u);
   }
@@ -184,7 +233,7 @@ async function route(req,env){
       q('SELECT * FROM sessions WHERE user_id=? AND expires_at>?',me.id,now).all(),
       isStaff?q("SELECT * FROM users WHERE role='student' OR ?=1 ORDER BY name",me.admin).all():{results:[]}]);
     const a=await aggregates(db);
-    return {ver,me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
+    return {ver,email:mailOn(env),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
       sessions:sessions.results.map(s=>({id:s.hash.slice(0,16),current:s.hash===th,startedAt:s.started_at,expiresAt:s.expires_at,device:s.device})),pop:a.pop,ratings:a.ratings};
   }
   if(at('POST','/logout')){await q('DELETE FROM sessions WHERE hash=?',th).run();return {ok:true}}
@@ -192,10 +241,18 @@ async function route(req,env){
   if(at('POST','/notifs/read')){await db.batch([q('UPDATE notifs SET read=1 WHERE target=? AND read=0',target),isStaff?staffVer():userVer(me.id)]);return {ok:true}}
   if(at('POST','/password')){
     await hit('pw:'+me.id,8,15*60000,'محاولات كثيرة. جرّب بعد % دقيقة.');
-    if(!same(await pwHash(env,me.salt,checkPw(body.old)),me.pw))bad('كلمة المرور الحالية غير صحيحة.',403);
-    if(body.old===body.pw)bad('اختر كلمة مرور جديدة.');
+    if(me.pw&&!same(await pwHash(env,me.salt,checkPw(body.old)),me.pw))bad('كلمة المرور الحالية غير صحيحة.',403);
+    if(me.pw&&body.old===body.pw)bad('اختر كلمة مرور جديدة.');
     const salt=rand(16);
     await db.batch([q('UPDATE users SET salt=?,pw=?,must_change=0,ver=ver+1 WHERE id=?',salt,await pwHash(env,salt,checkPw(body.pw)),me.id),q('DELETE FROM sessions WHERE user_id=? AND hash<>?',me.id,th)]);
+    return {ok:true};
+  }
+  if(at('POST','/email')){
+    const id=email(body.ident);if(await q('SELECT 1 x FROM users WHERE ident=?',id).first())bad('هذا الإيميل مسجّل من قبل.',409);
+    await useCode(id);
+    // كلمة المرور مشتقة من المعرّف القديم، فما تصلح بعد تغييره
+    try{await db.batch([q("UPDATE users SET ident=?,pw='',must_change=0,ver=ver+1 WHERE id=?",id,me.id),q('DELETE FROM sessions WHERE user_id=? AND hash<>?',me.id,th),log(me.id,'link-email',me.id),staffVer()])}
+    catch(e){if(/UNIQUE/.test(e.message))bad('هذا الإيميل مسجّل من قبل.',409);throw e}
     return {ok:true};
   }
   if(at('POST','/profile')){
@@ -291,7 +348,7 @@ async function route(req,env){
     return {ok:true,wallet:sar((await q('SELECT wallet FROM users WHERE id=?',u.id).first()).wallet)};
   }
   if(at('POST','/students')){
-    const u=await makeUser({role:'student',name:str(body.name,3,60,'اكتب اسم الطالب كاملاً.'),id:ident(body.ident),nidv:nid(body.nid),pw:checkPw(body.pw),status:'active',must:1});
+    const u=await makeUser({role:'student',name:str(body.name,3,60,'اكتب اسم الطالب كاملاً.'),id:ident(body.ident),nidv:nid(body.nid),status:'active',...firstPw(ident(body.ident))});
     await db.batch([log(me.id,'add-student',u.id),staffVer()]);return {ok:true,id:u.id};
   }
   if(at('POST','/students/edit')){
@@ -315,7 +372,7 @@ async function route(req,env){
   }
   /* ---------- admin ---------- */
   if(!me.admin)bad('غير مصرّح.',403);
-  if(at('POST','/staff')){const u=await makeUser({role:'staff',name:str(body.name,3,60,'اكتب الاسم الكامل.'),id:ident(body.ident),pw:checkPw(body.pw),status:'active',must:1});await db.batch([log(me.id,'add-staff',u.id),staffVer()]);return {ok:true}}
+  if(at('POST','/staff')){const u=await makeUser({role:'staff',name:str(body.name,3,60,'اكتب الاسم الكامل.'),id:ident(body.ident),status:'active',...firstPw(ident(body.ident))});await db.batch([log(me.id,'add-staff',u.id),staffVer()]);return {ok:true}}
   if(at('POST','/staff/status')){
     if(body.id===me.id||!['active','blocked'].includes(body.status))bad('غير مصرّح.',403);
     const r=await q("UPDATE users SET status=? WHERE id=? AND role='staff'",body.status,String(body.id||'')).run();if(!r.meta.changes)bad('الحساب غير موجود.',404);

@@ -1,7 +1,10 @@
 // تشغيل محلي كامل: node server/test/dev.mjs ثم http://localhost:8791 (رمز الإعداد: local-setup)
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 import worker from '../index.js';import {makeEnv} from './d1.mjs';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),env=makeEnv(),T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png'};
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),env=makeEnv({BREVO_KEY:'local',MAIL_FROM:'local@example.test'}),T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png'};
+// الرمز ينطبع هنا بدل ما ينرسل. MAIL=0 يجرّب بدون إيميل.
+if(process.env.MAIL==='0')env.BREVO_KEY='';
+const realFetch=globalThis.fetch;globalThis.fetch=async(u,o)=>String(u).startsWith('https://api.brevo.com/')?(console.log('CODE',JSON.parse(o.body).to[0].email,JSON.parse(o.body).subject.slice(0,6)),new Response('{}',{status:201})):realFetch(u,o);
 http.createServer(async(q,s)=>{
   const u=new URL(q.url,'http://localhost:8791');
   if(u.pathname.startsWith('/api')){const c=[];for await(const x of q)c.push(x);const r=await worker.fetch(new Request('http://localhost:8791'+(u.pathname.slice(4)||'/')+u.search,{method:q.method,headers:q.headers,body:c.length?Buffer.concat(c):undefined}),env);s.writeHead(r.status,Object.fromEntries(r.headers));return s.end(Buffer.from(await r.arrayBuffer()))}
