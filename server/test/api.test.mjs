@@ -137,3 +137,32 @@ test('email: admin adds staff without a password; phone account links an email',
   assert.equal((await ec('/state',null,adm)).me.identifier,'boss@school.sa');assert.equal((await ec('/login',{ident:'0500000009',pw:pw('a')})).s,401);
 });
 test('email: provider failure is reported',async()=>{mailOk=false;unthrottle();assert.equal((await ec('/code',{ident:'x@school.sa'})).s,502);mailOk=true});
+
+/* ---------- Gmail ---------- */
+import {smtp} from '../smtp.js';
+const te=new TextEncoder(),td=new TextDecoder();
+function fakeSmtp(log,{auth='235 ok',split=false,mute=false}={}){return (addr,opt)=>{
+  let out,data=null;const send=x=>{if(mute)return;if(split)for(const ch of x)out.enqueue(te.encode(ch));else out.enqueue(te.encode(x))};
+  log.push([addr.hostname,addr.port,opt.secureTransport]);
+  return {close:async()=>{log.push('closed')},readable:new ReadableStream({start(c){out=c;send('220 hi\r\n')}}),writable:new WritableStream({write(b){
+    const t=td.decode(b);
+    if(data!==null){data+=t;if(data.endsWith('\r\n.\r\n')){log.push(['msg',data]);data=null;send('250 ok\r\n')}return}
+    log.push(t.trim());
+    if(t.startsWith('EHLO'))send('250-smtp.gmail.com\r\n250-AUTH PLAIN\r\n250 SMTPUTF8\r\n');else if(t.startsWith('AUTH'))send(auth+'\r\n');else if(t.startsWith('DATA')){data='';send('354 go\r\n')}else if(!t.startsWith('QUIT'))send('250 ok\r\n');
+  }})}}}
+test('gmail: code is sent over TLS and works',async()=>{
+  const log=[],g=makeEnv({GMAIL_PASS:'abcd efgh ijkl mnop',MAIL_FROM:'from@gmail.com',SMTP_CONNECT:fakeSmtp(log,{split:true})});
+  const gc=async(p,b)=>{const r=await worker.fetch(new Request('http://x'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),g);return {s:r.status,...await r.json()}};
+  for(const x of ['a>b@c.co','a@b.co>','"a"@b.co'])assert.equal((await gc('/code',{ident:x})).s,400,x);
+  assert.equal((await gc('/code',{ident:'to@school.sa'})).s,200);
+  assert.deepEqual(log[0],['smtp.gmail.com',465,'on']);
+  assert.equal(atob(log.find(x=>String(x).startsWith('AUTH')).slice(11)),'\0from@gmail.com\0abcdefghijklmnop');
+  assert.ok(log.includes('MAIL FROM:<from@gmail.com>')&&log.includes('RCPT TO:<to@school.sa>')&&log.includes('closed'));
+  const m=log.find(x=>x[0]==='msg')[1];m.split('\r\n').forEach(l=>assert.ok(l.length<=100&&/^[\x20-\x7e]*$/.test(l),l));
+  const subj=m.match(/Subject: (=\?UTF-8\?B\?(.+?)\?=)/);assert.ok(subj[1].length<=75);
+  const code=Buffer.from(subj[2],'base64').toString().slice(0,6);assert.match(code,/^\d{6}$/);
+  const html=Buffer.from(m.split('text/html')[1].split('\r\n\r\n')[1].split('\r\n--')[0],'base64').toString();assert.ok(html.includes(code)&&html.endsWith('</div>'));
+  assert.equal((await gc('/verify',{ident:'to@school.sa',code})).fresh,true);
+  g.SMTP_CONNECT=fakeSmtp([],{auth:'535 bad'});assert.equal((await gc('/code',{ident:'t2@school.sa'})).s,502);
+});
+test('gmail: silent server times out',async()=>{const log=[];await assert.rejects(smtp({user:'a@b.co',pass:'x',timeout:50,connect:fakeSmtp(log,{mute:true})},{to:'c@d.co',subject:'s',text:'t',html:'h'}),/timeout/);assert.ok(log.includes('closed'))});

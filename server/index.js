@@ -1,6 +1,6 @@
 /* End Cook — خادم الحسابات والطلبات والمحفظة (Cloudflare Worker + D1).
  * Secrets: APP_SECRET (عشوائي طويل)، SETUP_CODE (لإنشاء أول مشرف فقط)
- *          BREVO_KEY و MAIL_FROM (إرسال رمز الدخول بالإيميل. بدونهما يبقى الدخول بكلمة المرور)
+ *          MAIL_FROM و GMAIL_PASS (أو BREVO_KEY) (إرسال رمز الدخول بالإيميل. بدونهما يبقى الدخول بكلمة المرور)
  * Vars:    SITE_ORIGIN
  *
  * مبادئ:
@@ -8,6 +8,7 @@
  *  - الرصيد يتغيّر فقط داخل batch واحد مع سطر في ledger.
  *  - رقم الهوية مشفّر، ولا يخرج كاملاً إلا للمشرف بطلب صريح مسجّل في audit.
  */
+import {smtp} from './smtp.js';
 import '../menu.js';
 const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,planPct} = globalThis.EC_MENU;
 const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
@@ -40,14 +41,18 @@ const checkPw = p=>/^[0-9a-f]{64}$/.test(p||'')?p:bad('كلمة المرور غ�
 function same(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
 
 /* ---------- email ---------- */
-const mailOn = env=>!!(env.BREVO_KEY&&env.MAIL_FROM);
+const gmail = env=>!!(env.GMAIL_PASS&&env.MAIL_FROM);
+const mailOn = env=>gmail(env)||!!(env.BREVO_KEY&&env.MAIL_FROM);
 async function sendCode(env,to,code){
-  const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_KEY,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({
-    sender:{name:'End Cook',email:env.MAIL_FROM},to:[{email:to}],subject:`${code} رمز الدخول إلى End Cook`,
-    textContent:`رمز الدخول: ${code}\nصالح 10 دقايق. لا تعطيه أحد.`,
-    htmlContent:`<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;text-align:center;padding:24px;color:#37323E"><p style="font-size:16px">رمز الدخول إلى End Cook</p><p dir="ltr" style="font-size:34px;font-weight:bold;letter-spacing:8px;margin:16px 0">${code}</p><p style="font-size:14px;color:#76707E">صالح 10 دقايق. لا تعطيه أحد.</p></div>`})}).catch(()=>null);
-  if(r&&r.ok)return;
-  console.error('mail failed',r?r.status:'network');bad('ما قدرنا نرسل الإيميل. جرّب بعد شوي.',502);
+  const subject=`${code} رمز End Cook`,text=`رمز الدخول: ${code}\nصالح 10 دقايق. لا تعطيه أحد.`,
+    html=`<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;text-align:center;padding:24px;color:#37323E"><p style="font-size:16px">رمز الدخول إلى End Cook</p><p dir="ltr" style="font-size:34px;font-weight:bold;letter-spacing:8px;margin:16px 0">${code}</p><p style="font-size:14px;color:#76707E">صالح 10 دقايق. لا تعطيه أحد.</p></div>`;
+  let why;
+  try{
+    if(gmail(env)){await smtp({user:env.MAIL_FROM.trim(),pass:env.GMAIL_PASS.replace(/\s/g,''),connect:env.SMTP_CONNECT},{to,subject,text,html});return}
+    const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_KEY,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({sender:{name:'End Cook',email:env.MAIL_FROM},to:[{email:to}],subject,textContent:text,htmlContent:html})});
+    if(r.ok)return;why='brevo '+r.status;
+  }catch(e){why=e.message}
+  console.error('mail failed:',why);bad('ما قدرنا نرسل الإيميل. جرّب بعد شوي.',502);
 }
 
 /* ---------- validation ---------- */
@@ -56,7 +61,7 @@ function ident(raw){
   if(/^05\d{8}$/.test(v)||(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(v)&&v.length<=80))return v;
   bad('أدخل رقم جوال سعودي صحيح أو بريداً مدرسياً.');
 }
-const email = raw=>{const v=ident(raw);return v.includes('@')?v:bad('اكتب إيميل صحيح.')};
+const email = raw=>{const v=ident(raw);return /^[\w.+'-]+@[a-z0-9.-]+$/.test(v)?v:bad('اكتب إيميل صحيح.')};
 function nid(raw){
   const d=String(raw||'');let s=0;
   if(/^[12]\d{9}$/.test(d)){for(let i=0;i<10;i++){let x=+d[i];if(i%2===0){x*=2;if(x>9)x-=9}s+=x}if(s%10===0)return d}
@@ -157,7 +162,7 @@ async function route(req,env){
   // حساب بالإيميل ما يحتاج كلمة مرور: يدخل برمز
   const firstPw=id=>!body.pw&&mailOn(env)&&id.includes('@')?{pw:'',must:0}:{pw:checkPw(body.pw),must:1};
   const useCode=async id=>{
-    await hit('try:'+ip,120,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
+    await hit('try:'+ip,600,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
     const c=String(body.code||'').trim();if(!/^\d{6}$/.test(c))bad('الرمز 6 أرقام.');
     const row=await q('UPDATE codes SET tries=tries+1 WHERE ident=? AND expires_at>? AND tries<5 RETURNING hash,tries',id,now).first();
     if(!row)bad('انتهى الرمز. اطلب رمز جديد.',410);
@@ -170,10 +175,10 @@ async function route(req,env){
   if(at('POST','/code')){
     if(!mailOn(env))bad('الدخول بالإيميل غير مفعّل.',503);
     const id=email(body.ident);
-    await hit('mail:'+ip,80,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
+    await hit('mail:'+ip,300,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
     await hit('mail1:'+id,1,50000,'أرسلنا لك رمز قبل شوي. جرّب بعد % دقيقة.');
     await hit('mail5:'+id,5,HOUR,'طلبت رموز كثيرة. جرّب بعد % دقيقة.');
-    await hit('mail-day',290,DAY,'وصلنا الحد اليومي للإيميلات. جرّب لاحقاً.');
+    await hit('mail-day',gmail(env)?480:290,DAY,'وصلنا الحد اليومي للإيميلات. جرّب لاحقاً.');
     const code=digits(6);
     await db.batch([q('DELETE FROM codes WHERE expires_at<?',now),q('INSERT INTO codes(ident,hash,tries,expires_at) VALUES(?1,?2,0,?3) ON CONFLICT(ident) DO UPDATE SET hash=?2,tries=0,expires_at=?3',id,await hmac(env,'code',id+'|'+code),now+10*60000)]);
     await sendCode(env,id,code);return {ok:true};
@@ -188,7 +193,7 @@ async function route(req,env){
     return newSession(u);
   }
   if(at('POST','/register')){
-    await hit('reg:'+ip,40,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
+    await hit('reg:'+ip,300,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
     const id=ident(body.ident);
     if(mailOn(env)){
       const [exp,sig]=String(body.ticket||'').split('.');
