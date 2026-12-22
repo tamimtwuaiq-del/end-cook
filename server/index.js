@@ -8,9 +8,9 @@
  *  - رقم الهوية مشفّر، ولا يخرج كاملاً إلا للمشرف بطلب صريح مسجّل في audit.
  */
 import '../menu.js';
-const {MENU,PRICES,RESTOF,NAMES,OPTS,REST} = globalThis.EC_MENU;
+const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,planPct} = globalThis.EC_MENU;
 const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
-const PLAN_OFF = {daily:0,weekly:.05,monthly:.10}, MAX_DAYS = {daily:1,weekly:5,monthly:20}, SPAN = {daily:16,weekly:14,monthly:36};
+const MAX_DAYS = {daily:1,weekly:6,monthly:23}, SPAN = {daily:16,weekly:14,monthly:31};
 const HOUR = 3600e3, DAY = 24*HOUR, KSA = 3*HOUR;
 const BREAK = {h:8,m:30}, CUTOFF = 30*60000;
 const r2 = n=>Math.round(n*100)/100;
@@ -64,7 +64,7 @@ function priceOrder(b){
     lines.push({id,key,name:NAMES[key],emoji:m.emoji,qty:q,price:PRICES[key],kcal:m.kcal==null||(ch&&ch[3]==null)?null:m.kcal+(ch?ch[3]:0)});
   }
   per=r2(per);
-  if(!Object.hasOwn(PLAN_OFF,b.mode))bad('نوع الجدولة غير صحيح.');
+  if(!Object.hasOwn(MAX_DAYS,b.mode))bad('نوع الجدولة غير صحيح.');
   const now=Date.now(),dates=[...new Set(Array.isArray(b.dates)?b.dates:[])].sort();
   if(!dates.length||dates.length>MAX_DAYS[b.mode])bad('اختر يوم الاستلام.');
   for(const d of dates){
@@ -72,7 +72,7 @@ function priceOrder(b){
     if(breakAt(d)-now<=CUTOFF)bad('أُقفل الطلب لهذه الفسحة. اختر يوماً ثانياً.');
     if(breakAt(d)-now>SPAN[b.mode]*DAY)bad('يوم الاستلام بعيد جداً.');
   }
-  const gross=r2(per*dates.length),off=REST[rest].off,net=off?r2(gross-r2(gross*off.pct)):gross,afterPlan=r2(net-r2(net*PLAN_OFF[b.mode]));
+  const gross=r2(per*dates.length),off=REST[rest].off,net=off?r2(gross-r2(gross*off.pct)):gross,afterPlan=r2(net-r2(net*planPct(dates.length)));
   return {rest,lines,per,dates,gross,afterPlan};
 }
 

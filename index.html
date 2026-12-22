@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>if(!/[?&]home\b/.test(location.search))location.replace('app.html')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FF5722">
 <title>End Cook | فسحتك جاهزة قبل الجرس</title>
@@ -126,6 +127,7 @@ img{display:block}
 .menu li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.4);opacity:0;transform:translateX(-30px);transition:opacity .6s var(--ease),transform .7s var(--ease);transition-delay:calc(var(--i)*.08s + .15s)}
 .panel.in .menu li{opacity:1;transform:none}
 .menu .e{font-size:22px}
+.menu .e img,.ri .e img{width:44px;height:44px;border-radius:12px;object-fit:cover;display:block}
 .menu b{font-size:15px;font-weight:600}
 .menu small{font:600 12px var(--mono);color:rgba(255,255,255,.85);direction:ltr}
 .menu .p{margin-inline-start:auto;font:800 14px var(--mono);color:var(--c);background:#fff;padding:4px 10px;border-radius:999px;white-space:nowrap}
@@ -340,7 +342,7 @@ footer a{color:#fff;text-decoration:underline;text-underline-offset:3px;text-dec
   <div>الصور من <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>: Yoga Nova Diansyah، Tirth Patel، David Foodphototasty، Chris Linnett.<br>أسماء المطاعم علامات تجارية لأصحابها.</div>
 </footer>
 
-<script src="menu.js?v=3"></script>
+<script src="menu.js?v=4"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -365,7 +367,7 @@ const INFO={
   subway:{lb:'#008633',lw:'100%',en:'SUBWAY',latin:1,tag:'ساندويتشات 6 و12 إنش، وراب وسلطات.',b2:['🥖','صب من','17 ر.س']}
 };
 const R=Object.fromEntries(Object.entries(EC_MENU.REST).map(([k,r])=>[k,{...r,...INFO[k],c2:'#FFB74D',b:['⏱','جاهز خلال',r.prep+' د'],
-  items:PICK[k].map(id=>{const m=EC_MENU.MENU.find(x=>x.id===id);return [m.emoji,m.name,m.price,m.kcal]})}]));
+  items:PICK[k].map(id=>{const m=EC_MENU.MENU.find(x=>x.id===id);return [m.img?`<img src="assets/food/${m.img}.jpg" alt="" loading="lazy">`:m.emoji,m.name,m.price,m.kcal]})}]));
 const KEYS=Object.keys(R);
 
 /* split words */

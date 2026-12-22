@@ -3,7 +3,7 @@
 'use strict';
 if(API){
 const TOK='ec.tok';
-const R={tok:localStorage.getItem(TOK)||'',ver:'',ledger:[],pop:{},ratings:{},mode:'login',err:'',busy:false,f:{},off:false};
+const R={tok:localStorage.getItem(TOK)||'',ver:'',ledger:[],pop:{},ratings:{},mode:localStorage.getItem('ec.known')||localStorage.getItem(TOK)?'login':'register',err:'',busy:false,f:{},off:false};
 
 /* ---------- network ---------- */
 async function api(path,body){
@@ -188,7 +188,7 @@ Object.assign(ACT,{
     R.busy=true;R.err='';renderAuth();
     try{
       const d=await api({login:'/login',register:'/register',setup:'/setup'}[R.mode],{ident:id.display,name:(f['r-name']||'').trim(),nid:n,code:f['r-code'],pw:await stretch(id.display,pw),device:device()});
-      R.tok=d.token;localStorage.setItem(TOK,R.tok);R.f={};R.busy=false;R.mode='login';R.ver='';if(location.hash==='#setup')history.replaceState(null,'',location.pathname);await pull(true);
+      R.tok=d.token;localStorage.setItem(TOK,R.tok);localStorage.setItem('ec.known','1');R.f={};R.busy=false;R.mode='login';R.ver='';if(location.hash==='#setup')history.replaceState(null,'',location.pathname);await pull(true);
     }catch(e){authErr(e.message)}
   },
   rOut:async()=>{const p=api('/logout',{}).catch(()=>{});await p;signedOut('');toast('تم تسجيل الخروج')},
@@ -201,7 +201,7 @@ Object.assign(ACT,{
   confirm:async()=>{
     if(UI.busy)return;const u=me(),c=getCart(u),P=priceCart(u,c);
     if(!P.lines.length||!P.dates.length||(P.ps&&P.ps.err)){UI.cartErr=!P.lines.length?'السلة فارغة.':!P.dates.length?'اختر يوم الاستلام.':P.ps.err;return rerender()}
-    const b={items:Object.fromEntries(P.lines.map(l=>[l.key,l.qty])),mode:c.mode,dates:P.dates,pay:c.pay,note:c.note,promo:P.ps?P.ps.code:'',total:P.total};
+    const b={items:Object.fromEntries(P.lines.map(l=>[l.key,l.qty])),mode:orderMode(c),dates:P.dates,pay:c.pay,note:c.note,promo:P.ps?P.ps.code:'',total:P.total};
     // نفس الطلب يحتفظ بنفس المعرّف عند إعادة المحاولة، فما يتكرر لو انقطع النت
     const sig=JSON.stringify(b);if(!R.pend||R.pend.sig!==sig)R.pend={sig,group:ref()};
     UI.busy=true;UI.cartErr='';rerender();

@@ -120,5 +120,7 @@ SECTIONS.forEach(([cat,sec,type,emoji,items],si)=>items.forEach(([id,name,price,
 }));
 const PRICES={},RESTOF={},NAMES={};
 MENU.forEach(m=>{PRICES[m.id]=m.price;RESTOF[m.id]=m.cat;NAMES[m.id]=m.name;(OPTS[m.id]?OPTS[m.id].c:[]).forEach(([c,n,p])=>{if(c){PRICES[m.id+'|'+c]=Math.round((m.price+p)*100)/100;NAMES[m.id+'|'+c]=`${m.name} · ${n}`}})});
-root.EC_MENU={REST,MENU,OPTS,PRICES,RESTOF,NAMES};
+// خصم الجدولة حسب عدد الأيام المختارة
+const planPct=n=>n>=10?.10:n>=3?.05:0;
+root.EC_MENU={REST,MENU,OPTS,PRICES,RESTOF,NAMES,planPct};
 })(typeof globalThis!=='undefined'?globalThis:this);
