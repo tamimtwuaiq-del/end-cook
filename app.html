@@ -503,8 +503,11 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 <script>
 'use strict';
 /* ================= Config & data ================= */
-const K = {users:'ec.users',orders:'ec.orders',sessions:'ec.sessions',carts:'ec.carts',notifs:'ec.notifs',theme:'ec.theme',lastSid:'ec.lastSid',otp:'ec.otp',sid:'ec.sid',view:'ec.view'};
+const K = {users:'ec.users',orders:'ec.orders',sessions:'ec.sessions',carts:'ec.carts',notifs:'ec.notifs',theme:'ec.theme',pays:'ec.pays',lastSid:'ec.lastSid',otp:'ec.otp',sid:'ec.sid',view:'ec.view'};
 // فسحة واحدة يومياً. أي مفتاح قديم (مثل b2 في طلبات سابقة) يُعرض كالفسحة نفسها.
+// الدفع بالبطاقة: ضع رابط خادم الدفع (pay-server) هنا ليشتغل. وهو فارغ يبقى الخيار مقفلاً.
+const PAY_API = '';
+const PAY_AR = {card:'بطاقة (مدفوع)',wallet:'المحفظة (مدفوع)',cash:'نقداً عند الاستلام'};
 const BREAKS = new Proxy({ b1:{name:'الفسحة',time:'08:30'} },{get:(o,k)=>typeof k==='string'?(o[k]||o.b1):o[k]});
 const CUTOFF_MIN = 30, OTP_TTL = 60, OTP_MAX = 5, SESSION_HOURS = 12, WASTE_BASELINE = 0.25;
 const DAY_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -566,7 +569,7 @@ const STATUS = {
   cancelled:{ar:'ملغي',code:'void',key:'order_cancelled',cls:'st-void'}
 };
 const FLOW = ['pending','preparing','ready'];
-const NAV_AR = {home:'الرئيسية',menu:'الطلب',orders:'طلباتي',history:'السجل',account:'الحساب',queue:'الطابور',prep:'التجهيز'};
+const NAV_AR = {home:'الرئيسية',menu:'الطلب',orders:'طلباتي',history:'السجل',account:'الحساب',queue:'الطابور',prep:'التجهيز',students:'الطلاب'};
 
 /* ================= Utils ================= */
 const $ = (s,r=document)=>r.querySelector(s);
@@ -693,7 +696,7 @@ function target(u=me()){return u?(u.role==='staff'?'staff':u.id):null}
 function pushNotif(to,text,kind='info'){(S.notifs[to]=S.notifs[to]||[]).unshift({id:uid(),text,kind,at:Date.now(),read:false});S.notifs[to]=S.notifs[to].slice(0,60)}
 
 const UI = {view:sessionStorage.getItem(K.view)||'',cat:'all',bell:false,sDate:'',sBrk:'all',pDate:'',pick:null,cartErr:''};
-const A = {step:'form',role:'student',name:'',ident:'',err:'',otpErr:'',busy:false};
+const A = {step:'form',role:'student',name:'',ident:'',nid:'',err:'',otpErr:'',busy:false};
 UI.rest=sessionStorage.getItem('ec.rest')||'';
 {const r=(location.hash.match(/r=(\w+)/)||[])[1];if(REST[r]){UI.rest=r;UI.view='rest';sessionStorage.setItem(K.view,'rest');sessionStorage.setItem('ec.rest',r)}}
 let lastView='';
@@ -728,6 +731,16 @@ function normIdent(raw){
   if(d.startsWith('+966'))d='0'+d.slice(4);else if(d.startsWith('00966'))d='0'+d.slice(5);else if(d.startsWith('966'))d='0'+d.slice(3);else if(/^5\d{8}$/.test(d))d='0'+d;
   return /^05\d{8}$/.test(d)?{key:'p:'+d,display:d,kind:'phone'}:null;
 }
+const toEn=v=>String(v||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+function normNid(raw){
+  const d=toEn(raw).replace(/\D/g,'');if(!/^[12]\d{9}$/.test(d))return null;
+  let sum=0;for(let i=0;i<10;i++){let x=+d[i];if(i%2===0){x*=2;if(x>9)x-=9}sum+=x}
+  return sum%10===0?d:null;
+}
+const NID_ERR='رقم الهوية غير صحيح. اكتب 10 أرقام تبدأ بـ 1 (هوية) أو 2 (إقامة).';
+const maskNid=n=>n?`${n.slice(0,1)}••••••${n.slice(-3)}`:'';
+const nidOwner=n=>Object.values(S.users).find(u=>u.nid===n);
+function newUserNo(role){let no;do{no=(role==='staff'?'STF-':'STU-')+(1000+rnd(9000))}while(Object.values(S.users).some(u=>u.studentNo===no));return no}
 function maskIdent(o){if(o.kind==='email'){const [a,b]=o.display.split('@');return `${a.slice(0,2)}•••@${b}`}return `${o.display.slice(0,3)} ••• ${o.display.slice(-3)}`}
 
 /* ================= OTP flow ================= */
@@ -741,9 +754,15 @@ function sendOtp(){
   load();const ex=S.users[id.key];
   if(ex&&ex.role!==A.role){A.err=`هذا الحساب مسجّل بدور «${ex.role==='staff'?'مشرف بوفية':'طالب'}». اختر الدور الصحيح.`;return renderAuth()}
   if(!ex&&A.name.trim().length<3){A.err='حساب جديد: أدخل اسمك الكامل لإنشاء الحساب.';return renderAuth()}
+  let nid='';
+  if(!ex&&A.role==='student'){
+    nid=normNid(A.nid);
+    if(!nid){A.err=NID_ERR;return renderAuth()}
+    if(nidOwner(nid)){A.err='رقم الهوية مسجّل بحساب ثاني.';return renderAuth()}
+  }
   A.busy=true;renderAuth();
   setTimeout(()=>{
-    OTP={code:genCode(),key:id.key,display:id.display,kind:id.kind,role:A.role,name:ex?ex.name:A.name.trim(),isNew:!ex,expiresAt:Date.now()+OTP_TTL*1000,attempts:0,banner:true,sentAt:Date.now()};
+    OTP={code:genCode(),key:id.key,display:id.display,kind:id.kind,role:A.role,name:ex?ex.name:A.name.trim(),nid,isNew:!ex,expiresAt:Date.now()+OTP_TTL*1000,attempts:0,banner:true,sentAt:Date.now()};
     saveOtp();A.busy=false;A.step='otp';A.otpErr='';renderAuth();renderBanner();
   },650);
 }
@@ -770,17 +789,17 @@ function verifyOtp(code){
   mutate(()=>{
     user=S.users[info.key];
     if(!user){
-      let no;do{no=(info.role==='staff'?'STF-':'STU-')+(1000+rnd(9000))}while(Object.values(S.users).some(u=>u.studentNo===no));
-      user=S.users[info.key]={id:info.key,name:info.name,identifier:info.display,kind:info.kind,role:info.role,studentNo:no,wallet:0,allergies:[],createdAt:Date.now()};
+      user=S.users[info.key]={id:info.key,name:info.name,identifier:info.display,kind:info.kind,role:info.role,nid:info.nid||'',studentNo:newUserNo(info.role),wallet:0,allergies:[],createdAt:Date.now()};
     }
     user.lastLogin=Date.now();
     SID=uid()+uid();
     S.sessions[SID]={id:SID,userId:user.id,startedAt:Date.now(),expiresAt:Date.now()+SESSION_HOURS*3600e3,device:device()};
   });
   sessionStorage.setItem(K.sid,SID);localStorage.setItem(K.lastSid,SID);
-  OTP=null;saveOtp();renderBanner();A.step='form';A.otpErr='';A.ident='';A.name='';
+  OTP=null;saveOtp();renderBanner();A.step='form';A.otpErr='';A.ident='';A.name='';A.nid='';
   if(!(user.role==='student'&&UI.view==='rest'&&REST[UI.rest]))UI.view=user.role==='staff'?'queue':'home';sessionStorage.setItem(K.view,UI.view);
   seen=new Set((S.notifs[target(user)]||[]).map(n=>n.id));
+  setTimeout(()=>{checkPay(false)},900);
   setTimeout(()=>{render();toast(`أهلاً ${esc(user.name.split(' ')[0])}، تم التحقق وفتح الجلسة بنجاح`)},350);
 }
 function fillOtp(digits,from=0){
@@ -837,6 +856,8 @@ function authForm(){
     <input class="inp mono" id="f-ident" dir="ltr" style="text-align:right" autocomplete="username" inputmode="email" placeholder="05XXXXXXXX  أو  name@school.edu.sa" value="${esc(A.ident)}"></div>
   <div class="field mt12"><label for="f-name">الاسم الكامل <span class="tiny">(للحسابات الجديدة)</span></label>
     <input class="inp" id="f-name" autocomplete="name" placeholder="مثال: محمد عبدالله العتيبي" value="${esc(A.name)}"></div>
+  ${A.role==='student'?`<div class="field mt12"><label for="f-nid">رقم الهوية أو الإقامة <span class="tiny">(للحسابات الجديدة)</span></label>
+    <input class="inp mono" id="f-nid" dir="ltr" style="text-align:right" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1XXXXXXXXX" value="${esc(A.nid)}"></div>`:''}
   ${A.err?`<div class="err mt12">${ic('alert',16)}${A.err}</div>`:''}
   <button class="btn btn-orange btn-lg w100 mt16" data-a="sendOtp" ${A.busy?'disabled':''}>${A.busy?'<span class="spin"></span> جارٍ الإرسال…':`${ic('shield',18)} إرسال رمز التحقق`}</button>
   <p class="tiny muted mt12" style="text-align:center">بالمتابعة فإنك توافق على شروط استخدام End Cook وسياسة الخصوصية المدرسية.</p>`;
@@ -855,7 +876,7 @@ function otpForm(){
 }
 
 /* ================= Cart & schedule ================= */
-function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'daily',date:'',days:[0,1,2,3,4],brk:'b1',pay:'wallet',note:''};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';return c}
+function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'daily',date:'',days:[0,1,2,3,4],brk:'b1',pay:'wallet',note:''};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';if(PAY_API?c.pay==='wallet':c.pay==='card')c.pay=PAY_API?'card':'wallet';return c}
 function ensureDate(c){const d=schoolDays(10,c.brk);if(!d.includes(c.date))c.date=d[0]||''}
 function scheduledDates(c){
   ensureDate(c);
@@ -874,7 +895,7 @@ function orderRest(o){const k=o.rest||(MENU_BY[o.items[0]&&o.items[0].id]||{}).c
 function restRating(k){const rs=S.orders.filter(o=>o.rating&&orderRest(o)===k).map(o=>o.rating.stars);return rs.length?{avg:rs.reduce((a,b)=>a+b,0)/rs.length,n:rs.length}:null}
 function popularity(){const cnt={};S.orders.filter(o=>o.status!=='cancelled').forEach(o=>o.items.forEach(i=>cnt[i.id]=(cnt[i.id]||0)+i.qty));return cnt}
 function hasOrders(u){return S.orders.some(o=>o.userId===u.id&&o.status!=='cancelled')}
-function promoState(u,c){const code=c.promo;if(!code)return null;const p=PROMOS[code];if(!p)return {code,err:'الكود غير صحيح أو منتهي'};if(p.first&&hasOrders(u))return {code,err:'هذا الكود لأول طلب فقط'};return {code,p}}
+function promoState(u,c){const code=c.promo;if(!code)return null;const p=PROMOS[code];if(!p)return {code,err:'الكود غير صحيح أو منتهي'};if(p.first&&hasOrders(u))return {code,err:'هذا الكود لأول طلب فقط'};if(p.first&&c.pay==='card')return {code,err:'هذا الكود للدفع نقداً فقط'};return {code,p}}
 function priceCart(u,c){
   const lines=cartLines(c),dates=scheduledDates(c);
   const per=r2(lines.reduce((a,l)=>a+l.price*l.qty,0));const gross=r2(per*dates.length);
@@ -894,19 +915,66 @@ function confirmOrder(){
     if(!P.dates.length){res={err:c.mode==='daily'?'لا يوجد يوم متاح للفسحة.':'اختر يوماً واحداً على الأقل من أيام الأسبوع.'};return}
     if(P.ps&&P.ps.err){res={err:`كود الخصم ${P.ps.code}: ${P.ps.err}`};return}
     if(c.pay==='wallet'&&u.wallet<P.total){res={err:`رصيد المحفظة غير كافٍ (المطلوب ${money(P.total)}). اشحن رصيدك من صفحة الحساب أو اختر الدفع عند الاستلام.`};return}
+    if(c.pay==='card'){res={card:true};return}
     if(c.pay==='wallet')u.wallet=r2(u.wallet-P.total);
-    const groupId=uid(),now=Date.now(),n=P.dates.length,rest=cartRest(c);
-    const each=r2(P.total/n),last=r2(P.total-each*(n-1));
-    P.dates.forEach((d,i)=>{const tot=i===n-1?last:each;S.orders.push({id:newOrderId(),groupId,userId:u.id,userName:u.name,studentNo:u.studentNo,rest,
-      items:P.lines.map(l=>({id:l.id,key:l.key,name:l.name,emoji:l.emoji,qty:l.qty,price:l.price,kcal:l.kcal})),subtotal:P.per,total:tot,discount:r2(P.per-tot),promo:P.ps&&P.ps.p?P.ps.code:'',
-      date:d,brk:c.brk,mode:c.mode,pay:c.pay,note:c.note.trim(),status:'pending',code:newPickCode(),createdAt:now,history:[{s:'pending',at:now}]})});
+    placeOrder(u,snapCart(c,P),c.pay);
     c.items={};c.note='';c.promo='';
-    pushNotif('staff',`طلب جديد من ${u.name} (${u.studentNo}) — ${REST[rest].name} · ${plural(n,'يوم واحد','يومان','أيام')}`,'new');
-    res={ok:true,n,total:P.total};
+    res={ok:true,n:P.dates.length,total:P.total};
   });
   if(res.err){UI.cartErr=res.err;rerender();toast(res.err,'error',4200);return}
+  if(res.card)return startCard();
   UI.cartErr='';UI.view='orders';sessionStorage.setItem(K.view,'orders');rerender();window.scrollTo({top:0});
   toast(`تم تأكيد ${res.n>1?res.n+' طلبات مجدولة':'طلبك'} بإجمالي ${money(res.total)} — رمز الاستلام جاهز`);
+}
+function snapCart(c,P){return {rest:cartRest(c),brk:c.brk,mode:c.mode,note:c.note.trim(),promo:P.ps&&P.ps.p?P.ps.code:'',dates:P.dates,per:P.per,total:P.total,
+  items:P.lines.map(l=>({id:l.id,key:l.key,name:l.name,emoji:l.emoji,qty:l.qty,price:l.price,kcal:l.kcal}))}}
+function placeOrder(u,q,pay,payId=''){
+    const groupId=uid(),now=Date.now(),n=q.dates.length;
+    const each=r2(q.total/n),last=r2(q.total-each*(n-1));
+    q.dates.forEach((d,i)=>{const tot=i===n-1?last:each;S.orders.push({id:newOrderId(),groupId,userId:u.id,userName:u.name,studentNo:u.studentNo,rest:q.rest,
+      items:q.items,subtotal:q.per,total:tot,discount:r2(q.per-tot),promo:q.promo,
+      date:d,brk:q.brk,mode:q.mode,pay,payId,note:q.note,status:'pending',code:newPickCode(),createdAt:now,history:[{s:'pending',at:now}]})});
+    pushNotif('staff',`طلب جديد من ${u.name} (${u.studentNo}) — ${REST[q.rest].name} · ${plural(n,'يوم واحد','يومان','أيام')}`,'new');
+}
+
+/* ================= Card payment ================= */
+// الطلب ما ينحفظ إلا بعد ما يأكد الخادم من ميسر أن الفاتورة مدفوعة وبنفس المبلغ والمرجع.
+const pays=()=>LS.get(K.pays,{});
+const myPay=()=>{const u=me();return u?Object.values(pays()).find(p=>p.userId===u.id):null};
+function dropPay(id){const p=pays();delete p[id];LS.set(K.pays,p)}
+async function payApi(path,body){
+  const r=await fetch(PAY_API+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'server');return d;
+}
+const payFail=m=>{UI.payBusy=false;UI.cartErr=m;rerender();toast(m,'error',5000)};
+async function startCard(){
+  if(UI.payBusy||myPay())return;
+  UI.payBusy=true;UI.cartErr='';rerender();
+  const u=me(),c=getCart(u),P=priceCart(u,c),q=snapCart(c,P),ref=(uid()+uid()).toLowerCase();
+  try{
+    const d=await payApi('/checkout',{ref,name:u.name,studentNo:u.studentNo,mode:q.mode,dates:q.dates,items:Object.fromEntries(q.items.map(i=>[i.key,i.qty]))});
+    if(d.amount!==Math.round(q.total*100)){payApi(`/checkout/${d.id}/cancel`,{}).catch(()=>{});return payFail('الأسعار تغيّرت. حدّث الصفحة وجرّب مرة ثانية.')}
+    const url=new URL(d.url);if(url.protocol!=='https:'||!/(^|\.)moyasar\.com$/.test(url.hostname))return payFail('رابط الدفع غير صحيح، وما انسحب منك شيء.');
+    const p=pays();p[d.id]={id:d.id,ref,userId:u.id,url:d.url,amount:d.amount,quote:q,at:Date.now()};LS.set(K.pays,p);
+    location.href=d.url;
+  }catch(e){payFail('تعذّر فتح صفحة الدفع، وما انسحب منك شيء. تأكد من الإنترنت وجرّب مرة ثانية.')}
+}
+async function checkPay(say){
+  const p=myPay();if(!p||!PAY_API||UI.payChecking)return;
+  UI.payChecking=true;
+  try{settlePay(p,await payApi('/checkout/'+p.id),say)}
+  catch(e){if(say)toast('تعذّر التأكد من الدفع الآن. إذا دفعت لا تدفع مرة ثانية، واضغط «تحقق من الدفع» بعد شوي.','error',6000)}
+  finally{UI.payChecking=false}
+}
+function settlePay(p,d,say){
+  if(d.status==='paid'){
+    if(d.amount!==p.amount||d.currency!=='SAR'||d.ref!==p.ref){toast('المبلغ المدفوع لا يطابق الطلب. راجع البوفية.','error',6000);return}
+    let made=false;
+    mutate(()=>{const u=S.users[p.userId];if(!u||S.orders.some(o=>o.payId===p.id))return;placeOrder(u,p.quote,'card',p.id);const c=getCart(u);c.items={};c.note='';c.promo='';made=true});
+    dropPay(p.id);UI.cartErr='';UI.view='orders';sessionStorage.setItem(K.view,'orders');rerender();
+    if(made)toast(`تم الدفع ${money(p.amount/100)} وتأكيد طلبك — رمز الاستلام جاهز`,'success',5000);
+  }else if(['expired','canceled','voided','refunded'].includes(d.status)){dropPay(p.id);rerender();if(say)toast('ما تم الدفع وما انسحب منك شيء. سلتك محفوظة.','info',4500)}
+  else if(say)toast('الدفع ما اكتمل للحين.','info');
 }
 function addToCart(key,qty=1,silent=false){
   const id=key.split('|')[0];const m=MENU_BY[id];if(!m)return;const cur=cartRest(getCart(me()));
@@ -922,6 +990,7 @@ function setStatus(id,to,by){
     const o=S.orders.find(x=>x.id===id);if(!o)return;
     const allowed={pending:['preparing','cancelled'],preparing:['ready'],ready:['delivered']};
     if(!(allowed[o.status]||[]).includes(to))return;
+    if(to==='cancelled'&&o.pay==='card')return;
     o.status=to;o.history.push({s:to,at:Date.now(),by});ok=true;
     const msg={preparing:`بدأ تحضير طلبك ${o.id} لـ${BREAKS[o.brk].name} 👨‍🍳`,ready:`طلبك ${o.id} جاهز للاستلام! اعرض رمز ${o.code} عند البوفية ✅`,delivered:`تم تسليم طلبك ${o.id}. بالعافية 🍽️`,cancelled:`تم إلغاء الطلب ${o.id}`}[to];
     if(by==='staff')pushNotif(o.userId,msg,to);
@@ -949,7 +1018,7 @@ function rerender(){
   if(id){const n=document.getElementById(id);if(n){n.focus({preventScroll:true});if(val!=null&&n.value!==val)n.value=val;try{if(ss!=null)n.setSelectionRange(ss,ss)}catch(e){}}}
 }
 function tabsFor(u){return u.role==='staff'
-  ?[['queue','queue.live','queue'],['prep','prep.summary','chart'],['account','account.cfg','gear']]
+  ?[['queue','queue.live','queue'],['prep','prep.summary','chart'],['students','students.db','user'],['account','account.cfg','gear']]
   :[['home','home','home'],['orders','orders.live','clock'],['history','history.log','hist'],['account','account.cfg','gear']]}
 function renderShell(u){
   const tabs=tabsFor(u);const extra=u.role==='student'?['rest','cart']:[];if(!tabs.some(t=>t[0]===UI.view)&&!extra.includes(UI.view))UI.view=tabs[0][0];const navOn=extra.includes(UI.view)?'home':UI.view;
@@ -1106,7 +1175,9 @@ function vCart(u){
    <aside style="position:sticky;top:76px;display:flex;flex-direction:column;gap:16px">
     <div class="card"><div class="card-head"><h3>${ic('tag',18)} كود الخصم</h3></div>${promoBox}</div>
     <div class="card"><div class="card-head"><h3>${ic('wallet',18)} طريقة الدفع</h3></div>
-     <div class="seg full"><button class="${c.pay==='wallet'?'on':''}" data-a="pay" data-v="wallet">المحفظة · <span class="mono">${u.wallet.toFixed(2)}</span></button><button class="${c.pay==='cash'?'on':''}" data-a="pay" data-v="cash">نقداً عند الاستلام</button></div>
+     <div class="seg full">${PAY_API?`<button class="${c.pay==='card'?'on':''}" data-a="pay" data-v="card">بطاقة</button>`:`<button class="${c.pay==='wallet'?'on':''}" data-a="pay" data-v="wallet">المحفظة · <span class="mono">${u.wallet.toFixed(2)}</span></button>`}<button class="${c.pay==='cash'?'on':''}" data-a="pay" data-v="cash">نقداً عند الاستلام</button></div>
+     ${c.pay==='card'?`<p class="tiny muted mt8">ننقلك لصفحة ميسر الآمنة للدفع. بيانات بطاقتك ما تمر على End Cook.</p>`:''}
+     ${PAY_API?'':`<p class="tiny muted mt8">مدى و Visa و Apple Pay — قريباً.</p>`}
      ${c.pay==='wallet'&&u.wallet<P.total?`<p class="tiny mt8" style="color:var(--amber)">الرصيد ما يغطي الإجمالي — <button class="link tiny" data-a="nav" data-v="account">اشحن المحفظة</button></p>`:''}</div>
     <div class="card"><div class="card-head"><h3>${ic('cart',18)} ملخص الطلب</h3></div>
      <div class="sumrow"><span>المجموع لليوم</span><b>${money(P.per)}</b></div>
@@ -1116,7 +1187,10 @@ function vCart(u){
      ${P.promoDisc?`<div class="sumrow disc"><span>كود ${esc(c.promo)}</span><b>− ${money(P.promoDisc)}</b></div>`:''}
      <div class="sumrow total"><span>الإجمالي</span><b>${money(P.total)}</b></div>
      ${UI.cartErr?`<div class="err mt8">${ic('alert',15)}${UI.cartErr}</div>`:''}
-     <button class="btn btn-orange btn-lg w100 mt12" data-a="confirm" ${P.dates.length?'':'disabled'}>${ic('check',18,2.4)} تأكيد الطلب · ${money(P.total)}</button>
+     ${myPay()&&PAY_API?`<div class="err mt12" style="display:block"><b>عندك دفعة ما اكتملت</b><div class="small mt8">كمّلها أو ألغها قبل ما تبدأ دفعة جديدة.</div></div>
+     <a class="btn btn-orange btn-lg w100 mt12" href="${esc(myPay().url)}">أكمل دفع ${money(myPay().amount/100)}</a>
+     <div class="row mt8"><button class="btn btn-ghost btn-sm grow" data-a="payCheck">تحقق من الدفع</button><button class="btn btn-danger btn-sm grow" data-a="payCancel">إلغاء الدفعة</button></div>`
+     :`<button class="btn btn-orange btn-lg w100 mt12" data-a="confirm" ${P.dates.length&&!UI.payBusy?'':'disabled'}>${UI.payBusy?'<span class="spin"></span> جارٍ فتح صفحة الدفع…':`${ic('check',18,2.4)} ${c.pay==='card'?'ادفع':'تأكيد الطلب'} · ${money(P.total)}`}</button>`}
      <button class="btn btn-ghost btn-sm w100 mt8" data-a="clearCart">إفراغ السلة</button></div>
    </aside></div>`;
 }
@@ -1170,11 +1244,11 @@ function orderCard(o){
      <div class="steps">${FLOW.map((s,i)=>`<div class="step ${i<idx?'done':i===idx?'cur':''} ${s==='ready'?'ready':''}"><span class="bar"></span>${STATUS[s].ar}</div>`).join('')}</div>
      <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name} <span class="mono muted">×${i.qty}</span></span><span class="mono">${r2(i.price*i.qty)} SAR</span></div>`).join('')}
        ${o.discount>0?`<div class="disc"><span>الخصم</span><span class="mono">− ${o.discount.toFixed(2)} SAR</span></div>`:''}<div style="border-top:1px dashed var(--border);padding-top:6px"><b>الإجمالي</b><b class="mono" style="color:var(--orange)">${money(o.total)}</b></div></div>
-     <p class="tiny muted mt8">الدفع: ${o.pay==='wallet'?'المحفظة (مدفوع)':'نقداً عند الاستلام'}${o.note?` · ملاحظة: ${esc(o.note)}`:''}</p>
+     <p class="tiny muted mt8">الدفع: ${PAY_AR[o.pay]||PAY_AR.cash}${o.note?` · ملاحظة: ${esc(o.note)}`:''}</p>
    </div>
    <div class="qrbox" data-a="qr" data-id="${o.id}" title="تكبير رمز الاستلام">${qrSvg(qrPayload(o),140)}<span class="pcode">${o.code}</span><span class="tiny muted">رمز الاستلام</span></div></div>
    <div class="ofoot"><span class="row small"><span class="muted">الوقت المتبقي للفسحة</span><b class="mono" style="color:var(--orange)" data-cd="${breakDT(o.date,o.brk)}">--:--:--</b></span>
-     ${o.status==='pending'?`<button class="btn btn-danger btn-sm" data-a="cancel" data-id="${o.id}">${ic('x',14,2.4)} إلغاء الطلب</button>`:`<span class="tiny muted">آخر تحديث ${fmtTime(o.history[o.history.length-1].at)}</span>`}</div>
+     ${o.status==='pending'&&o.pay==='card'?'<span class="tiny muted">للإلغاء والاسترداد راجع البوفية</span>':o.status==='pending'?`<button class="btn btn-danger btn-sm" data-a="cancel" data-id="${o.id}">${ic('x',14,2.4)} إلغاء الطلب</button>`:`<span class="tiny muted">آخر تحديث ${fmtTime(o.history[o.history.length-1].at)}</span>`}</div>
   </div>`;
 }
 
@@ -1323,6 +1397,31 @@ function vPrep(){
 }
 
 /* ================= Account ================= */
+function vStudents(){
+  const all=Object.values(S.users).filter(x=>x.role==='student').sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  const q=toEn(UI.stq||'').trim().toLowerCase();
+  const list=q?all.filter(x=>[x.name,x.nid,x.studentNo,x.identifier].some(v=>String(v||'').toLowerCase().includes(q))):all;
+  const cnt={};S.orders.forEach(o=>{if(o.status!=='cancelled')cnt[o.userId]=(cnt[o.userId]||0)+1});
+  const show=UI.nidShow||'';
+  return `<div class="page-head"><div><h1>الطلاب <span class="sep">|</span> <span class="en">Students</span></h1><p class="muted">أسماء الطلاب وأرقام هوياتهم المسجّلة على هذا الجهاز.</p></div>
+   <button class="btn btn-orange" data-a="stuForm">${ic('plus',16,2.4)} إضافة طالب</button></div>
+  <div class="card">
+   <div class="row between" style="flex-wrap:wrap;gap:12px"><input class="inp" id="stq" style="max-width:360px" placeholder="ابحث بالاسم أو رقم الهوية" value="${esc(UI.stq||'')}"><span class="chip">${all.length} طالب</span></div>
+   ${list.length?`<div class="tbl-wrap mt16"><table class="tbl" style="min-width:680px"><thead><tr><th>اسم الطالب</th><th>رقم الهوية</th><th>الرقم المدرسي</th><th>الجوال أو البريد</th><th>الطلبات</th><th></th></tr></thead><tbody>
+   ${list.map(x=>`<tr><td><b>${esc(x.name)}</b></td>
+     <td>${x.nid?`<bdi class="mono" dir="ltr">${show===x.id?x.nid:maskNid(x.nid)}</bdi> <button class="link tiny" data-a="nidShow" data-id="${esc(x.id)}">${show===x.id?'إخفاء':'إظهار'}</button>`:'<span class="chip warn">غير مضاف</span>'}</td>
+     <td class="mono">${x.studentNo}</td><td class="mono"><bdi dir="ltr">${esc(x.identifier)}</bdi></td><td class="mono">${cnt[x.id]||0}</td>
+     <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-a="stuForm" data-id="${esc(x.id)}">تعديل</button></td></tr>`).join('')}
+   </tbody></table></div>`:`<div class="empty" style="padding:44px 16px"><div class="ei">🎒</div><b style="color:var(--text)">${all.length?'ما فيه طالب بهذا البحث':'ما فيه طلاب مسجّلين'}</b><p class="mt8">${all.length?'جرّب اسم أو رقم ثاني.':'أضف أول طالب باسمه ورقم هويته.'}</p></div>`}
+  </div>`;
+}
+function stuSheet(){const f=UI.stu;const u=S.users[f.id];
+  return `<div class="row between"><h3 style="font-size:18px">${u?'تعديل بيانات الطالب':'إضافة طالب'}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>
+  <div class="field mt16"><label for="st-name">اسم الطالب</label><input class="inp" id="st-name" value="${esc(f.name)}"></div>
+  <div class="field mt12"><label for="st-nid">رقم الهوية أو الإقامة</label><input class="inp mono" id="st-nid" dir="ltr" style="text-align:right" inputmode="numeric" maxlength="10" value="${esc(f.nid)}"></div>
+  ${u?'':`<div class="field mt12"><label for="st-ident">رقم الجوال أو البريد المدرسي</label><input class="inp mono" id="st-ident" dir="ltr" style="text-align:right" value="${esc(f.ident)}"></div>`}
+  ${f.err?`<div class="err mt12">${ic('alert',16)}${f.err}</div>`:''}
+  <div class="row mt24"><button class="btn btn-orange grow" data-a="stuSave">حفظ</button><button class="btn btn-ghost" data-a="closeModal">إلغاء</button></div>`}
 function vAccount(u){
   const s=session();const mySess=Object.values(S.sessions).filter(x=>x.userId===u.id&&Date.now()<x.expiresAt).sort((a,b)=>b.startedAt-a.startedAt);
   const tm=themeMode();const st=u.role==='student';
@@ -1331,12 +1430,13 @@ function vAccount(u){
   <div class="two">
    <div style="display:flex;flex-direction:column;gap:16px">
     <div class="card"><div class="row"><span class="avatar" style="width:58px;height:58px;font-size:20px;border-radius:16px">${esc(initials(u.name))}</span><div><h3 style="font-size:19px">${esc(u.name)}</h3><span class="chip mono mt8">${st?'Student':'Cafeteria Staff'} · ${u.studentNo}</span></div></div>
-     <dl class="kv mt16"><dt>${u.kind==='phone'?'رقم الجوال':'البريد المدرسي'}</dt><dd class="mono">${esc(u.identifier)}</dd><dt>الدور</dt><dd>${st?'طالب':'مشرف بوفية'}</dd><dt>تاريخ الإنشاء</dt><dd>${fmtDT(u.createdAt)}</dd><dt>آخر دخول</dt><dd>${fmtDT(u.lastLogin||u.createdAt)}</dd></dl>
+     <dl class="kv mt16"><dt>${u.kind==='phone'?'رقم الجوال':'البريد المدرسي'}</dt><dd class="mono">${esc(u.identifier)}</dd>${st?`<dt>رقم الهوية</dt><dd class="mono"><bdi dir="ltr">${maskNid(u.nid)||'غير مضاف'}</bdi></dd>`:''}<dt>الدور</dt><dd>${st?'طالب':'مشرف بوفية'}</dd><dt>تاريخ الإنشاء</dt><dd>${fmtDT(u.createdAt)}</dd><dt>آخر دخول</dt><dd>${fmtDT(u.lastLogin||u.createdAt)}</dd></dl>
      <div class="field mt16"><label for="acc-name">تعديل الاسم</label><div class="row"><input class="inp grow" id="acc-name" value="${esc(u.name)}"><button class="btn btn-ghost" data-a="saveName">حفظ</button></div></div>
+     ${st&&!u.nid?`<div class="field mt16"><label for="acc-nid">أضف رقم الهوية أو الإقامة</label><div class="row"><input class="inp grow mono" id="acc-nid" dir="ltr" style="text-align:right" inputmode="numeric" maxlength="10" placeholder="1XXXXXXXXX"><button class="btn btn-orange" data-a="saveNid">حفظ</button></div></div>`:''}
     </div>
-    ${st?`<div class="card"><div class="card-head"><h3>${ic('wallet',18)} محفظة البوفية</h3></div>
+    ${st?`${PAY_API?'':`<div class="card"><div class="card-head"><h3>${ic('wallet',18)} محفظة البوفية</h3></div>
       <div class="row between"><span class="muted">الرصيد الحالي</span><b class="mono" style="font-size:26px;color:var(--orange)">${u.wallet.toFixed(2)} <span class="small">SAR</span></b></div>
-      <div class="lbl">شحن الرصيد</div><div class="three">${[25,50,100].map(v=>`<button class="btn btn-ghost" data-a="topup" data-v="${v}">+${v} ر.س</button>`).join('')}</div></div>
+      <div class="lbl">شحن الرصيد</div><div class="three">${[25,50,100].map(v=>`<button class="btn btn-ghost" data-a="topup" data-v="${v}">+${v} ر.س</button>`).join('')}</div></div>`}
      <div class="card"><div class="card-head"><h3>${ic('alert',18)} الحساسية الغذائية</h3></div><p class="small muted">سننبهك عند اختيار وجبة تحتوي على هذه المكونات.</p>
       <div class="wdays mt12">${Object.entries(ALLERGENS).map(([k,v])=>`<button class="wday ${(u.allergies||[]).includes(k)?'on':''}" data-a="allergy" data-v="${k}">${(u.allergies||[]).includes(k)?ic('check',14,2.4):''}${v}</button>`).join('')}</div></div>`:''}
    </div>
@@ -1351,7 +1451,7 @@ function vAccount(u){
    </div>
   </div>`;
 }
-const VIEWS={home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:vHistory,account:vAccount,queue:vQueue,prep:vPrep};
+const VIEWS={home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:vHistory,account:vAccount,queue:vQueue,prep:vPrep,students:vStudents};
 
 /* ================= QR scanner (staff) ================= */
 let scanStream=null,scanTimer=null;
@@ -1381,7 +1481,7 @@ const ACT={
   theme:(t,id,v)=>{localStorage.setItem(K.theme,v);applyTheme();rerender()},
   themeMode:(t,id,v)=>{localStorage.setItem(K.theme,v);applyTheme();rerender()},
   role:(t,id,v)=>{A.role=v;A.err='';renderAuth()},
-  sendOtp:()=>{A.ident=$('#f-ident')?.value||A.ident;A.name=$('#f-name')?.value||A.name;sendOtp()},
+  sendOtp:()=>{A.ident=$('#f-ident')?.value||A.ident;A.name=$('#f-name')?.value||A.name;A.nid=$('#f-nid')?.value||A.nid;sendOtp()},
   verifyOtp:()=>verifyOtp(otpValue()),
   resendOtp,
   editIdent:()=>{A.step='form';OTP=null;saveOtp();renderBanner();renderAuth()},
@@ -1400,6 +1500,8 @@ const ACT={
   del:(t,id)=>{mutate(()=>{delete getCart(me()).items[id]});rerender()},
   clearCart:()=>{mutate(()=>{getCart(me()).items={}});UI.cartErr='';rerender()},
   confirm:()=>confirmOrder(),
+  payCheck:()=>checkPay(true),
+  payCancel:async()=>{const p=myPay();if(!p)return;try{settlePay(p,await payApi(`/checkout/${p.id}/cancel`,{}),true)}catch(e){checkPay(true)}},
   meal:(t,id)=>{const m=MENU_BY[id];const u=me();const conflict=m.al.filter(a=>(u.allergies||[]).includes(a));
     modal(`<div class="meal-vis v-${m.cat}" style="height:150px;border-radius:14px;cursor:default"><span class="emo" style="font-size:80px">${m.emoji}</span></div>
     <div class="row between mt16"><h3 style="font-size:19px">${m.name}</h3><span class="price" style="font-size:18px">${m.price} ر.س</span></div>
@@ -1420,6 +1522,19 @@ const ACT={
   topup:(t,id,v)=>{mutate(()=>{const u=S.users[session().userId];u.wallet=r2(u.wallet+ +v)});rerender();toast(`تم شحن المحفظة بمبلغ ${v} ر.س`)},
   allergy:(t,id,v)=>{mutate(()=>{const u=S.users[session().userId];u.allergies=u.allergies||[];u.allergies=u.allergies.includes(v)?u.allergies.filter(x=>x!==v):[...u.allergies,v]});rerender()},
   saveName:()=>{const n=$('#acc-name').value.trim();if(n.length<3)return toast('الاسم قصير جداً','error');mutate(()=>{S.users[session().userId].name=n});rerender();toast('تم تحديث الاسم')},
+  saveNid:()=>{const n=normNid($('#acc-nid').value);if(!n)return toast(NID_ERR,'error',4500);load();if(nidOwner(n))return toast('رقم الهوية مسجّل بحساب ثاني.','error');mutate(()=>{S.users[session().userId].nid=n});rerender();toast('تم حفظ رقم الهوية')},
+  nidShow:(t,id)=>{UI.nidShow=UI.nidShow===id?'':id;rerender()},
+  stuForm:(t,id)=>{const u=S.users[id];UI.stu=u?{id,name:u.name,nid:u.nid||'',ident:u.identifier}:{id:'',name:'',nid:'',ident:''};modal(stuSheet());$('#st-name').focus()},
+  stuSave:()=>{const f=UI.stu;f.name=$('#st-name').value.trim();f.nid=$('#st-nid').value;if(!f.id)f.ident=$('#st-ident').value;f.err='';load();
+    const n=normNid(f.nid),id=f.id?null:normIdent(f.ident),own=n&&nidOwner(n);
+    if(f.name.length<3)f.err='اكتب اسم الطالب كاملاً.';
+    else if(!n)f.err=NID_ERR;
+    else if(own&&own.id!==f.id)f.err=`رقم الهوية مسجّل للطالب ${esc(own.name)}.`;
+    else if(!f.id&&!id)f.err='أدخل رقم جوال سعودي صحيح (05XXXXXXXX) أو بريداً مدرسياً.';
+    else if(!f.id&&S.users[id.key])f.err='هذا الجوال أو البريد مسجّل من قبل.';
+    if(f.err)return modal(stuSheet());
+    mutate(()=>{if(f.id){S.users[f.id].name=f.name;S.users[f.id].nid=n}else S.users[id.key]={id:id.key,name:f.name,identifier:id.display,kind:id.kind,role:'student',nid:n,studentNo:newUserNo('student'),wallet:0,allergies:[],createdAt:Date.now()}});
+    closeModal();rerender();toast(f.id?'تم حفظ التعديل':'تمت إضافة الطالب')},
   bell:()=>{UI.bell=!UI.bell;rerender()},
   readAll:()=>{mutate(()=>{(S.notifs[target()]||[]).forEach(n=>n.read=true)});rerender()},
   logout:()=>confirmBox('تسجيل الخروج؟','سيتم إنهاء الجلسة على هذا الجهاز وستحتاج إلى رمز تحقق جديد للدخول.','تسجيل الخروج',logout),
@@ -1434,7 +1549,7 @@ const ACT={
   oDetail:(t,id)=>{const o=S.orders.find(x=>x.id===id);if(!o)return;modal(`<div class="row between"><b class="mono">#${o.id}</b><button data-a="closeModal">${ic('x',18)}</button></div>
     <p class="mt8"><b>${esc(o.userName)}</b> <span class="mono muted">${o.studentNo}</span></p><p class="small muted">${fmtDate(o.date)} · ${BREAKS[o.brk].name} · كود <span class="mono">${o.code}</span></p>
     <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name}</span><span class="mono">×${i.qty}</span></div>`).join('')}<div><b>الإجمالي</b><b class="mono">${money(o.total)}</b></div></div>
-    <p class="small mt8">الدفع: ${o.pay==='wallet'?'المحفظة (مدفوع)':'نقداً عند الاستلام'}</p>${o.note?`<p class="small mt8">📝 ${esc(o.note)}</p>`:''}
+    <p class="small mt8">الدفع: ${PAY_AR[o.pay]||PAY_AR.cash}</p>${o.note?`<p class="small mt8">📝 ${esc(o.note)}</p>`:''}
     <div class="lbl">سجل الحالة</div>${o.history.map(h=>`<div class="sumrow"><span>${STATUS[h.s].ar}</span><span class="mono tiny">${fmtDT(h.at)}</span></div>`).join('')}`)},
   openRest:(t,id,v)=>{UI.rest=v;sessionStorage.setItem('ec.rest',v);ACT.nav(t,id,'rest');window.scrollTo({top:0})},
   fav:(t,id,v,e)=>{e&&e.stopPropagation&&e.stopPropagation();let on;mutate(()=>{const u=S.users[session().userId];u.favs=u.favs||[];on=!u.favs.includes(v);u.favs=on?[...u.favs,v]:u.favs.filter(x=>x!==v)});rerender();toast(on?`أضفنا ${REST[v].name} لمفضلتك ❤️`:`شلنا ${REST[v].name} من المفضلة`)},
@@ -1470,6 +1585,8 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='f-ident')A.ident=t.value;
   else if(t.id==='f-name')A.name=t.value;
+  else if(t.id==='f-nid')A.nid=t.value;
+  else if(t.id==='stq'){UI.stq=t.value;clearTimeout(t._d);t._d=setTimeout(()=>rerender(),200)}
   else if(t.id==='cart-note'){clearTimeout(t._d);t._d=setTimeout(()=>mutate(()=>{getCart(me()).note=t.value.slice(0,200)}),300)}
   else if(t.id==='q'){UI.q=t.value;clearTimeout(t._d);t._d=setTimeout(()=>rerender(),200)}
   else if(t.id==='promo'){UI.promoIn=t.value}
@@ -1494,7 +1611,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter')verifyOtp(otpValue());
     return;
   }
-  if(e.key==='Enter'&&(t.id==='f-ident'||t.id==='f-name')){e.preventDefault();ACT.sendOtp()}
+  if(e.key==='Enter'&&(t.id==='f-ident'||t.id==='f-name'||t.id==='f-nid')){e.preventDefault();ACT.sendOtp()}
   if(e.key==='Enter'&&t.id==='pickcode')lookupCode(t.value);
   if(e.key==='Enter'&&t.id==='acc-name')ACT.saveName();
   if(e.key==='Enter'&&t.id==='promo')ACT.applyPromoIn();
@@ -1541,6 +1658,8 @@ load();lastRaw=rawNow();
 if(SID&&session())sessionStorage.setItem(K.sid,SID);
 {const u=me();if(u)seen=new Set((S.notifs[target(u)]||[]).map(n=>n.id))}
 render();
+{const q=new URLSearchParams(location.search).get('pay');if(q)history.replaceState(null,'',location.pathname);checkPay(!!q)}
+window.addEventListener('pageshow',e=>{if(e.persisted){UI.payBusy=false;rerender();checkPay(true)}});
 </script>
 </body>
 </html>
