@@ -5,7 +5,7 @@ const env=makeEnv();
 async function call(path,body,token){const r=await worker.fetch(new Request('http://x'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined}),env);return {s:r.status,...await r.json()}}
 function days(n){const out=[];for(let t=Date.now()+D;out.length<n;t+=D){const d=new Date(t+3*36e5);if(d.getUTCDay()<=4)out.push(d.toISOString().slice(0,10))}return out}
 const [d1]=days(1);let admin,stu,sid,other;let g=0;const gid=()=>'testgroup'+(++g);
-const order=(o={},t=stu)=>call('/orders',{group:gid(),items:{q01:2},mode:'daily',dates:[d1],pay:'wallet',total:18,...o},t);
+const order=(o={},t=stu)=>call('/orders',{group:gid(),items:{m44:2},mode:'daily',dates:[d1],pay:'wallet',total:18,...o},t);
 const st=t=>call('/state',null,t);
 
 test('setup, register, activation',async()=>{
@@ -34,11 +34,11 @@ test('top-up is recorded once and never negative',async()=>{
 });
 test('orders: pricing, balance, idempotency',async()=>{
   assert.equal((await order({total:1})).s,409);
-  for(const items of [{q01:-1},{q01:1.5},{constructor:1},{q01:1,m01:1},{},{'q01|ZZ':1}])assert.equal((await order({items})).s,400);
+  for(const items of [{m44:-1},{m44:1.5},{constructor:1},{q01:1,m01:1},{},{'m44|ZZ':1}])assert.equal((await order({items})).s,400);
   for(const dates of [['2020-01-01'],[],['2099-01-04'],['x']])assert.equal((await order({dates})).s,400);
-  const id=gid(),a=await call('/orders',{group:id,items:{q01:2},mode:'daily',dates:[d1],pay:'wallet',total:18},stu),b=await call('/orders',{group:id,items:{q01:2},mode:'daily',dates:[d1],pay:'wallet',total:18},stu);
+  const id=gid(),a=await call('/orders',{group:id,items:{m44:2},mode:'daily',dates:[d1],pay:'wallet',total:18},stu),b=await call('/orders',{group:id,items:{m44:2},mode:'daily',dates:[d1],pay:'wallet',total:18},stu);
   assert.equal(a.s,200);assert.equal(b.s,200);let s=await st(stu);assert.equal(s.orders.length,1);assert.equal(s.me.wallet,32);
-  assert.equal((await order({items:{q01:4},total:36})).s,402);assert.equal((await st(stu)).orders.length,1);
+  assert.equal((await order({items:{m44:4},total:36})).s,402);assert.equal((await st(stu)).orders.length,1);
   assert.equal((await order({promo:'EC10',total:16.2})).s,400);
 });
 test('two simultaneous orders cannot overspend',async()=>{
@@ -58,6 +58,12 @@ test('cancel refunds once, only own pending orders',async()=>{
 test('weekly plan splits to the exact total',async()=>{
   const dates=days(3);const r=await order({items:{h21:1},mode:'weekly',dates,pay:'cash',total:41.32});assert.equal(r.s,200,r.error);
   const o=(await st(stu)).orders.filter(x=>x.mode==='weekly');assert.equal(Math.round(o.reduce((a,x)=>a+x.total,0)*100),4132);
+});
+test('Tuwaiq 25% discount on ruqaq only, stacked with the plan',async()=>{
+  assert.equal((await order({items:{q01:2},pay:'cash',total:18})).s,409);
+  assert.equal((await order({items:{q01:2},pay:'cash',total:13.5})).s,200);
+  assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(3),pay:'cash',total:32.06})).s,200);
+  assert.equal((await order({items:{b76:1},pay:'cash',total:16})).s,200);
 });
 test('ledger always equals wallet',async()=>{
   const r=env.raw.prepare("SELECT u.wallet w,(SELECT COALESCE(SUM(amount),0) FROM ledger WHERE user_id=u.id) l FROM users u").all();r.forEach(x=>assert.equal(x.w,x.l));

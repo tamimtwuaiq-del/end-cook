@@ -72,7 +72,7 @@ function priceOrder(b){
     if(breakAt(d)-now<=CUTOFF)bad('أُقفل الطلب لهذه الفسحة. اختر يوماً ثانياً.');
     if(breakAt(d)-now>SPAN[b.mode]*DAY)bad('يوم الاستلام بعيد جداً.');
   }
-  const gross=r2(per*dates.length),afterPlan=r2(gross-r2(gross*PLAN_OFF[b.mode]));
+  const gross=r2(per*dates.length),off=REST[rest].off,net=off?r2(gross-r2(gross*off.pct)):gross,afterPlan=r2(net-r2(net*PLAN_OFF[b.mode]));
   return {rest,lines,per,dates,gross,afterPlan};
 }
 

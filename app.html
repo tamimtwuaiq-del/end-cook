@@ -863,9 +863,9 @@ function promoState(u,c){const code=c.promo;if(!code)return null;const p=PROMOS[
 function priceCart(u,c){
   const lines=cartLines(c),dates=scheduledDates(c);
   const per=r2(lines.reduce((a,l)=>a+l.price*l.qty,0));const gross=r2(per*dates.length);
-  const planPct=PLAN_OFF[c.mode]||0;const planDisc=r2(gross*planPct);
-  const ps=promoState(u,c);const promoDisc=ps&&ps.p?r2(Math.min(ps.p.max,(gross-planDisc)*ps.p.pct)):0;
-  return {lines,dates,per,gross,planPct,planDisc,ps,promoDisc,total:r2(gross-planDisc-promoDisc),kcal:lines.reduce((a,l)=>a+(l.kcal||0)*l.qty,0),kcalPart:lines.some(l=>l.kcal==null),count:lines.reduce((a,l)=>a+l.qty,0)};
+  const planPct=PLAN_OFF[c.mode]||0;const off=lines.length?REST[lines[0].cat].off:null;const restDisc=off?r2(gross*off.pct):0;const planDisc=r2((gross-restDisc)*planPct);const mid=r2(gross-restDisc-planDisc);
+  const ps=promoState(u,c);const promoDisc=ps&&ps.p?r2(Math.min(ps.p.max,mid*ps.p.pct)):0;
+  return {lines,dates,per,perNet:off?r2(per-r2(per*off.pct)):per,off,restDisc,gross,planPct,planDisc,ps,promoDisc,total:r2(mid-promoDisc),kcal:lines.reduce((a,l)=>a+(l.kcal||0)*l.qty,0),kcalPart:lines.some(l=>l.kcal==null),count:lines.reduce((a,l)=>a+l.qty,0)};
 }
 
 function newOrderId(){let id;do{id='ORD-'+(1000+rnd(9000))}while(S.orders.some(o=>o.id===id));return id}
@@ -978,14 +978,14 @@ function bellPanel(ns){
 function nextPickup(){return schoolDays(1,'b1')[0]||''}
 function pickupLabel(){const d=nextPickup();if(!d)return 'الفسحة القادمة';const tm=new Date();tm.setDate(tm.getDate()+1);return d===todayISO()?'فسحة اليوم':d===iso(tm)?'فسحة بكرة':`فسحة ${DAY_AR[parseISO(d).getDay()]}`}
 function pickupChip(){const d=nextPickup();return `<div class="pickup" title="الوقت المتبقي لإقفال الطلب"><span class="pi">${ic('store',17,2.2)}</span><span><small>الاستلام من كاونتر المدرسة</small><b>${pickupLabel()} · ${BREAKS.b1.time}</b></span>${d?`<span class="cdn" data-cd="${breakDT(d,'b1')-CUTOFF_MIN*60000}">--:--:--</span>`:''}</div>`}
-function rlogo(k,s=54){const r=REST[k]||Object.values(REST)[0];if(r.logo)return `<span class="rlogo" style="width:${s}px;height:${s}px;background:#fff;overflow:hidden"><img src="${r.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span>`;return `<span class="rlogo" style="background:${r.color};width:${s}px;height:${s}px;font-size:${Math.round(s*(r.mark.length>1?.3:.42))}px">${r.mark}</span>`}
+function rlogo(k,s=54){const r=REST[k]||Object.values(REST)[0];if(r.wide)return `<span class="rlogo" style="width:${Math.round(s*1.75)}px;height:${s}px;background:#fff;overflow:hidden"><img src="${r.logo}" alt="" style="width:86%;display:block"></span>`;if(r.logo)return `<span class="rlogo" style="width:${s}px;height:${s}px;background:#fff;overflow:hidden"><img src="${r.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span>`;return `<span class="rlogo" style="background:${r.color};width:${s}px;height:${s}px;font-size:${Math.round(s*(r.mark.length>1?.3:.42))}px">${r.mark}</span>`}
 function ratingHtml(k){const r=restRating(k);return r?`<span class="stars">★ ${r.avg.toFixed(1)} <span class="muted" style="font-weight:500">(${r.n})</span></span>`:`<span class="stars new">● جديد</span>`}
 function restCard(k,u){const r=REST[k];const fav=(u.favs||[]).includes(k);const items=MENU.filter(m=>m.cat===k);const from=Math.min(...items.map(m=>m.price));
   return `<div class="rcard" data-a="openRest" data-v="${k}" role="button" tabindex="0" aria-label="${esc(r.name)}">
    <div class="cv"><img src="${r.img}" alt="" loading="lazy"><span class="eta">${ic('clock',13,2.2)} ${r.prep} د</span></div>
    <button class="fav ${fav?'on':''}" data-a="fav" data-v="${k}" aria-label="المفضلة">${ic('heart',18,2)}</button>
    <div class="rb">${rlogo(k)}<div style="min-width:0"><h3><bdi>${r.name}</bdi></h3><div class="rt">${r.tags}</div>
-    <div class="rmeta">${ratingHtml(k)}<span>· يبدأ من <b class="mono">${from}</b> ر.س</span><span>· ${items.length} صنف</span></div></div></div></div>`}
+    <div class="rmeta">${ratingHtml(k)}<span>· يبدأ من <b class="mono">${from}</b> ر.س</span><span>· ${items.length} صنف</span></div>${r.off?`<div class="chip good mt8">${r.off.label}</div>`:''}</div></div></div>`}
 function itemCard(m,label=''){const r=REST[m.cat];return `<div class="icard" data-a="item" data-id="${m.id}" style="--c:${r.color}" role="button" tabindex="0"><div class="ivis">${m.emoji}<span class="addb">${ic('plus',16,2.6)}</span></div><div class="ib"><b>${m.name}</b><small><bdi>${r.name}</bdi> · <span class="mono">${m.price}</span> ر.س</small>${label?`<div class="tiny" style="color:var(--orange);font-weight:700">${label}</div>`:''}</div></div>`}
 function itemRow(m,c,u){const q=Object.entries(c.items).filter(([k])=>k.split('|')[0]===m.id).reduce((a,[,v])=>a+v,0);const conflict=m.al.filter(a=>(u.allergies||[]).includes(a));
   return `<div class="irow ${q?'in':''}" data-a="item" data-id="${m.id}" style="--rc:${REST[m.cat].color}" role="button" tabindex="0">
@@ -1001,13 +1001,13 @@ function banners(u){
      :{bg:'linear-gradient(120deg,#F4511E,#FF8A50)',h:'اطلب قبل الجرس',p:`يُقفل الطلب لـ${pickupLabel()} الساعة 08:00`,e:'⏰',a:'nav',v:'cart'},
    {bg:'linear-gradient(120deg,#F57C00,#FFA726)',h:'اطلب أسبوع كامل ووفّر 5%',p:'والجدولة الشهرية توفّر 10% — الخصم تلقائي في السلة',e:'📅',a:'planHint',v:'weekly'},
    {bg:'linear-gradient(120deg,#E64A19,#FF7043)',h:'جباتي ومطبق شاي خثرة',p:'يبدأ من 6 ر.س',e:'🍵',a:'openRest',v:'khathra'},
-   {bg:'linear-gradient(120deg,#FB8C00,#FFB74D)',h:'أي رقاق مع شاي بـ 15 ر.س',p:'من شاي ورقاق — شاي ورد أو نعناع مديني أو زعفران',e:'🫓',a:'openRest',v:'ruqaq'}];
+   {bg:'linear-gradient(120deg,#FB8C00,#FFB74D)',h:'خصم 25% من شاي ورقاق',p:'لأكاديمية طويق — تلقائي في السلة',e:'🫓',a:'openRest',v:'ruqaq'}];
   const i=(UI.bi||0)%B.length;
   return `<div class="banners">${B.map((b,j)=>`<button class="bn ${j===i?'on':''}" style="background:${b.bg}" data-a="${b.a}" data-v="${b.v}"><div><h3>${b.h}</h3><p>${b.p}</p>${b.code?`<span class="code">${b.code}</span>`:''}</div><span class="big">${b.e}</span></button>`).join('')}</div>
   <div class="bdots">${B.map((b,j)=>`<button class="${j===i?'on':''}" data-a="bi" data-v="${j}" aria-label="العرض ${j+1}"></button>`).join('')}</div>`;
 }
 function cartBar(u,c){const P=priceCart(u,c);if(!P.count)return '';const k=cartRest(c);
-  return `<button class="cartbar" data-a="nav" data-v="cart"><span class="cn">${P.count}</span><span>عرض السلة · <bdi>${REST[k].name}</bdi></span><span class="ct">${money(P.per)}</span></button>`}
+  return `<button class="cartbar" data-a="nav" data-v="cart"><span class="cn">${P.count}</span><span>عرض السلة · <bdi>${REST[k].name}</bdi></span><span class="ct">${money(P.perNet)}</span></button>`}
 function vHome(u){
   const c=getCart(u);const act=activeOrders(u.id);const q=(UI.q||'').trim();const t=UI.type||'all';
   const favs=u.favs||[];const keys=Object.keys(REST).sort((a,b)=>favs.includes(b)-favs.includes(a));
@@ -1047,7 +1047,7 @@ function vRest(u){
   return `<div class="home" style="--rc:${r.color}">
    <div class="rhero"><img src="${r.img}" alt="${esc(r.name)}"><button class="hb" style="right:14px" data-a="nav" data-v="home" aria-label="رجوع">${ic('chevR',20,2.4)}</button><button class="hb fav ${fav?'on':''}" style="left:14px;top:14px" data-a="fav" data-v="${k}" aria-label="المفضلة">${ic('heart',19,2)}</button></div>
    <div class="rinfo">${rlogo(k,64)}<div class="grow" style="min-width:0"><h1><bdi>${r.name}</bdi></h1><div class="small muted">${r.tags}</div>
-     <div class="pills"><span class="pill2">${ratingHtml(k)}</span><span class="pill2">${ic('clock',14,2.2)} التجهيز ${r.prep} د</span><span class="pill2">${ic('store',14,2.2)} استلام من الكاونتر</span><span class="pill2">${ic('cal',14,2.2)} ${pickupLabel()} · ${BREAKS.b1.time}</span></div></div></div>
+     <div class="pills">${r.off?`<span class="chip good">${r.off.label}</span>`:''}<span class="pill2">${ratingHtml(k)}</span><span class="pill2">${ic('clock',14,2.2)} التجهيز ${r.prep} د</span><span class="pill2">${ic('store',14,2.2)} استلام من الكاونتر</span><span class="pill2">${ic('cal',14,2.2)} ${pickupLabel()} · ${BREAKS.b1.time}</span></div></div></div>
    <div class="stabs">${secs.map(([t,n],i)=>`<button class="${i===0?'on':''}" data-a="jump" data-v="sec-${t}">${n}</button>`).join('')}</div>
    ${secs.map(([t,n,l])=>`<div class="sec-h" id="sec-${t}" style="scroll-margin-top:120px"><h2>${n}</h2></div><div class="ilist">${l.map(m=>itemRow(m,c,u)).join('')}</div>`).join('')}
    <div style="height:70px"></div>
@@ -1103,6 +1103,7 @@ function vCart(u){
      <div class="sumrow"><span>المجموع لليوم</span><b>${money(P.per)}</b></div>
      <div class="sumrow"><span>السعرات لليوم</span><b class="mono">${P.kcalPart?(P.kcal?`أكثر من ${P.kcal}`:'غير مذكورة'):P.kcal+' kcal'}</b></div>
      <div class="sumrow"><span>عدد الأيام (${planAr})</span><b>× ${P.dates.length}</b></div>
+     ${P.restDisc?`<div class="sumrow disc"><span>${P.off.label}</span><b>− ${money(P.restDisc)}</b></div>`:''}
      ${P.planDisc?`<div class="sumrow disc"><span>خصم الجدولة ${Math.round(P.planPct*100)}%</span><b>− ${money(P.planDisc)}</b></div>`:''}
      ${P.promoDisc?`<div class="sumrow disc"><span>كود ${esc(c.promo)}</span><b>− ${money(P.promoDisc)}</b></div>`:''}
      <div class="sumrow total"><span>الإجمالي</span><b>${money(P.total)}</b></div>
