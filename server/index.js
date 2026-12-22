@@ -1,0 +1,325 @@
+/* End Cook — خادم الحسابات والطلبات والمحفظة (Cloudflare Worker + D1).
+ * Secrets: APP_SECRET (عشوائي طويل)، SETUP_CODE (لإنشاء أول مشرف فقط)
+ * Vars:    SITE_ORIGIN
+ *
+ * مبادئ:
+ *  - السعر يُحسب هنا من menu.js، وليس من جهاز الطالب.
+ *  - الرصيد يتغيّر فقط داخل batch واحد مع سطر في ledger.
+ *  - رقم الهوية مشفّر، ولا يخرج كاملاً إلا للمشرف بطلب صريح مسجّل في audit.
+ */
+import '../menu.js';
+const {MENU,PRICES,RESTOF,NAMES,OPTS,REST} = globalThis.EC_MENU;
+const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
+const PLAN_OFF = {daily:0,weekly:.05,monthly:.10}, MAX_DAYS = {daily:1,weekly:5,monthly:20}, SPAN = {daily:16,weekly:14,monthly:36};
+const HOUR = 3600e3, DAY = 24*HOUR, KSA = 3*HOUR;
+const BREAK = {h:8,m:30}, CUTOFF = 30*60000;
+const r2 = n=>Math.round(n*100)/100;
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = b=>btoa(String.fromCharCode(...new Uint8Array(b))), unb64 = s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex = b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const rand = n=>hex(crypto.getRandomValues(new Uint8Array(n)));
+const digits = n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(a[0]%10**n).padStart(n,'0')};
+const pickCode = ()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return [...crypto.getRandomValues(new Uint8Array(6))].map(x=>A[x%32]).join('')};
+const isoKSA = t=>new Date(t+KSA).toISOString().slice(0,10);
+const breakAt = d=>Date.parse(d+'T00:00:00Z')-KSA+BREAK.h*HOUR+BREAK.m*60000;
+
+class Err extends Error{constructor(status,msg){super(msg);this.status=status}}
+const bad = (msg,status=400)=>{throw new Err(status,msg)};
+const str = (v,min,max,msg)=>{const s=String(v??'').trim();if(s.length<min||s.length>max)bad(msg);return s};
+
+/* ---------- crypto ---------- */
+async function hmac(env,label,text){const k=await crypto.subtle.importKey('raw',enc.encode(env.APP_SECRET+'|'+label),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(await crypto.subtle.sign('HMAC',k,enc.encode(text)))}
+const sha = async t=>hex(await crypto.subtle.digest('SHA-256',enc.encode(t)));
+async function aes(env){return crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode(env.APP_SECRET+'|nid-enc')),'AES-GCM',false,['encrypt','decrypt'])}
+async function seal(env,t){const iv=crypto.getRandomValues(new Uint8Array(12));return b64(iv)+'.'+b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(env),enc.encode(t)))}
+async function open(env,s){const [iv,d]=s.split('.');return dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(iv)},await aes(env),unb64(d)))}
+// المتصفح يرسل ناتج PBKDF2 وليس كلمة المرور؛ هنا نضيف ملحاً ومفتاحاً سرياً (حد المعالج المجاني 10ms لا يكفي PBKDF2).
+const pwHash = (env,salt,p)=>hmac(env,'pw',salt+'|'+p);
+const checkPw = p=>/^[0-9a-f]{64}$/.test(p||'')?p:bad('كلمة المرور غير صالحة.');
+function same(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+
+/* ---------- validation ---------- */
+function ident(raw){
+  const v=String(raw||'').trim().toLowerCase();
+  if(/^05\d{8}$/.test(v)||(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(v)&&v.length<=80))return v;
+  bad('أدخل رقم جوال سعودي صحيح أو بريداً مدرسياً.');
+}
+function nid(raw){
+  const d=String(raw||'');let s=0;
+  if(/^[12]\d{9}$/.test(d)){for(let i=0;i<10;i++){let x=+d[i];if(i%2===0){x*=2;if(x>9)x-=9}s+=x}if(s%10===0)return d}
+  bad('رقم الهوية غير صحيح.');
+}
+const mask = n=>n[0]+'••••••'+n.slice(-3);
+
+function priceOrder(b){
+  const items=Object.entries(b.items&&typeof b.items==='object'?b.items:{});
+  if(!items.length||items.length>30)bad('السلة فارغة أو كبيرة جداً.');
+  const rest=RESTOF[items[0][0].split('|')[0]];let per=0,lines=[];
+  for(const [key,q] of items){
+    const id=key.split('|')[0];
+    if(!Object.hasOwn(PRICES,key)||RESTOF[id]!==rest)bad('في السلة صنف غير متوفر. حدّث الصفحة.');
+    if(!Number.isInteger(q)||q<1||q>20)bad('الكمية غير صحيحة.');
+    const m=BY[id],ch=(OPTS[id]?.c||[]).find(c=>c[0]===(key.split('|')[1]||'\0'));
+    per+=PRICES[key]*q;
+    lines.push({id,key,name:NAMES[key],emoji:m.emoji,qty:q,price:PRICES[key],kcal:m.kcal==null||(ch&&ch[3]==null)?null:m.kcal+(ch?ch[3]:0)});
+  }
+  per=r2(per);
+  if(!Object.hasOwn(PLAN_OFF,b.mode))bad('نوع الجدولة غير صحيح.');
+  const now=Date.now(),dates=[...new Set(Array.isArray(b.dates)?b.dates:[])].sort();
+  if(!dates.length||dates.length>MAX_DAYS[b.mode])bad('اختر يوم الاستلام.');
+  for(const d of dates){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||Number.isNaN(Date.parse(d))||new Date(d+'T00:00:00Z').getUTCDay()>4)bad('يوم الاستلام غير صحيح.');
+    if(breakAt(d)-now<=CUTOFF)bad('أُقفل الطلب لهذه الفسحة. اختر يوماً ثانياً.');
+    if(breakAt(d)-now>SPAN[b.mode]*DAY)bad('يوم الاستلام بعيد جداً.');
+  }
+  const gross=r2(per*dates.length),afterPlan=r2(gross-r2(gross*PLAN_OFF[b.mode]));
+  return {rest,lines,per,dates,gross,afterPlan};
+}
+
+/* ---------- shapes sent to the app ---------- */
+const sar = h=>h/100;
+const userOut = u=>{const p=JSON.parse(u.prefs||'{}');return {id:u.id,role:u.role,admin:!!u.admin,name:u.name,identifier:u.ident,kind:u.ident.includes('@')?'email':'phone',nid:u.nid_mask,studentNo:u.no,status:u.status,mustChange:!!u.must_change,wallet:sar(u.wallet),allergies:p.allergies||[],favs:p.favs||[],createdAt:u.created_at,lastLogin:u.last_login}};
+const orderOut = o=>({id:o.id,groupId:o.group_id,userId:o.user_id,userName:o.user_name,studentNo:o.user_no,rest:o.rest,items:JSON.parse(o.items),subtotal:sar(o.subtotal),total:sar(o.total),discount:sar(o.subtotal-o.total),promo:o.promo,date:o.date,brk:'b1',mode:o.mode,pay:o.pay,note:o.note,status:o.status,code:o.code,createdAt:o.created_at,history:JSON.parse(o.history),rating:o.stars?{stars:o.stars,text:o.review||'',at:o.rated_at}:undefined});
+const ledgerOut = l=>({id:l.id,userId:l.user_id,userName:l.user_name,studentNo:l.user_no,amount:sar(l.amount),kind:l.kind,ref:l.ref,by:l.by_name,at:l.at,balance:l.balance==null?null:sar(l.balance)});
+const notifOut = n=>({id:String(n.id),text:n.text,kind:n.kind,at:n.at,read:!!n.read});
+const ORDER_SQL = 'SELECT o.*,u.name user_name,u.no user_no FROM orders o JOIN users u ON u.id=o.user_id ';
+const LEDGER_SQL = 'SELECT l.*,u.name user_name,u.no user_no FROM ledger l JOIN users u ON u.id=l.user_id ';
+
+let agg={at:0,pop:{},ratings:{}};
+async function aggregates(db){
+  if(Date.now()-agg.at<5*60000)return agg;
+  const rows=(await db.prepare("SELECT rest,items,stars FROM orders WHERE date>=? AND status<>'cancelled'").bind(isoKSA(Date.now()-30*DAY)).all()).results;
+  const pop={},ratings={};
+  for(const r of rows){for(const i of JSON.parse(r.items))pop[i.id]=(pop[i.id]||0)+i.qty;if(r.stars){const x=ratings[r.rest]=ratings[r.rest]||{sum:0,n:0};x.sum+=r.stars;x.n++}}
+  return agg={at:Date.now(),pop,ratings};
+}
+
+export default {
+  async fetch(req,env){
+    const cors={'Access-Control-Allow-Origin':env.SITE_ORIGIN,'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Max-Age':'86400','Vary':'Origin'};
+    if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+    const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...cors,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+    try{
+      if(!env.APP_SECRET||env.APP_SECRET.length<24)throw new Error('APP_SECRET missing');
+      return json(await route(req,env));
+    }catch(e){
+      if(e instanceof Err)return json({error:e.message},e.status);
+      console.error(e.stack||e);return json({error:'صار خطأ في الخادم. جرّب بعد شوي.'},500);
+    }
+  }
+};
+
+async function route(req,env){
+  const db=env.DB,url=new URL(req.url),path=url.pathname.replace(/\/+$/,'')||'/',now=Date.now();
+  const q=(s,...a)=>db.prepare(s).bind(...a);
+  const body=req.method==='POST'?await req.json().catch(()=>bad('طلب غير صالح.')):{};
+  const at=(m,p)=>req.method===m&&path===p;
+  const staffVer=()=>q("UPDATE meta SET v=v+1 WHERE k='staff_ver'"),userVer=id=>q('UPDATE users SET ver=ver+1 WHERE id=?',id);
+  const notify=(t,text,kind)=>q('INSERT INTO notifs(target,text,kind,at) VALUES(?,?,?,?)',t,text,kind,now);
+  const log=(by,action,target)=>q('INSERT INTO audit(by_id,action,target,at) VALUES(?,?,?,?)',by,action,target,now);
+  const ip=req.headers.get('CF-Connecting-IP')||'local';
+
+  /* ---------- throttle ---------- */
+  const hit=async(k,max,windowMs,msg)=>{
+    const r=await q('INSERT INTO throttle VALUES(?1,1,?2) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN until<?3 THEN 1 ELSE n+1 END, until=CASE WHEN until<?3 THEN ?2 ELSE until END RETURNING n,until',k,now+windowMs,now).first();
+    if(r.n>max)bad(msg.replace('%',Math.max(1,Math.ceil((r.until-now)/60000))),429);
+  };
+  const newSession=async u=>{
+    const token=rand(32),ttl=u.role==='staff'?12*HOUR:30*DAY;
+    await db.batch([q('DELETE FROM sessions WHERE expires_at<?',now),q('INSERT INTO sessions VALUES(?,?,?,?,?)',await sha(token),u.id,now,now+ttl,String(body.device||'').slice(0,60)),q('UPDATE users SET last_login=? WHERE id=?',now,u.id)]);
+    return {token};
+  };
+  const makeUser=async({role,admin=0,name,id,nidv,pw,status,must=0})=>{
+    const uid=rand(12),salt=rand(16),nh=nidv?await hmac(env,'nid',nidv):null;
+    if(await q('SELECT 1 x FROM users WHERE ident=?',id).first())bad('هذا الجوال أو البريد مسجّل من قبل.',409);
+    if(nh&&await q('SELECT 1 x FROM users WHERE nid_hash=?',nh).first())bad('رقم الهوية مسجّل من قبل. راجع البوفية.',409);
+    const vals=[uid,role,admin,name,id,nh,nidv?await seal(env,nidv):null,nidv?mask(nidv):'',salt,await pwHash(env,salt,pw),must,status,now];
+    for(let i=0;i<6;i++){
+      try{await q('INSERT INTO users(id,role,admin,name,ident,nid_hash,nid_enc,nid_mask,salt,pw,must_change,status,created_at,no) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',...vals,(role==='staff'?'STF-':'STU-')+digits(5)).run();return {id:uid,role}}
+      catch(e){if(!/users\.no/.test(e.message)){if(/UNIQUE/.test(e.message))bad('البيانات مسجّلة من قبل.',409);throw e}}
+    }
+    throw new Error('no free number');
+  };
+
+  /* ---------- public ---------- */
+  if(at('GET','/'))return {ok:true,service:'end-cook'};
+  if(at('POST','/register')){
+    await hit('reg:'+ip,40,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
+    const u=await makeUser({role:'student',name:str(body.name,3,60,'اكتب اسمك الكامل.'),id:ident(body.ident),nidv:nid(body.nid),pw:checkPw(body.pw),status:'pending'});
+    await db.batch([notify('staff','طالب جديد ينتظر التفعيل: '+String(body.name).trim().slice(0,60),'info'),staffVer()]);
+    return newSession(u);
+  }
+  if(at('POST','/setup')){
+    await hit('setup:'+ip,8,HOUR,'محاولات كثيرة. جرّب بعد % دقيقة.');
+    if(!env.SETUP_CODE||!same(await sha(String(body.code||'')),await sha(env.SETUP_CODE)))bad('رمز الإعداد غير صحيح.',403);
+    if(await q("SELECT 1 x FROM users WHERE role='staff' LIMIT 1").first())bad('المشرف الأول موجود. اطلب منه يضيفك.',409);
+    return newSession(await makeUser({role:'staff',admin:1,name:str(body.name,3,60,'اكتب اسمك الكامل.'),id:ident(body.ident),pw:checkPw(body.pw),status:'active'}));
+  }
+  if(at('POST','/login')){
+    const id=ident(body.ident);checkPw(body.pw);
+    await hit('ip:'+ip,300,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
+    await hit('login:'+id,6,15*60000,'محاولات كثيرة. جرّب بعد % دقيقة أو راجع البوفية.');
+    const u=await q('SELECT * FROM users WHERE ident=?',id).first();
+    const h=await pwHash(env,u?u.salt:'none',body.pw);
+    if(!u||!same(h,u.pw))bad('الجوال أو كلمة المرور غير صحيحة.',401);
+    if(u.status==='blocked')bad('الحساب موقوف. راجع البوفية.',403);
+    await q('DELETE FROM throttle WHERE k=?','login:'+id).run();
+    return newSession(u);
+  }
+
+  /* ---------- signed in ---------- */
+  const token=(req.headers.get('Authorization')||'').replace(/^Bearer /,'');
+  const th=/^[0-9a-f]{64}$/.test(token)?await sha(token):'';
+  const me=th&&await q('SELECT u.*,s.started_at,s.expires_at,s.device FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires_at>?',th,now).first();
+  if(!me||me.status==='blocked')bad('انتهت الجلسة. سجّل الدخول من جديد.',401);
+  const isStaff=me.role==='staff',target=isStaff?'staff':me.id;
+
+  if(at('GET','/state')){
+    const sv=isStaff?(await q("SELECT v FROM meta WHERE k='staff_ver'").first()).v:0,ver=`${me.id}.${me.ver}.${sv}.${isoKSA(now)}`;
+    if(url.searchParams.get('v')===ver)return {ver,same:true};
+    const [orders,notifs,ledger,sessions,users]=await Promise.all([
+      isStaff?q(ORDER_SQL+'WHERE o.date>=? ORDER BY o.created_at LIMIT 3000',isoKSA(now-7*DAY)).all():q(ORDER_SQL+'WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 200',me.id).all(),
+      q('SELECT * FROM notifs WHERE target=? ORDER BY id DESC LIMIT 40',target).all(),
+      isStaff?q(LEDGER_SQL+"WHERE l.kind IN('topup','withdraw') ORDER BY l.id DESC LIMIT 200").all():q(LEDGER_SQL+'WHERE l.user_id=? ORDER BY l.id DESC LIMIT 40',me.id).all(),
+      q('SELECT * FROM sessions WHERE user_id=? AND expires_at>?',me.id,now).all(),
+      isStaff?q("SELECT * FROM users WHERE role='student' OR ?=1 ORDER BY name",me.admin).all():{results:[]}]);
+    const a=await aggregates(db);
+    return {ver,me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
+      sessions:sessions.results.map(s=>({id:s.hash.slice(0,16),current:s.hash===th,startedAt:s.started_at,expiresAt:s.expires_at,device:s.device})),pop:a.pop,ratings:a.ratings};
+  }
+  if(at('POST','/logout')){await q('DELETE FROM sessions WHERE hash=?',th).run();return {ok:true}}
+  if(at('POST','/session/end')){const p=str(body.id,16,16,'جلسة غير صحيحة.');if(!/^[0-9a-f]+$/.test(p))bad('جلسة غير صحيحة.');await db.batch([q('DELETE FROM sessions WHERE user_id=? AND substr(hash,1,16)=?',me.id,p),userVer(me.id)]);return {ok:true}}
+  if(at('POST','/notifs/read')){await db.batch([q('UPDATE notifs SET read=1 WHERE target=? AND read=0',target),isStaff?staffVer():userVer(me.id)]);return {ok:true}}
+  if(at('POST','/password')){
+    await hit('pw:'+me.id,8,15*60000,'محاولات كثيرة. جرّب بعد % دقيقة.');
+    if(!same(await pwHash(env,me.salt,checkPw(body.old)),me.pw))bad('كلمة المرور الحالية غير صحيحة.',403);
+    if(body.old===body.pw)bad('اختر كلمة مرور جديدة.');
+    const salt=rand(16);
+    await db.batch([q('UPDATE users SET salt=?,pw=?,must_change=0,ver=ver+1 WHERE id=?',salt,await pwHash(env,salt,checkPw(body.pw)),me.id),q('DELETE FROM sessions WHERE user_id=? AND hash<>?',me.id,th)]);
+    return {ok:true};
+  }
+  if(at('POST','/profile')){
+    const list=(v,ok)=>[...new Set(Array.isArray(v)?v:[])].filter(x=>ok.includes(x));
+    await q('UPDATE users SET prefs=?,ver=ver+1 WHERE id=?',JSON.stringify({allergies:list(body.allergies,['gluten','dairy','egg','nuts','sesame','fish']),favs:list(body.favs,Object.keys(REST))}),me.id).run();
+    return {ok:true};
+  }
+  if(me.must_change)bad('غيّر كلمة المرور المؤقتة أول.',403);
+
+  /* ---------- student ---------- */
+  if(!isStaff){
+    if(at('POST','/orders')){
+      if(me.status!=='active')bad('حسابك ينتظر تفعيل البوفية. راجعهم ومعك هويتك.',403);
+      const gid=String(body.group||'');if(!/^[a-z0-9]{8,40}$/.test(gid))bad('طلب غير صالح.');
+      const prev=await q('SELECT COUNT(*) n,SUM(total) t,MIN(user_id) u FROM orders WHERE group_id=?',gid).first();
+      if(prev.n)return prev.u===me.id?{ok:true,n:prev.n,total:sar(prev.t)}:bad('طلب غير صالح.');
+      const P=priceOrder(body),pay=body.pay==='cash'?'cash':body.pay==='wallet'?'wallet':bad('اختر طريقة الدفع.');
+      let total=P.afterPlan;const promo=String(body.promo||'');
+      if(promo){
+        if(promo!=='EC10')bad('الكود غير صحيح أو منتهي.');
+        if(await q("SELECT 1 x FROM orders WHERE user_id=? AND status<>'cancelled' LIMIT 1",me.id).first())bad('هذا الكود لأول طلب فقط.');
+        total=r2(total-r2(Math.min(10,total*.10)));
+      }
+      if(body.total!==total)bad('الأسعار تغيّرت. حدّث الصفحة وجرّب مرة ثانية.',409);
+      const T=Math.round(total*100),n=P.dates.length,each=Math.round(T/n),sub=Math.round(P.per*100),note=String(body.note||'').trim().slice(0,200),hist=JSON.stringify([{s:'pending',at:now}]);
+      for(let i=0;;i++){
+        const st=[];
+        if(pay==='wallet'&&T>0)st.push(q('UPDATE users SET wallet=wallet-? WHERE id=?',T,me.id),q("INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at,balance) SELECT id,?,'order',?,id,name,?,wallet FROM users WHERE id=?",-T,gid,now,me.id));
+        P.dates.forEach((d,j)=>st.push(q('INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,promo,date,mode,pay,note,code,created_at,history) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          'ORD-'+digits(6),gid,me.id,P.rest,JSON.stringify(P.lines),sub,j===n-1?T-each*(n-1):each,promo,d,body.mode,pay,note,pickCode(),now,hist)));
+        st.push(notify('staff',`طلب جديد من ${me.name} (${me.no}) — ${REST[P.rest].name} · ${n===1?'يوم واحد':n===2?'يومان':n+' أيام'}`,'new'),staffVer(),userVer(me.id));
+        try{await db.batch(st);return {ok:true,n,total}}
+        catch(e){
+          if(/CHECK/.test(e.message))bad('رصيد المحفظة ما يكفي. اشحن من البوفية أو ادفع عند الاستلام.',402);
+          if(/UNIQUE/.test(e.message)){if((await q('SELECT COUNT(*) n FROM orders WHERE group_id=? AND user_id=?',gid,me.id).first()).n)return {ok:true,n,total};if(i<4)continue}
+          throw e;
+        }
+      }
+    }
+    if(at('POST','/orders/cancel')){
+      const id=str(body.id,5,20,'طلب غير صحيح.');
+      // الاسترداد مشروط بأن الإلغاء تم فعلاً، وسطر ledger الفريد يمنع تكراره.
+      const r=await db.batch([
+        q("UPDATE orders SET status='cancelled',history=json_insert(history,'$[#]',json_object('s','cancelled','at',?,'by','student')) WHERE id=? AND user_id=? AND status='pending'",now,id,me.id),
+        q("INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at) SELECT o.user_id,o.total,'refund',o.id,?,?,? FROM orders o WHERE o.id=? AND o.user_id=? AND o.status='cancelled' AND o.pay='wallet' AND o.total>0 AND NOT EXISTS(SELECT 1 FROM ledger WHERE kind='refund' AND ref=o.id)",me.id,me.name,now,id,me.id),
+        q("UPDATE users SET wallet=wallet+COALESCE((SELECT amount FROM ledger WHERE kind='refund' AND ref=? AND balance IS NULL),0) WHERE id=?",id,me.id),
+        q("UPDATE ledger SET balance=(SELECT wallet FROM users WHERE id=?) WHERE kind='refund' AND ref=? AND balance IS NULL",me.id,id),
+        staffVer(),userVer(me.id)]);
+      if(!r[0].meta.changes)bad('ما يمكن إلغاء الطلب بعد بدء تحضيره.',409);
+      await notify('staff',`ألغى ${me.name} الطلب ${id}`,'cancelled').run();
+      return {ok:true,refund:r[1].meta.changes>0};
+    }
+    if(at('POST','/orders/rate')){
+      if(!Number.isInteger(body.stars)||body.stars<1||body.stars>5)bad('اختر عدد النجوم.');
+      const id=str(body.id,5,20,'طلب غير صحيح.');
+      const r=await q("UPDATE orders SET stars=?,review=?,rated_at=? WHERE id=? AND user_id=? AND status='delivered' AND stars IS NULL",body.stars,String(body.text||'').trim().slice(0,300),now,id,me.id).run();
+      if(!r.meta.changes)bad('ما يمكن تقييم هذا الطلب.',409);
+      agg.at=0;await db.batch([notify('staff',`تقييم جديد ${'★'.repeat(body.stars)} من ${me.name}`,'info'),staffVer(),userVer(me.id)]);
+      return {ok:true};
+    }
+    bad('غير مصرّح.',403);
+  }
+
+  /* ---------- staff ---------- */
+  if(at('POST','/orders/status')){
+    const FROM={preparing:'pending',ready:'preparing',delivered:'ready'},to=body.to;if(!Object.hasOwn(FROM,to))bad('حالة غير صحيحة.');
+    const ids=[...new Set(Array.isArray(body.ids)?body.ids:[])].slice(0,40);let done=0;
+    for(const id of ids){
+      const r=await q("UPDATE orders SET status=?,history=json_insert(history,'$[#]',json_object('s',?,'at',?,'by',?)) WHERE id=? AND status=? RETURNING user_id,code",to,to,now,me.name,String(id),FROM[to]).first();
+      if(!r)continue;done++;
+      await db.batch([notify(r.user_id,{preparing:`بدأ تحضير طلبك ${id} 👨‍🍳`,ready:`طلبك ${id} جاهز للاستلام! اعرض رمز ${r.code} عند البوفية ✅`,delivered:`تم تسليم طلبك ${id}. بالعافية 🍽️`}[to],to),userVer(r.user_id)]);
+    }
+    if(done)await staffVer().run();
+    return {ok:true,done};
+  }
+  const student=async()=>await q("SELECT * FROM users WHERE id=? AND role='student'",String(body.id||'')).first()||bad('الطالب غير موجود.',404);
+  if(at('POST','/wallet')){
+    const u=await student(),h=Math.round(Number(body.amount)*100),ref=String(body.ref||'');
+    if(!/^[a-z0-9]{8,40}$/.test(ref))bad('طلب غير صالح.');
+    if(!Number.isInteger(h)||h===0||Math.abs(h)>50000)bad('المبلغ لازم يكون بين 1 و500 ريال.');
+    if(u.status!=='active')bad('فعّل حساب الطالب أول.',409);
+    const kind=h>0?'topup':'withdraw';
+    try{
+      await db.batch([
+        q('INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at) VALUES(?,?,?,?,?,?,?)',u.id,h,kind,ref,me.id,me.name,now),
+        q('UPDATE users SET wallet=wallet+?,ver=ver+1 WHERE id=?',h,u.id),
+        q('UPDATE ledger SET balance=(SELECT wallet FROM users WHERE id=?) WHERE kind=? AND ref=?',u.id,kind,ref),
+        notify(u.id,h>0?`انشحنت محفظتك بـ ${sar(h).toFixed(2)} ر.س 💰`:`انسحب من محفظتك ${sar(-h).toFixed(2)} ر.س`,'info'),staffVer()]);
+    }catch(e){
+      if(/CHECK/.test(e.message))bad('رصيد الطالب أقل من المبلغ.',409);
+      if(!/UNIQUE/.test(e.message))throw e; // نفس الشحنة وصلت مرتين: نعتبرها تمت
+    }
+    return {ok:true,wallet:sar((await q('SELECT wallet FROM users WHERE id=?',u.id).first()).wallet)};
+  }
+  if(at('POST','/students')){
+    const u=await makeUser({role:'student',name:str(body.name,3,60,'اكتب اسم الطالب كاملاً.'),id:ident(body.ident),nidv:nid(body.nid),pw:checkPw(body.pw),status:'active',must:1});
+    await db.batch([log(me.id,'add-student',u.id),staffVer()]);return {ok:true,id:u.id};
+  }
+  if(at('POST','/students/edit')){
+    const u=await student(),st=[q('UPDATE users SET name=?,ver=ver+1 WHERE id=?',str(body.name,3,60,'اكتب اسم الطالب كاملاً.'),u.id)];
+    if(body.nid){const n=nid(body.nid),h=await hmac(env,'nid',n);if(await q('SELECT 1 x FROM users WHERE nid_hash=? AND id<>?',h,u.id).first())bad('رقم الهوية مسجّل لطالب ثاني.',409);st.push(q('UPDATE users SET nid_hash=?,nid_enc=?,nid_mask=? WHERE id=?',h,await seal(env,n),mask(n),u.id))}
+    await db.batch([...st,log(me.id,'edit-student',u.id),staffVer()]);return {ok:true};
+  }
+  if(at('POST','/students/status')){
+    const u=await student();if(!['active','blocked'].includes(body.status))bad('حالة غير صحيحة.');
+    const st=[q('UPDATE users SET status=?,ver=ver+1 WHERE id=?',body.status,u.id),log(me.id,body.status,u.id),staffVer()];
+    if(body.status==='blocked')st.push(q('DELETE FROM sessions WHERE user_id=?',u.id));else st.push(notify(u.id,'تفعّل حسابك. تقدر تطلب الحين ✅','info'));
+    await db.batch(st);return {ok:true};
+  }
+  if(at('POST','/students/nid')){const u=await student();if(!u.nid_enc)bad('ما فيه رقم هوية.',404);await log(me.id,'view-nid',u.id).run();return {nid:await open(env,u.nid_enc)}}
+  if(at('POST','/reset')){
+    const u=await q('SELECT * FROM users WHERE id=?',String(body.id||'')).first()||bad('الحساب غير موجود.',404);
+    if(u.role==='staff'&&(!me.admin||u.id===me.id))bad('غير مصرّح.',403);
+    const salt=rand(16);
+    await db.batch([q('UPDATE users SET salt=?,pw=?,must_change=1,ver=ver+1 WHERE id=?',salt,await pwHash(env,salt,checkPw(body.pw)),u.id),q('DELETE FROM sessions WHERE user_id=?',u.id),q('DELETE FROM throttle WHERE k=?','login:'+u.ident),log(me.id,'reset-password',u.id)]);
+    return {ok:true};
+  }
+  /* ---------- admin ---------- */
+  if(!me.admin)bad('غير مصرّح.',403);
+  if(at('POST','/staff')){const u=await makeUser({role:'staff',name:str(body.name,3,60,'اكتب الاسم الكامل.'),id:ident(body.ident),pw:checkPw(body.pw),status:'active',must:1});await db.batch([log(me.id,'add-staff',u.id),staffVer()]);return {ok:true}}
+  if(at('POST','/staff/status')){
+    if(body.id===me.id||!['active','blocked'].includes(body.status))bad('غير مصرّح.',403);
+    const r=await q("UPDATE users SET status=? WHERE id=? AND role='staff'",body.status,String(body.id||'')).run();if(!r.meta.changes)bad('الحساب غير موجود.',404);
+    await db.batch([q('DELETE FROM sessions WHERE user_id=?',body.id),log(me.id,'staff-'+body.status,body.id),staffVer()]);return {ok:true};
+  }
+  bad('غير موجود.',404);
+}

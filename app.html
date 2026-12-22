@@ -237,7 +237,6 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .meal-vis{height:128px;position:relative;display:grid;place-items:center;cursor:pointer;background:var(--soft)}
 .meal-vis .emo{font-size:62px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.18));transition:transform .3s}
 .meal:hover .emo{transform:scale(1.08) rotate(-4deg)}
-.v-dunkin{background:radial-gradient(circle at 50% 30%,rgba(255,87,34,.28),rgba(255,152,0,.1) 65%),var(--soft)}
 .v-khathra{background:radial-gradient(circle at 50% 30%,rgba(255,87,34,.28),rgba(255,152,0,.1) 65%),var(--soft)}
 .v-subway{background:radial-gradient(circle at 50% 30%,rgba(255,87,34,.28),rgba(255,152,0,.1) 65%),var(--soft)}
 .v-ruqaq{background:radial-gradient(circle at 50% 30%,rgba(255,87,34,.28),rgba(255,152,0,.1) 65%),var(--soft)}
@@ -387,7 +386,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .bdots{display:flex;gap:6px;justify-content:center;margin-bottom:22px}
 .bdots button{width:8px;height:8px;border-radius:9px;background:var(--border);transition:.3s}
 .bdots button.on{width:22px;background:var(--orange)}
-.types{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:26px}
+.types{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:26px}
 .type{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:16px;background:var(--card);border:1.5px solid var(--border);font-size:13px;font-weight:600;transition:.2s}
 .type .te{font-size:30px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--soft);transition:transform .3s}
 .type:hover .te{transform:scale(1.1) rotate(-6deg)}
@@ -471,7 +470,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .rate-stars button.on{color:#FFB300}
 .rate-stars button:hover{transform:scale(1.15)}
 .rated{color:#FFB300;font-weight:700;white-space:nowrap}
-@media (max-width:900px){.cwrap{grid-template-columns:1fr}.types{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:900px){.cwrap{grid-template-columns:1fr}.types{display:flex;overflow-x:auto;scrollbar-width:none}.type{flex:0 0 96px}}
 @media (max-width:760px){.cartbar{bottom:80px}.rhero{height:180px}.pickup small,.pickup .cdn{display:none}.ilist{grid-template-columns:1fr}.irow .iv{width:92px;height:92px}.banners{height:150px}.bn .big{font-size:56px}.bn{padding:18px}.rinfo{margin:0 4px 14px}.hello h1{font-size:22px}}
 @media (max-width:1280px){.user-chip .u-txt{display:none}.top>.logo{display:none}}
 @media (max-width:1100px){.grid-main{grid-template-columns:1fr}.col-side{position:static}}
@@ -500,65 +499,29 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
+<script src="config.js"></script>
+<script src="menu.js"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
-const K = {users:'ec.users',orders:'ec.orders',sessions:'ec.sessions',carts:'ec.carts',notifs:'ec.notifs',theme:'ec.theme',pays:'ec.pays',lastSid:'ec.lastSid',otp:'ec.otp',sid:'ec.sid',view:'ec.view'};
+const K = {users:'ec.users',orders:'ec.orders',sessions:'ec.sessions',carts:'ec.carts',notifs:'ec.notifs',theme:'ec.theme',lastSid:'ec.lastSid',otp:'ec.otp',sid:'ec.sid',view:'ec.view'};
 // فسحة واحدة يومياً. أي مفتاح قديم (مثل b2 في طلبات سابقة) يُعرض كالفسحة نفسها.
-// الدفع بالبطاقة: ضع رابط خادم الدفع (pay-server) هنا ليشتغل. وهو فارغ يبقى الخيار مقفلاً.
-const PAY_API = '';
-const PAY_AR = {card:'بطاقة (مدفوع)',wallet:'المحفظة (مدفوع)',cash:'نقداً عند الاستلام'};
+// رابط خادم الحسابات والطلبات (مجلد server). وهو فارغ تبقى البيانات على الجهاز نفسه.
+const API = window.EC_API || '';
+const PAY_AR = {wallet:'المحفظة (مدفوع)',cash:'نقداً عند الاستلام'};
 const BREAKS = new Proxy({ b1:{name:'الفسحة',time:'08:30'} },{get:(o,k)=>typeof k==='string'?(o[k]||o.b1):o[k]});
 const CUTOFF_MIN = 30, OTP_TTL = 60, OTP_MAX = 5, SESSION_HOURS = 12, WASTE_BASELINE = 0.25;
 const DAY_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const CATS = {all:'كل المطاعم',dunkin:"Dunkin'",khathra:'شاي خثره',subway:'Subway',ruqaq:'شاي رقاق'};
 const ALLERGENS = {gluten:'جلوتين',dairy:'ألبان',egg:'بيض',nuts:'مكسرات',sesame:'سمسم',fish:'أسماك'};
 
-const MENU = [
-  {id:'d01',name:'دونات جليز كلاسيك',cat:'dunkin',price:5,kcal:260,p:3,cb:31,f:14,emoji:'🍩',ing:['عجينة دونات','جليز سكر','فانيلا'],al:['gluten','dairy','egg'],tag:'top_pick'},
-  {id:'d02',name:'دونات شوكولاتة',cat:'dunkin',price:6,kcal:300,p:4,cb:36,f:16,emoji:'🍩',ing:['عجينة دونات','صوص شوكولاتة','رشة ملوّنة'],al:['gluten','dairy','egg']},
-  {id:'d03',name:'كرواسون بيض وجبن',cat:'dunkin',price:12,kcal:420,p:17,cb:34,f:24,emoji:'🥐',ing:['كرواسون بالزبدة','بيض','جبن شيدر'],al:['gluten','dairy','egg'],tag:'hot'},
-  {id:'d04',name:'هوت شوكليت',cat:'dunkin',price:9,kcal:240,p:8,cb:34,f:8,emoji:'☕',ing:['حليب','شوكولاتة','كريمة'],al:['dairy'],drink:true},
-  {id:'k01',name:'شاي خثره كرك',cat:'khathra',price:3,kcal:140,p:3,cb:22,f:4,emoji:'🍵',ing:['شاي أسود','حليب مبخّر','هيل','سكر'],al:['dairy'],tag:'top_pick',drink:true},
-  {id:'k02',name:'شاي خثره بالزعفران',cat:'khathra',price:5,kcal:160,p:3,cb:24,f:5,emoji:'🍵',ing:['شاي أسود','حليب مبخّر','زعفران','هيل'],al:['dairy'],drink:true},
-  {id:'k03',name:'شاي خثره بدون سكر',cat:'khathra',price:3,kcal:70,p:3,cb:6,f:4,emoji:'🍵',ing:['شاي أسود','حليب مبخّر','هيل'],al:['dairy'],tag:'fit',drink:true},
-  {id:'k04',name:'كعك بالتمر',cat:'khathra',price:3,kcal:180,p:3,cb:28,f:6,emoji:'🍪',ing:['دقيق','عجوة تمر','سمسم','زبدة'],al:['gluten','sesame','dairy']},
-  {id:'k05',name:'صامولي جبن وزعتر',cat:'khathra',price:5,kcal:270,p:10,cb:32,f:11,emoji:'🥪',ing:['خبز صامولي','جبن','زعتر','زيت زيتون'],al:['gluten','dairy','sesame']},
-  {id:'s01',name:'صب دجاج تيكا',cat:'subway',price:16,kcal:330,p:25,cb:40,f:7,emoji:'🥖',ing:['خبز إيطالي','دجاج تيكا','خس','طماطم','خيار','صوص'],al:['gluten','dairy'],tag:'top_pick'},
-  {id:'s02',name:'صب تونا',cat:'subway',price:15,kcal:450,p:20,cb:39,f:24,emoji:'🥖',ing:['خبز إيطالي','تونا','مايونيز','خس','زيتون'],al:['gluten','egg','fish'],warn:'سعرات مرتفعة'},
-  {id:'s03',name:'صب خضار',cat:'subway',price:11,kcal:210,p:8,cb:39,f:3,emoji:'🥗',ing:['خبز قمح كامل','خس','طماطم','خيار','فلفل','زيتون'],al:['gluten'],tag:'fit'},
-  {id:'s04',name:'صب ستيك وجبن',cat:'subway',price:18,kcal:380,p:26,cb:41,f:12,emoji:'🥖',ing:['خبز إيطالي','شرائح ستيك','جبن','بصل','فلفل'],al:['gluten','dairy']},
-  {id:'s05',name:'كوكيز شوكولاتة',cat:'subway',price:4,kcal:210,p:2,cb:30,f:10,emoji:'🍪',ing:['دقيق','زبدة','رقائق شوكولاتة'],al:['gluten','dairy','egg']},
-  {id:'s06',name:'ماء معدني',cat:'subway',price:1,kcal:0,p:0,cb:0,f:0,emoji:'💧',ing:['ماء معدني 330 مل'],al:[],drink:true},
-  {id:'r01',name:'رقاق بيض وجبن',cat:'ruqaq',price:6,kcal:320,p:15,cb:26,f:17,emoji:'🫓',ing:['رقاق على الصاج','بيض','جبن كرافت'],al:['gluten','dairy','egg'],tag:'hot'},
-  {id:'r02',name:'رقاق جبن وعسل',cat:'ruqaq',price:5,kcal:290,p:8,cb:38,f:12,emoji:'🫓',ing:['رقاق على الصاج','جبن كريمي','عسل'],al:['gluten','dairy']},
-  {id:'r03',name:'رقاق شوكولاتة',cat:'ruqaq',price:6,kcal:360,p:6,cb:46,f:17,emoji:'🫓',ing:['رقاق على الصاج','شوكولاتة بالبندق'],al:['gluten','dairy','nuts']},
-  {id:'r04',name:'رقاق تونا',cat:'ruqaq',price:7,kcal:310,p:18,cb:27,f:14,emoji:'🫓',ing:['رقاق على الصاج','تونا','جبن','فلفل'],al:['gluten','fish','dairy']},
-  {id:'r05',name:'شاي حليب',cat:'ruqaq',price:3,kcal:120,p:3,cb:18,f:4,emoji:'🍵',ing:['شاي','حليب طازج','سكر'],al:['dairy'],drink:true},
-  {id:'r06',name:'عصير برتقال طازج',cat:'ruqaq',price:5,kcal:110,p:2,cb:26,f:0,emoji:'🍊',ing:['برتقال طازج 100%'],al:[],drink:true}
-];
+const {REST,MENU,OPTS} = EC_MENU;
 const MENU_BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
 const mby = id=>MENU_BY[id]||{id,name:'صنف لم يعد في المنيو',emoji:'🍽️',cat:'',price:0,kcal:0,al:[],ing:[]};
 
 /* ================= Restaurants, options & offers ================= */
-const REST = {
-  dunkin:{name:"Dunkin'",mark:'D',color:'#FF5722',img:'assets/donut.jpg',tags:'دونات · مشروبات ساخنة · فطور',prep:'4–6'},
-  khathra:{name:'شاي خثره',mark:'خ',color:'#F57C00',img:'assets/chai.jpg',tags:'شاي كرك · زعفران · مخبوزات',prep:'2–4'},
-  subway:{name:'Subway',mark:'S',color:'#E64A19',img:'assets/sub.jpg',tags:'ساندويتشات · خيارات صحية',prep:'5–8'},
-  ruqaq:{name:'شاي رقاق',mark:'ر',color:'#FB8C00',img:'assets/ruqaq.jpg',tags:'رقاق على الصاج · شاي حليب',prep:'3–5'}
-};
-const TYPE_OF = {d01:'sweet',d02:'sweet',d03:'breakfast',d04:'drink',k01:'drink',k02:'drink',k03:'drink',k04:'sweet',k05:'breakfast',s01:'sandwich',s02:'sandwich',s03:'sandwich',s04:'sandwich',s05:'sweet',s06:'drink',r01:'breakfast',r02:'breakfast',r03:'sweet',r04:'breakfast',r05:'drink',r06:'drink'};
-MENU.forEach(m=>m.type=TYPE_OF[m.id]||(m.drink?'drink':'breakfast'));
-const TYPES = {all:['🍽️','الكل'],drink:['☕','مشروبات'],breakfast:['🍳','فطور'],sandwich:['🥖','ساندويتشات'],sweet:['🍩','حلا'],fit:['🥗','صحي']};
-const inType = (m,t)=>t==='all'||(t==='fit'?m.tag==='fit':m.type===t);
-const OPTS = {};
-['d04','k01','k02','k03','r05'].forEach(id=>{if(MENU_BY[id])OPTS[id]={t:'الحجم',c:[['','عادي',0,0],['L','كبير',2,Math.round(MENU_BY[id].kcal*.5)]]}});
-if(MENU_BY.d01)OPTS.d01={t:'الكمية',c:[['','حبة واحدة',0,0],['B6','بوكس 6 حبات',20,1300]]};
-if(MENU_BY.d02)OPTS.d02={t:'الكمية',c:[['','حبة واحدة',0,0],['B6','بوكس 6 حبات',24,1500]]};
-[['s01',10],['s02',9],['s03',7],['s04',11]].forEach(([id,p])=>{if(MENU_BY[id])OPTS[id]={t:'حجم الخبز',c:[['','6 إنش',0,0],['F','12 إنش',p,MENU_BY[id].kcal]]}});
-['r01','r02','r04'].forEach(id=>{if(MENU_BY[id])OPTS[id]={t:'إضافات',c:[['','بدون إضافات',0,0],['X','جبن إضافي',2,90]]}});
-if(MENU_BY.r03)OPTS.r03={t:'إضافات',c:[['','بدون إضافات',0,0],['X','شرائح موز',2,60]]};
+const TYPES = {all:['🍽️','الكل'],drink:['☕','مشروبات'],breakfast:['🍳','فطور'],sandwich:['🥖','ساندويتشات'],snack:['🍟','جانبية'],sweet:['🍩','حلا'],fit:['🥗','صحي']};
+const inType = (m,t)=>t==='all'||(m.type===t||(t==='fit'&&m.tag==='fit'));
 const PLAN_OFF = {daily:0,weekly:.05,monthly:.10};
 const PROMOS = {EC10:{label:'خصم 10% على أول طلب (حتى 10 ر.س)',pct:.10,max:10,first:true}};
 const STATUS = {
@@ -578,6 +541,8 @@ const LS = {
   get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
   set(k,v){localStorage.setItem(k,JSON.stringify(v))}
 };
+const kcalTxt = k=>k==null?'السعرات غير مذكورة':k+' kcal';
+const addK = (k,d)=>k==null||d==null?null:k+d;
 const pad = n=>String(n).padStart(2,'0');
 const iso = d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseISO = s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -683,10 +648,10 @@ const qrPayload = o=>`ENDCOOK|${o.id}|${o.code}`;
 
 /* ================= State ================= */
 const S = {users:{},orders:[],sessions:{},carts:{},notifs:{}};
-function load(){S.users=LS.get(K.users,{});S.orders=LS.get(K.orders,[]);S.sessions=LS.get(K.sessions,{});S.carts=LS.get(K.carts,{});S.notifs=LS.get(K.notifs,{})}
+function load(){if(API){S.carts=LS.get(K.carts,{});return}S.users=LS.get(K.users,{});S.orders=LS.get(K.orders,[]);S.sessions=LS.get(K.sessions,{});S.carts=LS.get(K.carts,{});S.notifs=LS.get(K.notifs,{})}
 function rawNow(){return [K.orders,K.notifs,K.users,K.sessions].map(k=>localStorage.getItem(k)||'').join('|')}
 let lastRaw='';
-function save(){LS.set(K.users,S.users);LS.set(K.orders,S.orders);LS.set(K.sessions,S.sessions);LS.set(K.carts,S.carts);LS.set(K.notifs,S.notifs);lastRaw=rawNow()}
+function save(){if(API){LS.set(K.carts,S.carts);return}LS.set(K.users,S.users);LS.set(K.orders,S.orders);LS.set(K.sessions,S.sessions);LS.set(K.carts,S.carts);LS.set(K.notifs,S.notifs);lastRaw=rawNow()}
 function mutate(fn){load();const r=fn();save();return r}
 
 let SID = sessionStorage.getItem(K.sid) || localStorage.getItem(K.lastSid) || '';
@@ -799,7 +764,6 @@ function verifyOtp(code){
   OTP=null;saveOtp();renderBanner();A.step='form';A.otpErr='';A.ident='';A.name='';A.nid='';
   if(!(user.role==='student'&&UI.view==='rest'&&REST[UI.rest]))UI.view=user.role==='staff'?'queue':'home';sessionStorage.setItem(K.view,UI.view);
   seen=new Set((S.notifs[target(user)]||[]).map(n=>n.id));
-  setTimeout(()=>{checkPay(false)},900);
   setTimeout(()=>{render();toast(`أهلاً ${esc(user.name.split(' ')[0])}، تم التحقق وفتح الجلسة بنجاح`)},350);
 }
 function fillOtp(digits,from=0){
@@ -876,7 +840,7 @@ function otpForm(){
 }
 
 /* ================= Cart & schedule ================= */
-function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'daily',date:'',days:[0,1,2,3,4],brk:'b1',pay:'wallet',note:''};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';if(PAY_API?c.pay==='wallet':c.pay==='card')c.pay=PAY_API?'card':'wallet';return c}
+function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'daily',date:'',days:[0,1,2,3,4],brk:'b1',pay:'wallet',note:''};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';if(!['wallet','cash'].includes(c.pay))c.pay='wallet';return c}
 function ensureDate(c){const d=schoolDays(10,c.brk);if(!d.includes(c.date))c.date=d[0]||''}
 function scheduledDates(c){
   ensureDate(c);
@@ -889,19 +853,19 @@ function scheduledDates(c){
 function spanDays(c){const start=schoolDays(1,c.brk)[0];if(!start)return [];const span=c.mode==='weekly'?7:28;const out=[];const d=parseISO(start);for(let i=0;i<span;i++){if(isSchoolDay(d))out.push(iso(d));d.setDate(d.getDate()+1)}return out}
 function optChoice(id,code){const o=OPTS[id];return o?(o.c.find(x=>x[0]===(code||''))||o.c[0]):null}
 function cartLines(c){return Object.entries(c.items).map(([key,q])=>{const [id,code='']=key.split('|');const m=MENU_BY[id];if(!m||q<=0)return null;const ch=optChoice(id,code);const on=!!(code&&ch&&ch[0]===code);
-  return {...m,key,code,opt:on?ch[1]:'',name:m.name+(on?` · ${ch[1]}`:''),price:m.price+(on?ch[2]:0),kcal:m.kcal+(on?ch[3]:0),qty:q}}).filter(Boolean)}
+  return {...m,key,code,opt:on?ch[1]:'',name:m.name+(on?` · ${ch[1]}`:''),price:r2(m.price+(on?ch[2]:0)),kcal:on?addK(m.kcal,ch[3]):m.kcal,qty:q}}).filter(Boolean)}
 function cartRest(c){const l=cartLines(c)[0];return l?l.cat:null}
-function orderRest(o){const k=o.rest||(MENU_BY[o.items[0]&&o.items[0].id]||{}).cat;return REST[k]?k:'dunkin'}
+function orderRest(o){const k=o.rest||(MENU_BY[o.items[0]&&o.items[0].id]||{}).cat;return REST[k]?k:Object.keys(REST)[0]}
 function restRating(k){const rs=S.orders.filter(o=>o.rating&&orderRest(o)===k).map(o=>o.rating.stars);return rs.length?{avg:rs.reduce((a,b)=>a+b,0)/rs.length,n:rs.length}:null}
 function popularity(){const cnt={};S.orders.filter(o=>o.status!=='cancelled').forEach(o=>o.items.forEach(i=>cnt[i.id]=(cnt[i.id]||0)+i.qty));return cnt}
 function hasOrders(u){return S.orders.some(o=>o.userId===u.id&&o.status!=='cancelled')}
-function promoState(u,c){const code=c.promo;if(!code)return null;const p=PROMOS[code];if(!p)return {code,err:'الكود غير صحيح أو منتهي'};if(p.first&&hasOrders(u))return {code,err:'هذا الكود لأول طلب فقط'};if(p.first&&c.pay==='card')return {code,err:'هذا الكود للدفع نقداً فقط'};return {code,p}}
+function promoState(u,c){const code=c.promo;if(!code)return null;const p=PROMOS[code];if(!p)return {code,err:'الكود غير صحيح أو منتهي'};if(p.first&&hasOrders(u))return {code,err:'هذا الكود لأول طلب فقط'};return {code,p}}
 function priceCart(u,c){
   const lines=cartLines(c),dates=scheduledDates(c);
   const per=r2(lines.reduce((a,l)=>a+l.price*l.qty,0));const gross=r2(per*dates.length);
   const planPct=PLAN_OFF[c.mode]||0;const planDisc=r2(gross*planPct);
   const ps=promoState(u,c);const promoDisc=ps&&ps.p?r2(Math.min(ps.p.max,(gross-planDisc)*ps.p.pct)):0;
-  return {lines,dates,per,gross,planPct,planDisc,ps,promoDisc,total:r2(gross-planDisc-promoDisc),kcal:lines.reduce((a,l)=>a+l.kcal*l.qty,0),count:lines.reduce((a,l)=>a+l.qty,0)};
+  return {lines,dates,per,gross,planPct,planDisc,ps,promoDisc,total:r2(gross-planDisc-promoDisc),kcal:lines.reduce((a,l)=>a+(l.kcal||0)*l.qty,0),kcalPart:lines.some(l=>l.kcal==null),count:lines.reduce((a,l)=>a+l.qty,0)};
 }
 
 function newOrderId(){let id;do{id='ORD-'+(1000+rnd(9000))}while(S.orders.some(o=>o.id===id));return id}
@@ -915,67 +879,26 @@ function confirmOrder(){
     if(!P.dates.length){res={err:c.mode==='daily'?'لا يوجد يوم متاح للفسحة.':'اختر يوماً واحداً على الأقل من أيام الأسبوع.'};return}
     if(P.ps&&P.ps.err){res={err:`كود الخصم ${P.ps.code}: ${P.ps.err}`};return}
     if(c.pay==='wallet'&&u.wallet<P.total){res={err:`رصيد المحفظة غير كافٍ (المطلوب ${money(P.total)}). اشحن رصيدك من صفحة الحساب أو اختر الدفع عند الاستلام.`};return}
-    if(c.pay==='card'){res={card:true};return}
     if(c.pay==='wallet')u.wallet=r2(u.wallet-P.total);
     placeOrder(u,snapCart(c,P),c.pay);
     c.items={};c.note='';c.promo='';
     res={ok:true,n:P.dates.length,total:P.total};
   });
   if(res.err){UI.cartErr=res.err;rerender();toast(res.err,'error',4200);return}
-  if(res.card)return startCard();
   UI.cartErr='';UI.view='orders';sessionStorage.setItem(K.view,'orders');rerender();window.scrollTo({top:0});
   toast(`تم تأكيد ${res.n>1?res.n+' طلبات مجدولة':'طلبك'} بإجمالي ${money(res.total)} — رمز الاستلام جاهز`);
 }
 function snapCart(c,P){return {rest:cartRest(c),brk:c.brk,mode:c.mode,note:c.note.trim(),promo:P.ps&&P.ps.p?P.ps.code:'',dates:P.dates,per:P.per,total:P.total,
   items:P.lines.map(l=>({id:l.id,key:l.key,name:l.name,emoji:l.emoji,qty:l.qty,price:l.price,kcal:l.kcal}))}}
-function placeOrder(u,q,pay,payId=''){
+function placeOrder(u,q,pay){
     const groupId=uid(),now=Date.now(),n=q.dates.length;
     const each=r2(q.total/n),last=r2(q.total-each*(n-1));
     q.dates.forEach((d,i)=>{const tot=i===n-1?last:each;S.orders.push({id:newOrderId(),groupId,userId:u.id,userName:u.name,studentNo:u.studentNo,rest:q.rest,
       items:q.items,subtotal:q.per,total:tot,discount:r2(q.per-tot),promo:q.promo,
-      date:d,brk:q.brk,mode:q.mode,pay,payId,note:q.note,status:'pending',code:newPickCode(),createdAt:now,history:[{s:'pending',at:now}]})});
+      date:d,brk:q.brk,mode:q.mode,pay,note:q.note,status:'pending',code:newPickCode(),createdAt:now,history:[{s:'pending',at:now}]})});
     pushNotif('staff',`طلب جديد من ${u.name} (${u.studentNo}) — ${REST[q.rest].name} · ${plural(n,'يوم واحد','يومان','أيام')}`,'new');
 }
 
-/* ================= Card payment ================= */
-// الطلب ما ينحفظ إلا بعد ما يأكد الخادم من ميسر أن الفاتورة مدفوعة وبنفس المبلغ والمرجع.
-const pays=()=>LS.get(K.pays,{});
-const myPay=()=>{const u=me();return u?Object.values(pays()).find(p=>p.userId===u.id):null};
-function dropPay(id){const p=pays();delete p[id];LS.set(K.pays,p)}
-async function payApi(path,body){
-  const r=await fetch(PAY_API+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'server');return d;
-}
-const payFail=m=>{UI.payBusy=false;UI.cartErr=m;rerender();toast(m,'error',5000)};
-async function startCard(){
-  if(UI.payBusy||myPay())return;
-  UI.payBusy=true;UI.cartErr='';rerender();
-  const u=me(),c=getCart(u),P=priceCart(u,c),q=snapCart(c,P),ref=(uid()+uid()).toLowerCase();
-  try{
-    const d=await payApi('/checkout',{ref,name:u.name,studentNo:u.studentNo,mode:q.mode,dates:q.dates,items:Object.fromEntries(q.items.map(i=>[i.key,i.qty]))});
-    if(d.amount!==Math.round(q.total*100)){payApi(`/checkout/${d.id}/cancel`,{}).catch(()=>{});return payFail('الأسعار تغيّرت. حدّث الصفحة وجرّب مرة ثانية.')}
-    const url=new URL(d.url);if(url.protocol!=='https:'||!/(^|\.)moyasar\.com$/.test(url.hostname))return payFail('رابط الدفع غير صحيح، وما انسحب منك شيء.');
-    const p=pays();p[d.id]={id:d.id,ref,userId:u.id,url:d.url,amount:d.amount,quote:q,at:Date.now()};LS.set(K.pays,p);
-    location.href=d.url;
-  }catch(e){payFail('تعذّر فتح صفحة الدفع، وما انسحب منك شيء. تأكد من الإنترنت وجرّب مرة ثانية.')}
-}
-async function checkPay(say){
-  const p=myPay();if(!p||!PAY_API||UI.payChecking)return;
-  UI.payChecking=true;
-  try{settlePay(p,await payApi('/checkout/'+p.id),say)}
-  catch(e){if(say)toast('تعذّر التأكد من الدفع الآن. إذا دفعت لا تدفع مرة ثانية، واضغط «تحقق من الدفع» بعد شوي.','error',6000)}
-  finally{UI.payChecking=false}
-}
-function settlePay(p,d,say){
-  if(d.status==='paid'){
-    if(d.amount!==p.amount||d.currency!=='SAR'||d.ref!==p.ref){toast('المبلغ المدفوع لا يطابق الطلب. راجع البوفية.','error',6000);return}
-    let made=false;
-    mutate(()=>{const u=S.users[p.userId];if(!u||S.orders.some(o=>o.payId===p.id))return;placeOrder(u,p.quote,'card',p.id);const c=getCart(u);c.items={};c.note='';c.promo='';made=true});
-    dropPay(p.id);UI.cartErr='';UI.view='orders';sessionStorage.setItem(K.view,'orders');rerender();
-    if(made)toast(`تم الدفع ${money(p.amount/100)} وتأكيد طلبك — رمز الاستلام جاهز`,'success',5000);
-  }else if(['expired','canceled','voided','refunded'].includes(d.status)){dropPay(p.id);rerender();if(say)toast('ما تم الدفع وما انسحب منك شيء. سلتك محفوظة.','info',4500)}
-  else if(say)toast('الدفع ما اكتمل للحين.','info');
-}
 function addToCart(key,qty=1,silent=false){
   const id=key.split('|')[0];const m=MENU_BY[id];if(!m)return;const cur=cartRest(getCart(me()));
   const doAdd=()=>{mutate(()=>{const c=getCart(S.users[session().userId]);c.items[key]=Math.min(20,(c.items[key]||0)+qty)});UI.cartErr='';rerender();if(!silent)toast(`أُضيف ${m.name} للسلة`)};
@@ -990,7 +913,6 @@ function setStatus(id,to,by){
     const o=S.orders.find(x=>x.id===id);if(!o)return;
     const allowed={pending:['preparing','cancelled'],preparing:['ready'],ready:['delivered']};
     if(!(allowed[o.status]||[]).includes(to))return;
-    if(to==='cancelled'&&o.pay==='card')return;
     o.status=to;o.history.push({s:to,at:Date.now(),by});ok=true;
     const msg={preparing:`بدأ تحضير طلبك ${o.id} لـ${BREAKS[o.brk].name} 👨‍🍳`,ready:`طلبك ${o.id} جاهز للاستلام! اعرض رمز ${o.code} عند البوفية ✅`,delivered:`تم تسليم طلبك ${o.id}. بالعافية 🍽️`,cancelled:`تم إلغاء الطلب ${o.id}`}[to];
     if(by==='staff')pushNotif(o.userId,msg,to);
@@ -1056,7 +978,7 @@ function bellPanel(ns){
 function nextPickup(){return schoolDays(1,'b1')[0]||''}
 function pickupLabel(){const d=nextPickup();if(!d)return 'الفسحة القادمة';const tm=new Date();tm.setDate(tm.getDate()+1);return d===todayISO()?'فسحة اليوم':d===iso(tm)?'فسحة بكرة':`فسحة ${DAY_AR[parseISO(d).getDay()]}`}
 function pickupChip(){const d=nextPickup();return `<div class="pickup" title="الوقت المتبقي لإقفال الطلب"><span class="pi">${ic('store',17,2.2)}</span><span><small>الاستلام من كاونتر المدرسة</small><b>${pickupLabel()} · ${BREAKS.b1.time}</b></span>${d?`<span class="cdn" data-cd="${breakDT(d,'b1')-CUTOFF_MIN*60000}">--:--:--</span>`:''}</div>`}
-function rlogo(k,s=54){const r=REST[k]||REST.dunkin;return `<span class="rlogo" style="background:${r.color};width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px">${r.mark}</span>`}
+function rlogo(k,s=54){const r=REST[k]||Object.values(REST)[0];if(r.logo)return `<span class="rlogo" style="width:${s}px;height:${s}px;background:#fff;overflow:hidden"><img src="${r.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span>`;return `<span class="rlogo" style="background:${r.color};width:${s}px;height:${s}px;font-size:${Math.round(s*(r.mark.length>1?.3:.42))}px">${r.mark}</span>`}
 function ratingHtml(k){const r=restRating(k);return r?`<span class="stars">★ ${r.avg.toFixed(1)} <span class="muted" style="font-weight:500">(${r.n})</span></span>`:`<span class="stars new">● جديد</span>`}
 function restCard(k,u){const r=REST[k];const fav=(u.favs||[]).includes(k);const items=MENU.filter(m=>m.cat===k);const from=Math.min(...items.map(m=>m.price));
   return `<div class="rcard" data-a="openRest" data-v="${k}" role="button" tabindex="0" aria-label="${esc(r.name)}">
@@ -1067,9 +989,9 @@ function restCard(k,u){const r=REST[k];const fav=(u.favs||[]).includes(k);const 
 function itemCard(m,label=''){const r=REST[m.cat];return `<div class="icard" data-a="item" data-id="${m.id}" style="--c:${r.color}" role="button" tabindex="0"><div class="ivis">${m.emoji}<span class="addb">${ic('plus',16,2.6)}</span></div><div class="ib"><b>${m.name}</b><small><bdi>${r.name}</bdi> · <span class="mono">${m.price}</span> ر.س</small>${label?`<div class="tiny" style="color:var(--orange);font-weight:700">${label}</div>`:''}</div></div>`}
 function itemRow(m,c,u){const q=Object.entries(c.items).filter(([k])=>k.split('|')[0]===m.id).reduce((a,[,v])=>a+v,0);const conflict=m.al.filter(a=>(u.allergies||[]).includes(a));
   return `<div class="irow ${q?'in':''}" data-a="item" data-id="${m.id}" style="--rc:${REST[m.cat].color}" role="button" tabindex="0">
-   <div class="it">${m.tag?`<span class="tagc">${{top_pick:'⭐ مميز',hot:'🔥 ساخن',fit:'🥗 صحي'}[m.tag]||''}</span>`:''}<h4>${m.name}</h4><p>${m.ing.join('، ')}</p>
+   <div class="it">${m.tag?`<span class="tagc">${{top_pick:'⭐ مميز',hot:'🔥 ساخن',fit:'🥗 صحي'}[m.tag]||''}</span>`:''}<h4>${m.name}</h4><p>${m.en?`<bdi>${m.en}</bdi>`:m.sec}</p>
     ${conflict.length?`<span class="chip danger" style="align-self:flex-start">${ic('alert',12,2.2)} يحتوي ${conflict.map(a=>ALLERGENS[a]).join('، ')}</span>`:''}
-    <div class="pr"><span>${m.price} ر.س</span><span class="kc">${m.kcal} kcal</span>${OPTS[m.id]?'<span class="tiny muted" style="font-weight:600">· فيه خيارات</span>':''}</div></div>
+    <div class="pr"><span>${m.price} ر.س</span><span class="kc">${m.kcal==null?'':m.kcal+' kcal'}</span>${OPTS[m.id]?'<span class="tiny muted" style="font-weight:600">· فيه خيارات</span>':''}</div></div>
    <div class="iv">${m.emoji}${q?`<span class="q">${q}</span>`:''}<span class="addb">${ic('plus',16,2.6)}</span></div></div>`}
 function liveBar(o){const k=orderRest(o);const emo={pending:'🧾',preparing:'👨‍🍳',ready:'✅'}[o.status]||'🧾';
   return `<div class="livebar" data-a="nav" data-v="orders" role="button" tabindex="0"><span class="lp">${emo}</span><div class="grow"><b>${STATUS[o.status].ar} · <bdi>${REST[k].name}</bdi></b><div class="small" style="opacity:.92">طلب #${o.id} · ${fmtShort(o.date)} · باقي <span class="mono" data-cd="${breakDT(o.date,o.brk)}">--:--:--</span></div></div>${ic('chevL',20,2.4)}</div>`}
@@ -1078,8 +1000,8 @@ function banners(u){
    !hasOrders(u)?{bg:'linear-gradient(120deg,#F4511E,#FF8A50)',h:'خصم 10% على أول طلب',p:'اضغط لتفعيل الكود — حتى 10 ر.س',code:'EC10',e:'🎉',a:'applyPromo',v:'EC10'}
      :{bg:'linear-gradient(120deg,#F4511E,#FF8A50)',h:'اطلب قبل الجرس',p:`يُقفل الطلب لـ${pickupLabel()} الساعة 08:00`,e:'⏰',a:'nav',v:'cart'},
    {bg:'linear-gradient(120deg,#F57C00,#FFA726)',h:'اطلب أسبوع كامل ووفّر 5%',p:'والجدولة الشهرية توفّر 10% — الخصم تلقائي في السلة',e:'📅',a:'planHint',v:'weekly'},
-   {bg:'linear-gradient(120deg,#E64A19,#FF7043)',h:'كرك شاي خثره',p:'أخف بداية لفسحتك — جاهز خلال دقيقتين',e:'🍵',a:'openRest',v:'khathra'},
-   {bg:'linear-gradient(120deg,#FB8C00,#FFB74D)',h:'رقاق على الصاج',p:'من شاي رقاق — حار وطازج وقت الفسحة',e:'🫓',a:'openRest',v:'ruqaq'}];
+   {bg:'linear-gradient(120deg,#E64A19,#FF7043)',h:'جباتي ومطبق شاي خثرة',p:'يبدأ من 6 ر.س',e:'🍵',a:'openRest',v:'khathra'},
+   {bg:'linear-gradient(120deg,#FB8C00,#FFB74D)',h:'أي رقاق مع شاي بـ 15 ر.س',p:'من شاي ورقاق — شاي ورد أو نعناع مديني أو زعفران',e:'🫓',a:'openRest',v:'ruqaq'}];
   const i=(UI.bi||0)%B.length;
   return `<div class="banners">${B.map((b,j)=>`<button class="bn ${j===i?'on':''}" style="background:${b.bg}" data-a="${b.a}" data-v="${b.v}"><div><h3>${b.h}</h3><p>${b.p}</p>${b.code?`<span class="code">${b.code}</span>`:''}</div><span class="big">${b.e}</span></button>`).join('')}</div>
   <div class="bdots">${B.map((b,j)=>`<button class="${j===i?'on':''}" data-a="bi" data-v="${j}" aria-label="العرض ${j+1}"></button>`).join('')}</div>`;
@@ -1093,7 +1015,7 @@ function vHome(u){
   if(q||t!=='all'){
     const ql=q.toLowerCase();
     const rs=q?keys.filter(k=>REST[k].name.toLowerCase().includes(ql)||REST[k].tags.includes(q)):[];
-    const items=MENU.filter(m=>inType(m,t)&&(!q||m.name.toLowerCase().includes(ql)||m.ing.some(x=>x.includes(q))||REST[m.cat].name.toLowerCase().includes(ql)));
+    const items=MENU.filter(m=>inType(m,t)&&(!q||m.name.toLowerCase().includes(ql)||m.sec.includes(q)||m.en.toLowerCase().includes(ql)||REST[m.cat].name.toLowerCase().includes(ql)));
     body=`${rs.length?`<div class="sec-h"><h2>المطاعم</h2></div><div class="rgrid">${rs.map(k=>restCard(k,u)).join('')}</div>`:''}
      <div class="sec-h"><h2>${t!=='all'?TYPES[t][0]+' '+TYPES[t][1]:'الأصناف'} <span class="muted small">(${items.length})</span></h2><button class="link small" data-a="resetFilter">عرض كل المطاعم</button></div>
      ${items.length?`<div class="ilist">${items.map(m=>itemRow(m,c,u)).join('')}</div>`:`<div class="card empty" style="padding:40px"><div class="ei">🔍</div>ما لقينا شي لـ «${esc(q)}» — جرّب كلمة ثانية</div>`}<div style="height:70px"></div>`;
@@ -1112,16 +1034,16 @@ function vHome(u){
   return `<div class="home">
    ${act[0]?liveBar(act[0]):''}
    <div class="hello"><h1>هلا ${esc(u.name.split(' ')[0])} 👋</h1><p>وش ودّك تاكل في ${pickupLabel()}؟</p></div>
-   <div class="search"><span class="si">${ic('search',20)}</span><input id="q" type="search" placeholder="ابحث عن مطعم أو صنف… كرك، دونات، صب" value="${esc(UI.q||'')}" autocomplete="off">${q?`<button class="sx" data-a="clearQ" aria-label="مسح البحث">${ic('x',15)}</button>`:''}</div>
+   <div class="search"><span class="si">${ic('search',20)}</span><input id="q" type="search" placeholder="ابحث عن مطعم أو صنف… كرك، لاتيه، مطبق" value="${esc(UI.q||'')}" autocomplete="off">${q?`<button class="sx" data-a="clearQ" aria-label="مسح البحث">${ic('x',15)}</button>`:''}</div>
    <div class="types">${Object.entries(TYPES).map(([k,[e,n]])=>`<button class="type ${t===k?'on':''}" data-a="type" data-v="${k}"><span class="te">${e}</span>${n}</button>`).join('')}</div>
    ${body}</div>${cartBar(u,c)}`;
 }
 function vRest(u){
-  const k=REST[UI.rest]?UI.rest:'dunkin';const r=REST[k];const c=getCart(u);const fav=(u.favs||[]).includes(k);
+  const k=REST[UI.rest]?UI.rest:Object.keys(REST)[0];const r=REST[k];const c=getCart(u);const fav=(u.favs||[]).includes(k);
   const items=MENU.filter(m=>m.cat===k);const pop=popularity();
   const top=items.filter(m=>pop[m.id]).sort((a,b)=>pop[b.id]-pop[a.id]).slice(0,3);
   const secs=[];if(top.length)secs.push(['top','الأكثر طلباً',top]);
-  [['breakfast','فطور'],['sandwich','ساندويتشات'],['sweet','حلا'],['drink','مشروبات']].forEach(([t,n])=>{const l=items.filter(m=>m.type===t);if(l.length)secs.push([t,n,l])});
+  [...new Set(items.map(m=>m.si))].forEach(i=>{const l=items.filter(m=>m.si===i);secs.push([i,l[0].sec,l])});
   return `<div class="home" style="--rc:${r.color}">
    <div class="rhero"><img src="${r.img}" alt="${esc(r.name)}"><button class="hb" style="right:14px" data-a="nav" data-v="home" aria-label="رجوع">${ic('chevR',20,2.4)}</button><button class="hb fav ${fav?'on':''}" style="left:14px;top:14px" data-a="fav" data-v="${k}" aria-label="المفضلة">${ic('heart',19,2)}</button></div>
    <div class="rinfo">${rlogo(k,64)}<div class="grow" style="min-width:0"><h1><bdi>${r.name}</bdi></h1><div class="small muted">${r.tags}</div>
@@ -1133,14 +1055,14 @@ function vRest(u){
 }
 function itemSheet(){
   const s=UI.sheet;const m=MENU_BY[s.id];const r=REST[m.cat];const u=me();const o=OPTS[m.id];const ch=optChoice(m.id,s.code);
-  const on=!!(s.code&&ch);const unit=m.price+(on?ch[2]:0);const kc=m.kcal+(on?ch[3]:0);const conflict=m.al.filter(a=>(u.allergies||[]).includes(a));
+  const on=!!(s.code&&ch);const unit=r2(m.price+(on?ch[2]:0));const kc=on?addK(m.kcal,ch[3]):m.kcal;const conflict=m.al.filter(a=>(u.allergies||[]).includes(a));
   return `<div class="isheet" style="--c:${r.color};--rc:${r.color}">
    <div class="row between" style="margin-bottom:12px"><span class="row" style="gap:8px">${rlogo(m.cat,32)}<b class="small"><bdi>${r.name}</bdi></b></span><button data-a="closeModal" aria-label="إغلاق">${ic('x',20)}</button></div>
    <div class="ivis">${m.emoji}</div>
    <div class="row between"><h3 style="font-size:20px">${m.name}</h3><b class="mono" style="font-size:18px;color:var(--rc)">${unit} ر.س</b></div>
-   <p class="small muted mt8">${m.ing.join('، ')}</p>
-   <div class="three mt12">${[['السعرات',kc,'kcal'],['بروتين',m.p,'g'],['كربوهيدرات',m.cb,'g']].map(([a,b,c2])=>`<div class="card" style="padding:10px;text-align:center;box-shadow:none"><div class="tiny muted">${a}</div><b class="mono" style="font-size:17px">${b}</b><span class="tiny muted mono"> ${c2}</span></div>`).join('')}</div>
-   <div class="chips mt12">${conflict.length?`<span class="chip danger">${ic('alert',12,2.2)} يحتوي ${conflict.map(a=>ALLERGENS[a]).join('، ')} — مسجّل عندك</span>`:''}${m.al.filter(a=>!conflict.includes(a)).map(a=>`<span class="chip warn">${ALLERGENS[a]}</span>`).join('')}${!m.al.length?'<span class="chip good">خالٍ من المسببات الشائعة</span>':''}${m.warn?`<span class="chip warn">${m.warn}</span>`:''}</div>
+   <p class="small muted mt8">${m.en?`<bdi>${m.en}</bdi> · `:''}${kcalTxt(kc)}</p>
+   <div class="chips mt12">${conflict.length?`<span class="chip danger">${ic('alert',12,2.2)} يحتوي ${conflict.map(a=>ALLERGENS[a]).join('، ')} — مسجّل عندك</span>`:''}${m.al.filter(a=>!conflict.includes(a)).map(a=>`<span class="chip warn">${ALLERGENS[a]}</span>`).join('')}</div>
+   <p class="tiny muted mt8">المنيو ما يذكر كل المكونات. إذا عندك حساسية اسأل المطعم قبل ما تطلب.</p>
    ${o?`<div class="lbl mt16">${o.t} <span class="tiny muted">(اختر واحد)</span></div>${o.c.map(([code,n,p])=>`<button class="opt ${(s.code||'')===code?'on':''}" data-a="sheetOpt" data-v="${code}"><span class="rd"></span>${n}<span class="op">${p?'+'+p+' ر.س':'بدون زيادة'}</span></button>`).join('')}`:''}
    <div class="sheet-foot"><div class="stepper" style="min-width:128px"><button data-a="sheetQty" data-v="-1" aria-label="إنقاص">${ic('minus',16,2.4)}</button><b>${s.qty}</b><button data-a="sheetQty" data-v="1" aria-label="زيادة">${ic('plus',16,2.4)}</button></div>
     <button class="btn btn-orange btn-lg grow" data-a="sheetAdd">أضف للسلة · <span class="mono">${r2(unit*s.qty)}</span> ر.س</button></div></div>`;
@@ -1175,22 +1097,17 @@ function vCart(u){
    <aside style="position:sticky;top:76px;display:flex;flex-direction:column;gap:16px">
     <div class="card"><div class="card-head"><h3>${ic('tag',18)} كود الخصم</h3></div>${promoBox}</div>
     <div class="card"><div class="card-head"><h3>${ic('wallet',18)} طريقة الدفع</h3></div>
-     <div class="seg full">${PAY_API?`<button class="${c.pay==='card'?'on':''}" data-a="pay" data-v="card">بطاقة</button>`:`<button class="${c.pay==='wallet'?'on':''}" data-a="pay" data-v="wallet">المحفظة · <span class="mono">${u.wallet.toFixed(2)}</span></button>`}<button class="${c.pay==='cash'?'on':''}" data-a="pay" data-v="cash">نقداً عند الاستلام</button></div>
-     ${c.pay==='card'?`<p class="tiny muted mt8">ننقلك لصفحة ميسر الآمنة للدفع. بيانات بطاقتك ما تمر على End Cook.</p>`:''}
-     ${PAY_API?'':`<p class="tiny muted mt8">مدى و Visa و Apple Pay — قريباً.</p>`}
-     ${c.pay==='wallet'&&u.wallet<P.total?`<p class="tiny mt8" style="color:var(--amber)">الرصيد ما يغطي الإجمالي — <button class="link tiny" data-a="nav" data-v="account">اشحن المحفظة</button></p>`:''}</div>
+     <div class="seg full"><button class="${c.pay==='wallet'?'on':''}" data-a="pay" data-v="wallet">المحفظة · <span class="mono">${u.wallet.toFixed(2)}</span></button><button class="${c.pay==='cash'?'on':''}" data-a="pay" data-v="cash">نقداً عند الاستلام</button></div>
+     ${c.pay==='wallet'&&u.wallet<P.total?`<p class="tiny mt8" style="color:var(--amber)">الرصيد ما يغطي الإجمالي — <button class="link tiny" data-a="nav" data-v="account">${API?'كيف أشحن؟':'اشحن المحفظة'}</button></p>`:''}</div>
     <div class="card"><div class="card-head"><h3>${ic('cart',18)} ملخص الطلب</h3></div>
      <div class="sumrow"><span>المجموع لليوم</span><b>${money(P.per)}</b></div>
-     <div class="sumrow"><span>السعرات لليوم</span><b class="mono">${P.kcal} kcal</b></div>
+     <div class="sumrow"><span>السعرات لليوم</span><b class="mono">${P.kcalPart?(P.kcal?`أكثر من ${P.kcal}`:'غير مذكورة'):P.kcal+' kcal'}</b></div>
      <div class="sumrow"><span>عدد الأيام (${planAr})</span><b>× ${P.dates.length}</b></div>
      ${P.planDisc?`<div class="sumrow disc"><span>خصم الجدولة ${Math.round(P.planPct*100)}%</span><b>− ${money(P.planDisc)}</b></div>`:''}
      ${P.promoDisc?`<div class="sumrow disc"><span>كود ${esc(c.promo)}</span><b>− ${money(P.promoDisc)}</b></div>`:''}
      <div class="sumrow total"><span>الإجمالي</span><b>${money(P.total)}</b></div>
      ${UI.cartErr?`<div class="err mt8">${ic('alert',15)}${UI.cartErr}</div>`:''}
-     ${myPay()&&PAY_API?`<div class="err mt12" style="display:block"><b>عندك دفعة ما اكتملت</b><div class="small mt8">كمّلها أو ألغها قبل ما تبدأ دفعة جديدة.</div></div>
-     <a class="btn btn-orange btn-lg w100 mt12" href="${esc(myPay().url)}">أكمل دفع ${money(myPay().amount/100)}</a>
-     <div class="row mt8"><button class="btn btn-ghost btn-sm grow" data-a="payCheck">تحقق من الدفع</button><button class="btn btn-danger btn-sm grow" data-a="payCancel">إلغاء الدفعة</button></div>`
-     :`<button class="btn btn-orange btn-lg w100 mt12" data-a="confirm" ${P.dates.length&&!UI.payBusy?'':'disabled'}>${UI.payBusy?'<span class="spin"></span> جارٍ فتح صفحة الدفع…':`${ic('check',18,2.4)} ${c.pay==='card'?'ادفع':'تأكيد الطلب'} · ${money(P.total)}`}</button>`}
+     <button class="btn btn-orange btn-lg w100 mt12" data-a="confirm" ${P.dates.length&&!UI.busy?'':'disabled'}>${UI.busy?'<span class="spin"></span> جارٍ إرسال الطلب…':`${ic('check',18,2.4)} تأكيد الطلب · ${money(P.total)}`}</button>
      <button class="btn btn-ghost btn-sm w100 mt8" data-a="clearCart">إفراغ السلة</button></div>
    </aside></div>`;
 }
@@ -1248,7 +1165,7 @@ function orderCard(o){
    </div>
    <div class="qrbox" data-a="qr" data-id="${o.id}" title="تكبير رمز الاستلام">${qrSvg(qrPayload(o),140)}<span class="pcode">${o.code}</span><span class="tiny muted">رمز الاستلام</span></div></div>
    <div class="ofoot"><span class="row small"><span class="muted">الوقت المتبقي للفسحة</span><b class="mono" style="color:var(--orange)" data-cd="${breakDT(o.date,o.brk)}">--:--:--</b></span>
-     ${o.status==='pending'&&o.pay==='card'?'<span class="tiny muted">للإلغاء والاسترداد راجع البوفية</span>':o.status==='pending'?`<button class="btn btn-danger btn-sm" data-a="cancel" data-id="${o.id}">${ic('x',14,2.4)} إلغاء الطلب</button>`:`<span class="tiny muted">آخر تحديث ${fmtTime(o.history[o.history.length-1].at)}</span>`}</div>
+     ${o.status==='pending'?`<button class="btn btn-danger btn-sm" data-a="cancel" data-id="${o.id}">${ic('x',14,2.4)} إلغاء الطلب</button>`:`<span class="tiny muted">آخر تحديث ${fmtTime(o.history[o.history.length-1].at)}</span>`}</div>
   </div>`;
 }
 
@@ -1269,7 +1186,7 @@ function vHistory(u){
   const past=mine.filter(o=>['delivered','cancelled'].includes(o.status)||breakDT(o.date,o.brk)+3*3600e3<=Date.now());
   const done=mine.filter(o=>o.status==='delivered');
   const spent=r2(mine.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+o.total,0));
-  const avgK=done.length?Math.round(done.reduce((a,o)=>a+o.items.reduce((x,i)=>x+i.kcal*i.qty,0),0)/done.length):0;
+  const avgK=done.length?Math.round(done.reduce((a,o)=>a+o.items.reduce((x,i)=>x+(i.kcal||0)*i.qty,0),0)/done.length):0;
   return `<div class="page-head"><div><h1>سجل الطلبات <span class="sep">|</span> <span class="en">history.log</span></h1><p class="muted">كل طلباتك السابقة مع إمكانية إعادة الطلب بضغطة واحدة.</p></div></div>
   <div class="stats">
    <div class="card stat"><div class="sl">${ic('queue',15)} إجمالي الطلبات</div><div class="sv">${mine.length}</div></div>
@@ -1422,6 +1339,10 @@ function stuSheet(){const f=UI.stu;const u=S.users[f.id];
   ${u?'':`<div class="field mt12"><label for="st-ident">رقم الجوال أو البريد المدرسي</label><input class="inp mono" id="st-ident" dir="ltr" style="text-align:right" value="${esc(f.ident)}"></div>`}
   ${f.err?`<div class="err mt12">${ic('alert',16)}${f.err}</div>`:''}
   <div class="row mt24"><button class="btn btn-orange grow" data-a="stuSave">حفظ</button><button class="btn btn-ghost" data-a="closeModal">إلغاء</button></div>`}
+function walletCard(u){return `<div class="card"><div class="card-head"><h3>${ic('wallet',18)} محفظة البوفية</h3></div>
+      <div class="row between"><span class="muted">الرصيد الحالي</span><b class="mono" style="font-size:26px;color:var(--orange)">${u.wallet.toFixed(2)} <span class="small">SAR</span></b></div>
+      <div class="lbl">شحن الرصيد</div><div class="three">${[25,50,100].map(v=>`<button class="btn btn-ghost" data-a="topup" data-v="${v}">+${v} ر.س</button>`).join('')}</div></div>`}
+function accountExtra(u){return ''}
 function vAccount(u){
   const s=session();const mySess=Object.values(S.sessions).filter(x=>x.userId===u.id&&Date.now()<x.expiresAt).sort((a,b)=>b.startedAt-a.startedAt);
   const tm=themeMode();const st=u.role==='student';
@@ -1434,9 +1355,7 @@ function vAccount(u){
      <div class="field mt16"><label for="acc-name">تعديل الاسم</label><div class="row"><input class="inp grow" id="acc-name" value="${esc(u.name)}"><button class="btn btn-ghost" data-a="saveName">حفظ</button></div></div>
      ${st&&!u.nid?`<div class="field mt16"><label for="acc-nid">أضف رقم الهوية أو الإقامة</label><div class="row"><input class="inp grow mono" id="acc-nid" dir="ltr" style="text-align:right" inputmode="numeric" maxlength="10" placeholder="1XXXXXXXXX"><button class="btn btn-orange" data-a="saveNid">حفظ</button></div></div>`:''}
     </div>
-    ${st?`${PAY_API?'':`<div class="card"><div class="card-head"><h3>${ic('wallet',18)} محفظة البوفية</h3></div>
-      <div class="row between"><span class="muted">الرصيد الحالي</span><b class="mono" style="font-size:26px;color:var(--orange)">${u.wallet.toFixed(2)} <span class="small">SAR</span></b></div>
-      <div class="lbl">شحن الرصيد</div><div class="three">${[25,50,100].map(v=>`<button class="btn btn-ghost" data-a="topup" data-v="${v}">+${v} ر.س</button>`).join('')}</div></div>`}
+    ${st?`${walletCard(u)}
      <div class="card"><div class="card-head"><h3>${ic('alert',18)} الحساسية الغذائية</h3></div><p class="small muted">سننبهك عند اختيار وجبة تحتوي على هذه المكونات.</p>
       <div class="wdays mt12">${Object.entries(ALLERGENS).map(([k,v])=>`<button class="wday ${(u.allergies||[]).includes(k)?'on':''}" data-a="allergy" data-v="${k}">${(u.allergies||[]).includes(k)?ic('check',14,2.4):''}${v}</button>`).join('')}</div></div>`:''}
    </div>
@@ -1444,6 +1363,7 @@ function vAccount(u){
     <div class="card"><div class="card-head"><h3>${ic('sun',18)} المظهر</h3></div>
      <div class="three">${[['auto','تلقائي','linear-gradient(90deg,#fff 50%,#2E1710 50%)'],['light','نهاري ☀️','#FFFFFF'],['dark','ليلي 🌙','#2E1710']].map(([k,v,bg])=>`<button class="theme-opt ${tm===k?'on':''}" data-a="themeMode" data-v="${k}"><span class="pv" style="background:${bg}"></span>${v}</button>`).join('')}</div>
      <p class="tiny muted mt12">«تلقائي» يتبع إعداد النظام في جهازك.</p></div>
+    ${accountExtra(u)}
     <div class="card"><div class="card-head"><h3>${ic('shield',18)} إدارة الجلسات</h3><span class="chip mono">${mySess.length} active</span></div>
      ${mySess.map(x=>`<div class="sess"><span class="icon-btn">${ic('phone',17)}</span><div class="grow"><b class="small">${esc(x.device)}</b>${x.id===s.id?' <span class="chip good">الجلسة الحالية</span>':''}<div class="tiny muted">بدأت ${fmtDT(x.startedAt)} · تنتهي ${fmtDT(x.expiresAt)}</div></div>${x.id!==s.id?`<button class="btn btn-danger btn-sm" data-a="endSession" data-id="${x.id}">إنهاء</button>`:''}</div>`).join('')}
      <p class="tiny muted mt12">تنتهي الجلسة تلقائياً بعد ${SESSION_HOURS} ساعة ويلزم التحقق برمز جديد.</p>
@@ -1500,17 +1420,6 @@ const ACT={
   del:(t,id)=>{mutate(()=>{delete getCart(me()).items[id]});rerender()},
   clearCart:()=>{mutate(()=>{getCart(me()).items={}});UI.cartErr='';rerender()},
   confirm:()=>confirmOrder(),
-  payCheck:()=>checkPay(true),
-  payCancel:async()=>{const p=myPay();if(!p)return;try{settlePay(p,await payApi(`/checkout/${p.id}/cancel`,{}),true)}catch(e){checkPay(true)}},
-  meal:(t,id)=>{const m=MENU_BY[id];const u=me();const conflict=m.al.filter(a=>(u.allergies||[]).includes(a));
-    modal(`<div class="meal-vis v-${m.cat}" style="height:150px;border-radius:14px;cursor:default"><span class="emo" style="font-size:80px">${m.emoji}</span></div>
-    <div class="row between mt16"><h3 style="font-size:19px">${m.name}</h3><span class="price" style="font-size:18px">${m.price} ر.س</span></div>
-    <div class="three mt16">${[['السعرات',m.kcal,'kcal'],['البروتين',m.p,'g'],['الكربوهيدرات',m.cb,'g']].map(([a,b,c])=>`<div class="card" style="padding:10px;text-align:center"><div class="tiny muted">${a}</div><b class="mono" style="font-size:18px">${b}</b><span class="tiny muted mono"> ${c}</span></div>`).join('')}</div>
-    <p class="small muted mt12">الدهون: <span class="mono">${m.f} g</span></p>
-    <div class="lbl">المكونات</div><p class="small">${m.ing.join('، ')}</p>
-    <div class="lbl">التنبيهات الغذائية</div><div class="chips">${m.al.length?m.al.map(a=>`<span class="chip ${conflict.includes(a)?'danger':'warn'}">${ALLERGENS[a]}${conflict.includes(a)?' — مسجّل لديك':''}</span>`).join(''):'<span class="chip good">خالٍ من المسببات الشائعة</span>'}${m.warn?`<span class="chip warn">${m.warn}</span>`:''}</div>
-    <div class="row mt24"><button class="btn btn-orange grow" data-a="incClose" data-id="${m.id}">${ic('plus',16,2.4)} أضف إلى السلة</button><button class="btn btn-ghost" data-a="closeModal">إغلاق</button></div>`)},
-  incClose:(t,id)=>{closeModal();ACT.inc(t,id);toast('تمت الإضافة إلى السلة')},
   closeModal,
   closeModalBg:(t,id,v,e)=>{if(e.target===t)closeModal()},
   confirmYes:()=>{const cb=confirmCb;confirmCb=null;closeModal();cb&&cb()},
@@ -1629,6 +1538,7 @@ function checkNotifs(){
   ns.slice().reverse().forEach(n=>{if(!seen.has(n.id)){seen.add(n.id);if(!n.read)toast(esc(n.text),'info',5000)}});
 }
 function syncCheck(){
+  if(API)return;
   const raw=rawNow();if(raw===lastRaw)return;lastRaw=raw;
   const wasIn=!!me();load();
   if(wasIn&&!session()){SID='';sessionStorage.removeItem(K.sid);render();toast('انتهت الجلسة، يرجى تسجيل الدخول مجدداً','error');return}
@@ -1637,7 +1547,7 @@ function syncCheck(){
   if(!$('#modal').innerHTML)rerender();
 }
 window.addEventListener('storage',e=>{if(e.key===K.theme){applyTheme();rerender();return}syncCheck()});
-setInterval(syncCheck,2500);
+if(!API)setInterval(syncCheck,2500);
 setInterval(()=>{
   const now=Date.now();
   $$('[data-cd]').forEach(el=>{const ms=+el.dataset.cd-now;el.textContent=ms>0?fmtCD(ms):'حان وقت الفسحة'});
@@ -1654,12 +1564,14 @@ setInterval(()=>{
 setInterval(()=>{if(document.hidden||$('#modal').innerHTML||!$('.banners')||$('.banners:hover'))return;const bs=$$('.bn');UI.bi=((UI.bi||0)+1)%bs.length;bs.forEach((b,j)=>b.classList.toggle('on',j===UI.bi));$$('.bdots button').forEach((b,j)=>b.classList.toggle('on',j===UI.bi))},4500);
 
 /* ================= Boot ================= */
-load();lastRaw=rawNow();
-if(SID&&session())sessionStorage.setItem(K.sid,SID);
-{const u=me();if(u)seen=new Set((S.notifs[target(u)]||[]).map(n=>n.id))}
-render();
-{const q=new URLSearchParams(location.search).get('pay');if(q)history.replaceState(null,'',location.pathname);checkPay(!!q)}
-window.addEventListener('pageshow',e=>{if(e.persisted){UI.payBusy=false;rerender();checkPay(true)}});
+applyTheme();
+if(!API){
+  load();lastRaw=rawNow();
+  if(SID&&session())sessionStorage.setItem(K.sid,SID);
+  {const u=me();if(u)seen=new Set((S.notifs[target(u)]||[]).map(n=>n.id))}
+  render();
+}
 </script>
+<script src="remote.js"></script>
 </body>
 </html>

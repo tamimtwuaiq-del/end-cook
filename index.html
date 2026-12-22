@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FF5722">
 <title>End Cook | فسحتك جاهزة قبل الجرس</title>
-<meta name="claude:search" content="Arabic landing page for End Cook, a school cafeteria pre-ordering platform. A live countdown to the next school break sits in the middle while photos of the four school restaurants (Dunkin, Shai Khathra, Subway, Shai Ruqaq) orbit around it; scrolling pulls them into a row, then a pinned horizontal reel gives each restaurant a full panel with its menu. Dark style with orange accents, plus an ordering web app with OTP sign-in, scheduling and QR pickup.">
+<meta name="claude:search" content="Arabic landing page for End Cook, a school cafeteria pre-ordering platform. A live countdown to the next school break sits in the middle while photos of the four school restaurants (Shai w Ruqaq, MAPS, Shai Khathra, Subway) orbit around it; scrolling pulls them into a row, then a pinned horizontal reel gives each restaurant a full panel with its menu. Dark style with orange accents, plus an ordering web app with OTP sign-in, scheduling and QR pickup.">
 <meta name="description" content="End Cook — اطلب من مطاعم مدرستك مسبقاً واستلم طلبك جاهزاً في الفسحة برمز QR.">
 <meta property="og:title" content="End Cook — فسحتك جاهزة قبل الجرس">
-<meta property="og:description" content="Dunkin'، شاي خثره، Subway، شاي رقاق — اطلب قبل الجرس واستلم بدون طابور.">
-<meta property="og:image" content="assets/donut.jpg">
+<meta property="og:description" content="شاي ورقاق، MAPS، شاي خثرة، Subway — اطلب قبل الجرس واستلم بدون طابور.">
+<meta property="og:image" content="assets/coffee.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
@@ -340,6 +340,7 @@ footer a{color:#fff;text-decoration:underline;text-underline-offset:3px;text-dec
   <div>الصور من <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>: Yoga Nova Diansyah، Tirth Patel، David Foodphototasty، Chris Linnett.<br>أسماء المطاعم علامات تجارية لأصحابها.</div>
 </footer>
 
+<script src="menu.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -355,21 +356,16 @@ const SVG_TIMER=`<svg class="timer" viewBox="0 0 40 40"><circle cx="20" cy="23" 
 const logo=()=>`<span class="logo"><span class="lb">&lt;/</span><span>End&nbsp;C</span><span class="lo">${SVG_HAT}${SVG_BOWL}${SVG_TIMER}</span><span>k</span><span class="lb">/&gt;</span></span>`;
 $('#brand').innerHTML=logo();$('#flogo').innerHTML=logo();
 
-/* restaurants — same items and prices as the ordering app */
-const R={
-  dunkin:{name:"Dunkin'",en:'DUNKIN',latin:1,color:'#FF5722',c2:'#FFB74D',img:'assets/donut.jpg',
-    tag:'دونات طازجة كل صباح، كرواسون ساخن، ومشروبات تبدأ يومك صح.',
-    items:[['🍩','دونات جليز كلاسيك',5,260],['🍩','دونات شوكولاتة',6,300],['🥐','كرواسون بيض وجبن',12,420],['☕','هوت شوكليت',9,240]],b:['⏱','جاهز خلال','4 د'],b2:['🔥','الأكثر طلباً','جليز']},
-  khathra:{name:'شاي خثره',en:'KHATHRA',color:'#F57C00',c2:'#FFB74D',img:'assets/chai.jpg',
-    tag:'الشاي الثقيل على أصوله: كرك بالهيل، زعفران، ومعه كعك بالتمر.',
-    items:[['🍵','شاي خثره كرك',3,140],['🍵','شاي خثره بالزعفران',5,160],['🍪','كعك بالتمر',3,180],['🥪','صامولي جبن وزعتر',5,270]],b:['⏱','جاهز خلال','2 د'],b2:['☕','كوب','3 ر.س']},
-  subway:{name:'Subway',en:'SUBWAY',latin:1,color:'#E64A19',c2:'#FFB74D',img:'assets/sub.jpg',
-    tag:'ساندويتشات 6 إنش بخبز طازج وخضار مقرمشة — تختار وتستلم بدون انتظار.',
-    items:[['🥖','صب دجاج تيكا',16,330],['🥖','صب تونا',15,450],['🥗','صب خضار',11,210],['🥖','صب ستيك وجبن',18,380]],b:['⏱','جاهز خلال','6 د'],b2:['🥬','خيار صحي','210 kcal']},
-  ruqaq:{name:'شاي رقاق',en:'RUQAQ',color:'#FB8C00',c2:'#FFB74D',img:'assets/ruqaq.jpg',
-    tag:'رقاق مقرمش على الصاج: بيض وجبن، جبن وعسل، أو شوكولاتة — مع شاي حليب.',
-    items:[['🫓','رقاق بيض وجبن',6,320],['🫓','رقاق جبن وعسل',5,290],['🫓','رقاق شوكولاتة',6,360],['🍵','شاي حليب',3,120]],b:['⏱','جاهز خلال','3 د'],b2:['⭐','الأحب للطلاب','بيض وجبن']}
+/* restaurants — names and prices come from menu.js, the same file the ordering app reads */
+const PICK={ruqaq:['q01','q03','q06','q16'],maps:['m09','m27','m44','m59'],khathra:['h02','h41','h62','h35'],subway:['b10','b12','b22','b03']};
+const INFO={
+  ruqaq:{en:'RUQAQ',tag:'رقاق حساوي ولبنة وزعتر وشوكولاتة، ومعه شاي ورد أو زعفران.',b2:['🏷️','أي رقاق مع شاي','15 ر.س']},
+  maps:{en:'MAPS',latin:1,tag:'قهوة مختصة حارة وباردة، وكرواسون وحلا.',b2:['☕','قهوة اليوم','8 ر.س']},
+  khathra:{en:'KHATHRA',tag:'شاي وكرك، وجباتي ومطبق وفطائر ساخنة.',b2:['🌯','جباتي من','6 ر.س']},
+  subway:{en:'SUBWAY',latin:1,tag:'ساندويتشات 6 و12 إنش، وراب وسلطات.',b2:['🥖','صب من','17 ر.س']}
 };
+const R=Object.fromEntries(Object.entries(EC_MENU.REST).map(([k,r])=>[k,{...r,...INFO[k],c2:'#FFB74D',b:['⏱','جاهز خلال',r.prep+' د'],
+  items:PICK[k].map(id=>{const m=EC_MENU.MENU.find(x=>x.id===id);return [m.emoji,m.name,m.price,m.kcal]})}]));
 const KEYS=Object.keys(R);
 
 /* split words */
@@ -450,7 +446,7 @@ $('#track').innerHTML=KEYS.map((k,i)=>{const r=R[k];return `<article class="pane
     <span class="num">0${i+1} / 04</span>
     <h3 class="${r.latin?'en':''}"><bdi>${r.name}</bdi></h3>
     <p class="tg">${r.tag}</p>
-    <ul class="menu">${r.items.map((x,j)=>`<li style="--i:${j}"><span class="e">${x[0]}</span><span><b>${x[1]}</b><br><small>${x[3]} kcal</small></span><span class="p">${x[2]} ر.س</span></li>`).join('')}</ul>
+    <ul class="menu">${r.items.map((x,j)=>`<li style="--i:${j}"><span class="e">${x[0]}</span><span><b>${x[1]}</b><br><small>${x[3]==null?'':x[3]+' kcal'}</small></span><span class="p">${x[2]} ر.س</span></li>`).join('')}</ul>
     <div class="acts"><a class="btn btn-c" href="app.html#r=${k}" style="background:#fff;color:${r.color};box-shadow:0 12px 34px -8px rgba(0,0,0,.25)">اطلب من <bdi>${r.name}</bdi> <span class="arr">←</span></a><button class="btn btn-ghost" data-open="${k}">المنيو كامل</button></div>
   </div>
   <div class="pic"><div class="blob"><img src="${r.img}" alt="${r.name}" loading="lazy"></div>
@@ -489,7 +485,7 @@ function openRest(key,fromEl){
 function fill(key){
   const r=R[key];
   $('#r-bg').src=r.img;$('#r-k').textContent=`0${KEYS.indexOf(key)+1} · ${r.en}`;$('#r-name').innerHTML=`<bdi>${r.name}</bdi>`;$('#r-desc').textContent=r.tag;
-  $('#r-items').innerHTML=r.items.map((x,i)=>`<div class="ri rv" style="transition-delay:${.35+i*.08}s"><span class="e">${x[0]}</span><span><b>${x[1]}</b><small>${x[3]} kcal</small></span><span class="p">${x[2]} ر.س</span></div>`).join('');
+  $('#r-items').innerHTML=r.items.map((x,i)=>`<div class="ri rv" style="transition-delay:${.35+i*.08}s"><span class="e">${x[0]}</span><span><b>${x[1]}</b><small>${x[3]==null?'':x[3]+' kcal'}</small></span><span class="p">${x[2]} ر.س</span></div>`).join('');
   $('#r-acts').innerHTML=`<a class="btn btn-c" href="app.html#r=${key}" style="background:#fff;color:${r.color};box-shadow:0 10px 34px rgba(0,0,0,.2)">اطلب من <bdi>${r.name}</bdi> <span class="arr">←</span></a><button class="btn btn-ghost" id="r-back">رجوع</button>`;
   $('#r-back').onclick=closeRest;
   $('#r-nav').innerHTML=KEYS.map(k=>`<button class="${k===key?'on':''}" data-k="${k}"><bdi>${R[k].name}</bdi></button>`).join('');

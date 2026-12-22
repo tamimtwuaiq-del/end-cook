@@ -1,0 +1,31 @@
+-- المبالغ بالهللات (عدد صحيح). CHECK يمنع الرصيد السالب مهما صار في الخادم.
+CREATE TABLE IF NOT EXISTS users(
+  id TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN('student','staff')), admin INTEGER NOT NULL DEFAULT 0,
+  name TEXT NOT NULL, ident TEXT NOT NULL UNIQUE, nid_hash TEXT UNIQUE, nid_enc TEXT, nid_mask TEXT NOT NULL DEFAULT '',
+  no TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, pw TEXT NOT NULL, must_change INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','active','blocked')),
+  wallet INTEGER NOT NULL DEFAULT 0 CHECK(wallet>=0), prefs TEXT NOT NULL DEFAULT '{}',
+  ver INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, last_login INTEGER);
+CREATE TABLE IF NOT EXISTS sessions(
+  hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), started_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, device TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+CREATE TABLE IF NOT EXISTS orders(
+  id TEXT PRIMARY KEY, group_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id), rest TEXT NOT NULL, items TEXT NOT NULL,
+  subtotal INTEGER NOT NULL, total INTEGER NOT NULL CHECK(total>=0), promo TEXT NOT NULL DEFAULT '', date TEXT NOT NULL, mode TEXT NOT NULL,
+  pay TEXT NOT NULL CHECK(pay IN('wallet','cash')), note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', code TEXT NOT NULL UNIQUE,
+  created_at INTEGER NOT NULL, history TEXT NOT NULL, stars INTEGER, review TEXT, rated_at INTEGER, UNIQUE(group_id,date));
+CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id,created_at);
+CREATE INDEX IF NOT EXISTS orders_date ON orders(date);
+-- سجل الحركات: يُضاف إليه فقط. UNIQUE(kind,ref) يمنع تكرار نفس الشحنة أو نفس الاسترداد.
+CREATE TABLE IF NOT EXISTS ledger(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL REFERENCES users(id), amount INTEGER NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN('topup','withdraw','order','refund')), ref TEXT NOT NULL, by_id TEXT NOT NULL, by_name TEXT NOT NULL,
+  at INTEGER NOT NULL, balance INTEGER, UNIQUE(kind,ref));
+CREATE INDEX IF NOT EXISTS ledger_user ON ledger(user_id,id);
+CREATE TABLE IF NOT EXISTS notifs(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, text TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, read INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS notifs_target ON notifs(target,id);
+CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, by_id TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS throttle(k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v INTEGER NOT NULL);
+INSERT OR IGNORE INTO meta VALUES('staff_ver',1);
