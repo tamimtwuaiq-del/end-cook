@@ -174,3 +174,24 @@ test('email: first admin is created with a verified address',async()=>{
   assert.equal((await gc('/setup',{...a,ticket,code:'bad'})).s,403);assert.equal((await gc('/setup',{...a,ticket,ident:'z@x.co'})).s,403);
   assert.ok((await gc('/setup',{...a,ticket})).token);assert.equal((await gc('/setup',{...a,ticket})).s,409);globalThis.fetch=old;
 });
+
+test('restaurant account sees and changes only its own orders',async()=>{
+  assert.equal((await call('/staff',{name:'Bad Rest',ident:'0500000021',pw:pw('7'),rest:'nope'},admin)).s,400);
+  const mk=async(id,rest)=>{assert.equal((await call('/staff',{name:'Rest '+rest,ident:id,pw:pw('7'),rest},admin)).s,200);const t=(await call('/login',{ident:id,pw:pw('7')})).token;assert.equal((await call('/password',{old:pw('7'),pw:pw('8')},t)).s,200);return t};
+  const m=await mk('0500000021','maps'),r=await mk('0500000022','ruqaq');
+  const token=(await call('/login',{ident:'0500000002',pw:pw('c')})).token,uid=(await st(token)).me.id;await call('/students/status',{id:uid,status:'active'},admin);
+  const mb=(await st(m)).orders.length;assert.equal((await order({pay:'cash'},token)).s,200);
+  const s=await st(m),x=await st(r);assert.equal(s.me.rest,'maps');assert.equal(s.orders.length,mb+1);assert.ok(s.orders.every(o=>o.rest==='maps'));assert.ok(x.orders.every(o=>o.rest==='ruqaq'));
+  assert.equal(s.users.length,0);assert.equal(s.ledger.length,0);assert.ok(s.notifs.some(n=>n.text.includes('MAPS')));assert.ok(!x.notifs.some(n=>n.text.includes('MAPS')));
+  const id=s.orders.at(-1).id;assert.equal((await call('/orders/status',{ids:[id],to:'preparing'},r)).done,0);assert.equal((await call('/orders/status',{ids:[id],to:'preparing'},m)).done,1);
+  for(const [p,b] of [['/wallet',{id:uid,amount:5,ref:'resttopup1'}],['/students/nid',{id:uid}],['/students/status',{id:uid,status:'blocked'}],['/staff',{name:'Xxx',ident:'0500000023',pw:pw('7')}],['/reset',{id:uid,pw:pw('d')}]])assert.equal((await call(p,b,m)).s,403,p);
+  await call('/profile',{allergies:[],favs:[],rest:'subway'},m);assert.equal((await st(m)).me.rest,'maps');
+  assert.ok((await st(admin)).notifs.some(n=>n.text.includes('MAPS')));
+});
+test('daily stats match delivered orders and stay inside the restaurant',async()=>{
+  const t=new Date(Date.now()+3*36e5).toISOString().slice(0,10),o=(await st(admin)).orders;const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;
+  env.raw.prepare("UPDATE orders SET date=?,status='delivered' WHERE id=?").run(t,o.find(x=>x.rest==='maps'&&x.status==='preparing').id);env.raw.prepare("UPDATE orders SET date=? WHERE id=?").run(t,o.find(x=>x.rest==='ruqaq'&&x.status==='pending').id);
+  env.raw.exec("UPDATE meta SET v=v+1");const s=(await st(m)).stats.filter(x=>x.date===t);assert.deepEqual(s,[{date:t,rest:'maps',status:'delivered',pay:'cash',n:1,t:18}]);
+  assert.ok((await st(admin)).stats.some(x=>x.date===t&&x.rest==='ruqaq'));assert.equal((await st(stu)).stats?.length||0,0);
+});
+test('menu info is public without personal data',async()=>{const r=await call('/');assert.deepEqual(Object.keys(r).sort(),['email','ok','pop','ratings','s','service'])});
