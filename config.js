@@ -1,2 +1,2 @@
-// رابط الخادم بعد نشره، مثل: 'https://end-cook.اسمك.workers.dev'
-window.EC_API = '';
+// رابط خادم الحسابات والطلبات (مجلد server)
+window.EC_API = 'https://end-cook.end-cook.workers.dev';
