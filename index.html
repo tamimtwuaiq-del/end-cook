@@ -342,7 +342,7 @@ footer a{color:#fff;text-decoration:underline;text-underline-offset:3px;text-dec
   <div>الصور من <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>: Yoga Nova Diansyah، Tirth Patel، David Foodphototasty، Chris Linnett.<br>أسماء المطاعم علامات تجارية لأصحابها.</div>
 </footer>
 
-<script src="menu.js?v=5"></script>
+<script src="menu.js?v=6"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -366,7 +366,7 @@ const INFO={
   khathra:{lb:'#EBAF1D',lw:'100%',en:'KHATHRA',tag:'شاي وكرك، وجباتي ومطبق وفطائر ساخنة.',b2:['🌯','جباتي من','6 ر.س']},
   subway:{lb:'#008633',lw:'100%',en:'SUBWAY',latin:1,tag:'ساندويتشات 6 و12 إنش، وراب وسلطات.',b2:['🥖','صب من','17 ر.س']}
 };
-const R=Object.fromEntries(Object.entries(EC_MENU.REST).map(([k,r])=>[k,{...r,...INFO[k],c2:'#FFB74D',b:['⏱','جاهز خلال',r.prep+' د'],
+const R=Object.fromEntries(Object.entries(EC_MENU.REST).map(([k,r])=>[k,{...r,...INFO[k],c2:r.color,b:['⏱','جاهز خلال',r.prep+' د'],
   items:PICK[k].map(id=>{const m=EC_MENU.MENU.find(x=>x.id===id);return [m.img?`<img src="assets/food/${m.img}.jpg" alt="" loading="lazy">`:m.emoji,m.name,m.price,m.kcal]})}]));
 const KEYS=Object.keys(R);
 

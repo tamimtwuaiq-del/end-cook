@@ -72,7 +72,7 @@ const LTR='dir="ltr" style="text-align:right"';
 authForm=function(){
   const reg=R.mode==='register',set=R.mode==='setup';
   return `<h2>${reg?'حساب طالب جديد':set?'إعداد المشرف الأول':'تسجيل الدخول'}</h2>
-  <p class="lead">${reg?'بعد التسجيل راجع البوفية ومعك هويتك عشان يفعّلون حسابك.':set?'هذه الخطوة مرة واحدة فقط، وتحتاج رمز الإعداد.':'للطلاب ومشرفي البوفية.'}</p>
+  ${reg?'<p class="lead">بعد التسجيل، البوفية تفعّل حسابك.</p>':''}
   ${reg||set?fld('r-name','الاسم الكامل','autocomplete="name"'):''}
   ${fld('r-ident','رقم الجوال أو البريد المدرسي',`${LTR} autocomplete="username" placeholder="05XXXXXXXX"`,'mono')}
   ${reg?fld('r-nid','رقم الهوية أو الإقامة',`${LTR} inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1XXXXXXXXX"`,'mono'):''}
@@ -112,16 +112,16 @@ accountExtra=function(u){
 const oldAccount=VIEWS.account;
 VIEWS.account=u=>oldAccount(u).replace(/<div class="field mt16"><label for="acc-(name|nid)">[\s\S]*?<\/button><\/div><\/div>/g,'').replace('ويلزم التحقق برمز جديد','ويلزم تسجيل الدخول من جديد').replace(/بعد \d+ ساعة/,u.role==='staff'?'بعد 12 ساعة':'بعد 30 يوم');
 const oldHome=VIEWS.home;
-VIEWS.home=u=>oldHome(u).replace('<div class="home">',`<div class="home">${u.status==='active'?'':`<div class="card" style="border-color:var(--orange);margin-bottom:16px"><b>حسابك ينتظر التفعيل</b><p class="small muted mt8">راجع البوفية ومعك هويتك ورقمك <b class="mono">${u.studentNo}</b>. تقدر تتصفح المنيو وتجهّز سلتك لين يتفعّل.</p></div>`}`);
+VIEWS.home=u=>oldHome(u).replace('<div class="home">',`<div class="home">${u.status==='active'?'':`<div class="card" style="border-color:var(--orange);margin-bottom:16px"><b>حسابك ينتظر التفعيل</b><p class="small muted mt8">راجع البوفية ومعك هويتك ورقمك <b class="mono">${u.studentNo}</b>.</p></div>`}`);
 
 const oldTabs=tabsFor;
 tabsFor=u=>{const t=oldTabs(u);if(u.role==='staff')t.splice(3,0,['ledger','wallet.log','wallet']);return t};
 NAV_AR.ledger='الشحن';
 VIEWS.ledger=function(){
   const l=R.ledger,t0=new Date();t0.setHours(0,0,0,0);const today=l.filter(x=>x.at>=t0.getTime());const sum=k=>today.filter(x=>x.kind===k).reduce((a,x)=>a+Math.abs(x.amount),0);
-  return `<div class="page-head"><div><h1>سجل الشحن</h1><p class="muted">كل شحن أو سحب: لمين، وكم، ومتى، ومين سوّاه.</p></div></div>
+  return `<div class="page-head"><div><h1>سجل الشحن</h1></div></div>
   <div class="stats"><div class="card stat"><div class="sl">مشحون اليوم</div><div class="sv">${sum('topup').toFixed(2)}</div><div class="ss">ر.س</div></div><div class="card stat"><div class="sl">مسحوب اليوم</div><div class="sv">${sum('withdraw').toFixed(2)}</div><div class="ss">ر.س</div></div>
-  <div class="card stat"><div class="sl">أرصدة الطلاب</div><div class="sv">${Object.values(S.users).filter(x=>x.role==='student').reduce((a,x)=>a+x.wallet,0).toFixed(2)}</div><div class="ss">ر.س محفوظة عند البوفية</div></div></div>
+  <div class="card stat"><div class="sl">أرصدة الطلاب</div><div class="sv">${Object.values(S.users).filter(x=>x.role==='student').reduce((a,x)=>a+x.wallet,0).toFixed(2)}</div><div class="ss">ر.س</div></div></div>
   <div class="card">${l.length?`<div class="tbl-wrap"><table class="tbl" style="min-width:620px"><thead><tr><th>الوقت</th><th>الطالب</th><th>الحركة</th><th>المبلغ</th><th>الرصيد بعدها</th><th>المشرف</th></tr></thead><tbody>
    ${l.map(x=>`<tr><td class="small">${fmtDT(x.at)}</td><td><b>${esc(x.userName)}</b><div class="tiny muted mono">${x.studentNo}</div></td><td>${KIND[x.kind]}</td><td>${amt(x.amount)}</td><td class="mono">${x.balance.toFixed(2)}</td><td>${esc(x.by)}</td></tr>`).join('')}</tbody></table></div>
    ${l.length>=200?'<p class="tiny muted mt12">آخر 200 حركة.</p>':''}`:'<div class="empty" style="padding:44px 16px"><div class="ei">💰</div><b style="color:var(--text)">ما فيه شحن للحين</b><p class="mt8">من صفحة الطلاب اضغط «شحن» عند اسم الطالب.</p></div>'}</div>`;
@@ -130,7 +130,7 @@ VIEWS.students=function(){
   const all=Object.values(S.users).filter(x=>x.role==='student').sort((a,b)=>(b.status==='pending')-(a.status==='pending')||a.name.localeCompare(b.name,'ar'));
   const q=toEn(UI.stq||'').trim().toLowerCase();const list=(q?all.filter(x=>[x.name,x.studentNo,x.identifier,x.nid].some(v=>String(v||'').toLowerCase().includes(q))):all);
   const wait=all.filter(x=>x.status==='pending').length,ST={pending:'<span class="chip warn">ينتظر التفعيل</span>',active:'<span class="chip good">مفعّل</span>',blocked:'<span class="chip danger">موقوف</span>'};
-  return `<div class="page-head"><div><h1>الطلاب</h1><p class="muted">${wait?`${plural(wait,'طالب واحد ينتظر','طالبان ينتظران',wait>10?'طالب ينتظرون':'طلاب ينتظرون')} التفعيل. طابق الاسم والهوية قبل ما تفعّل.`:'الأسماء والهويات والأرصدة.'}</p></div>
+  return `<div class="page-head"><div><h1>الطلاب</h1><p class="muted">${wait?`${plural(wait,'طالب واحد ينتظر','طالبان ينتظران',wait>10?'طالب ينتظرون':'طلاب ينتظرون')} التفعيل`:''}</p></div>
    <button class="btn btn-orange" data-a="stuForm">${ic('plus',16,2.4)} إضافة طالب</button></div>
   <div class="card"><div class="row between" style="flex-wrap:wrap;gap:12px"><input class="inp" id="stq" style="max-width:360px" placeholder="ابحث بالاسم أو الرقم المدرسي أو الجوال" value="${esc(UI.stq||'')}"><span class="chip">${all.length} طالب</span></div>
   ${list.length?`<div class="tbl-wrap mt16"><table class="tbl" style="min-width:820px"><thead><tr><th>اسم الطالب</th><th></th><th>رقم الهوية</th><th>الرصيد</th><th>الحالة</th><th>الجوال أو البريد</th></tr></thead><tbody>

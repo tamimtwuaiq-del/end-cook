@@ -5,10 +5,10 @@
 (function(root){
 'use strict';
 const REST = {
-  ruqaq:{name:'شاي ورقاق',mark:'رقاق',logo:'assets/logo-ruqaq.png',wide:1,off:{pct:.25,label:'خصم أكاديمية طويق 25%'},color:'#FB8C00',img:'assets/ruqaq.jpg',tags:'رقاق · شاي · كرك',prep:'3–5'},
-  maps:{name:'MAPS',mark:'M',logo:'assets/logo-maps.jpg',color:'#FF5722',img:'assets/coffee.jpg',tags:'قهوة مختصة · كرواسون · حلا',prep:'4–6'},
-  khathra:{name:'شاي خثرة',mark:'خ',logo:'assets/logo-khathra.jpg',color:'#F57C00',img:'assets/chai.jpg',tags:'شاي · جباتي · مطبق · فطائر',prep:'4–7'},
-  subway:{name:'Subway',mark:'S',logo:'assets/logo-subway.png',color:'#E64A19',img:'assets/sub.jpg',tags:'ساندويتشات · راب · سلطات',prep:'5–8'}
+  ruqaq:{name:'شاي ورقاق',mark:'رقاق',logo:'assets/logo-ruqaq.png',wide:1,off:{pct:.25,label:'خصم أكاديمية طويق 25%'},color:'#A8432F',img:'assets/ruqaq.jpg',tags:'رقاق · شاي · كرك',prep:'3–5'},
+  maps:{name:'MAPS',mark:'M',logo:'assets/logo-maps.jpg',color:'#2B45B8',img:'assets/coffee.jpg',tags:'قهوة مختصة · كرواسون · حلا',prep:'4–6'},
+  khathra:{name:'شاي خثرة',mark:'خ',logo:'assets/logo-khathra.jpg',color:'#A86A00',img:'assets/chai.jpg',tags:'شاي · جباتي · مطبق · فطائر',prep:'4–7'},
+  subway:{name:'Subway',mark:'S',logo:'assets/logo-subway.png',color:'#00843A',img:'assets/subway-cover.jpg',tags:'ساندويتشات · راب · سلطات',prep:'5–8'}
 };
 // off: خصم تلقائي على كل أصناف المطعم، يُحسب في السلة وفي الخادم.
 // القسم: [المطعم, عنوان القسم, التصنيف العام, الرمز, الأصناف]
