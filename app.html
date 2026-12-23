@@ -569,9 +569,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=20"></script>
-<script src="menu.js?v=20"></script>
-<script src="logo.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="menu.js?v=21"></script>
+<script src="logo.js?v=21"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -592,7 +592,7 @@ const mby = id=>MENU_BY[id]||{id,name:'صنف لم يعد في المنيو',emo
 /* ================= Restaurants, options & offers ================= */
 const TYPES = {all:['🍽️','الكل'],drink:['☕','مشروبات'],breakfast:['🍳','فطور'],sandwich:['🥖','ساندويتشات'],snack:['🍟','جانبية'],sweet:['🍩','حلا'],fit:['🥗','صحي']};
 const inType = (m,t)=>t==='all'||(m.type===t||(t==='fit'&&m.tag==='fit'));
-const {planPct,payTotal} = EC_MENU;
+const {planPct,paySend,payTotal} = EC_MENU;
 const MODES = [['today','اليوم'],['tomorrow','بكرة'],['weekly','هذا الأسبوع'],['monthly','خلال الشهر']];
 const STATUS = {
   pending:{ar:'قيد الانتظار',code:'queued',key:'order_queued',cls:'st-pending'},
@@ -1154,7 +1154,7 @@ function vCart(u){
      <div class="sumrow"><span>السعرات لليوم</span><b class="mono">${P.kcalPart?(P.kcal?`أكثر من ${P.kcal}`:'غير مذكورة'):P.kcal+' kcal'}</b></div>
      <div class="sumrow"><span>عدد الأيام</span><b>× ${P.dates.length}</b></div>
      ${P.planDisc?`<div class="sumrow disc"><span>خصم ${P.dates.length} أيام ${Math.round(P.planPct*100)}%</span><b>− ${money(P.planDisc)}</b></div>`:''}
-     ${due?`<div class="sumrow"><span>رسوم الدفع الإلكتروني</span><b>${money(due-P.total)}</b></div>`:''}
+     ${due?`<div class="sumrow"><span>رسوم الخدمة</span><b>${money(r2(paySend(P.total)-P.total))}</b></div><div class="sumrow"><span>رسوم بوابة الدفع</span><b>${money(r2(due-paySend(P.total)))}</b></div>`:''}
      <div class="sumrow total"><span>الإجمالي</span><b>${money(due)}</b></div>
      ${many?`<p class="tiny muted mt8">لكل مطعم رمز استلام.</p>`:''}
      ${UI.cartErr?`<div class="err mt8">${ic('alert',15)}${UI.cartErr}</div>`:''}
@@ -1424,7 +1424,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=20';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=21';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1641,6 +1641,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=20"></script>
+<script src="remote.js?v=21"></script>
 </body>
 </html>

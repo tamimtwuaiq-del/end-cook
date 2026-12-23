@@ -11,7 +11,7 @@
  */
 import {smtp} from './smtp.js';
 import '../menu.js';
-const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,planPct,payTotal} = globalThis.EC_MENU;
+const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,planPct,paySend,payGate} = globalThis.EC_MENU;
 const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
 const MAX_DAYS = {daily:1,weekly:6,monthly:23}, SPAN = {daily:16,weekly:14,monthly:31};
 const HOUR = 3600e3, DAY = 24*HOUR, KSA = 3*HOUR;
@@ -150,6 +150,8 @@ async function placeOrder(db,u,body){
 }
 
 /* ---------- online payment (Zero) ---------- */
+// charge = اللي أرسلناه لزيرو. اللي يدفعه الطالب فعلاً = معه رسوم زيرو
+const paidBy = c=>c+Math.round(payGate(c/100)*100);
 // مفتاح التجربة ممنوع في الموقع الحقيقي: دفعة وهمية كانت بتشحن رصيد حقيقي
 const zeroOn = env=>/^sk_live_/.test((env.ZERO_KEY||'').trim())||!!(env.ZERO_KEY&&env.ZERO_TEST==='1');
 async function zero(env,path,body){
@@ -168,7 +170,7 @@ async function settle(env,p){
     await q('UPDATE payments SET checked_at=? WHERE id=?',now,p.id).run();
     const d=await zero(env,`/paylinks/${p.link}/status`);
     if(d.paymentStatus!=='paid')return 'open';
-    if(d.paylinkId!==p.link||d.currency!=='SAR'||Math.round(Number(d.amount)*100)!==p.charge){console.error('zero mismatch:',p.id);return 'open'}
+    if(d.paylinkId!==p.link||d.currency!=='SAR'||![p.charge,paidBy(p.charge)].some(x=>Math.abs(Math.round(Number(d.amount)*100)-x)<=1)){console.error('zero mismatch:',p.id);return 'open'}
     const ref='zero:'+p.id;
     try{await db.batch([
       q("INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at) VALUES(?,?,'topup',?,'zero','دفع إلكتروني',?)",p.user_id,p.base,ref,now),
@@ -356,7 +358,7 @@ async function route(req,env){
       isStaff?q("SELECT date,rest,status,pay,COUNT(*) n,SUM(total) t FROM orders WHERE date BETWEEN ? AND ? AND status<>'cancelled' AND (?='' OR rest=?) GROUP BY date,rest,status,pay",isoKSA(now-29*DAY),isoKSA(now),mine,mine).all():{results:[]},
       isStaff?{results:[]}:q("SELECT id,base,charge,paid_at FROM payments WHERE user_id=? AND state IN('paid','ordered') ORDER BY created_at DESC LIMIT 200",me.id).all()]);
     const a=await aggregates(db);
-    return {ver,email:mailOn(env),online:zeroOn(env),pays:Object.fromEntries(pays.results.map(p=>[p.id,{fee:sar(p.charge-p.base),at:p.paid_at}])),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
+    return {ver,email:mailOn(env),online:zeroOn(env),pays:Object.fromEntries(pays.results.map(p=>[p.id,{fee:sar(paidBy(p.charge)-p.base),at:p.paid_at}])),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
       sessions:sessions.results.map(s=>({id:s.hash.slice(0,16),current:s.hash===th,startedAt:s.started_at,expiresAt:s.expires_at,device:s.device})),pop:a.pop,ratings:a.ratings,stats:stats.results.map(x=>({...x,t:sar(x.t)}))};
   }
   if(at('POST','/logout')){await q('DELETE FROM sessions WHERE hash=?',th).run();return {ok:true}}
@@ -391,15 +393,15 @@ async function route(req,env){
     if(at('POST','/pay')){
       if(!zeroOn(env))bad('الدفع الإلكتروني غير متاح الآن.',503);
       const gid=group(body),old=await q('SELECT * FROM payments WHERE id=?',gid).first();
-      if(old)return old.user_id===me.id?{url:old.url,charge:sar(old.charge),state:old.state}:bad('طلب غير صالح.');
+      if(old)return old.user_id===me.id?{url:old.url,charge:sar(paidBy(old.charge)),state:old.state}:bad('طلب غير صالح.');
       await hit('pay:'+me.id,12,HOUR,'محاولات كثيرة. جرّب بعد % دقيقة.');
       const {total}=quote(me,body);if(total<=0)bad('المبلغ غير صحيح.');
-      const charge=payTotal(total),l=await zero(env,'/paylinks/quick',{title:'طلب End Cook',amount:charge,currency:'SAR',redirect_url:env.SITE_ORIGIN.split(',')[0]+'/app.html',metadata:{group:gid}});
+      const charge=paySend(total),l=await zero(env,'/paylinks/quick',{title:'طلب End Cook',amount:charge,currency:'SAR',redirect_url:env.SITE_ORIGIN.split(',')[0]+'/app.html',metadata:{group:gid}});
       if(!/^[\w-]{6,64}$/.test(l.paylinkId||'')||!/^https:\/\/(00pays\.com|zero\.com\.sa)\//.test(l.url||''))throw new Error('zero: bad link');
       const keep=JSON.stringify({group:gid,items:body.items,mode:body.mode,dates:body.dates,total});
       await q('INSERT OR IGNORE INTO payments(id,user_id,link,url,body,base,charge,created_at) VALUES(?,?,?,?,?,?,?,?)',gid,me.id,l.paylinkId,l.url,keep,Math.round(total*100),Math.round(charge*100),now).run();
       const p=await q('SELECT url,charge,state FROM payments WHERE id=? AND user_id=?',gid,me.id).first()||bad('طلب غير صالح.');
-      return {url:p.url,charge:sar(p.charge),state:p.state};
+      return {url:p.url,charge:sar(paidBy(p.charge)),state:p.state};
     }
     if(at('POST','/pay/check')){
       const p=await q('SELECT * FROM payments WHERE id=? AND user_id=?',group(body),me.id).first()||bad('عملية الدفع غير موجودة.',404);

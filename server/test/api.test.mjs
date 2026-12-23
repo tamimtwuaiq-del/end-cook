@@ -227,16 +227,17 @@ async function withZero(fn){const old=globalThis.fetch;env.ZERO_KEY='sk_live_tes
   try{await fn()}finally{globalThis.fetch=old;delete env.ZERO_KEY;Z.down=false;Z.over={}}}
 const again=()=>env.raw.exec('UPDATE payments SET checked_at=0');
 const buy=(group,t=stu,o={})=>call('/pay',{group,items:{m44:2},mode:'daily',dates:[d1],total:18,...o},t);
-test('online fee leaves the restaurant whole and us at least 0.50 / 5%',()=>{
-  const {payTotal}=globalThis.EC_MENU;assert.equal(payTotal(10),12);
-  for(let h=100;h<=300000;h+=7){const c=Math.round(payTotal(h/100)*100),left=c-c*.04-100-h;assert.ok(left>=Math.max(50,h*.05)-1&&left<Math.max(50,h*.05)+11,h+' '+left);assert.equal(c%10,0)}
+test('fees: we send price + our 5% (min 0.50), and show exactly what zero charges on its page',()=>{
+  const {paySend,payGate,payTotal}=globalThis.EC_MENU;assert.equal(paySend(10),10.5);assert.equal(payTotal(10),12.13);assert.equal(payTotal(2),3.77);
+  for(const [sent,page] of [[3.7,5.02],[62.4,66.42],[22.1,24.27]])assert.equal(Math.round((sent+payGate(sent))*100)/100,page); // أرقام من صفحة زيرو نفسها
+  for(let h=100;h<=300000;h+=7){assert.equal(Math.round(paySend(h/100)*100)-h,Math.max(50,Math.round(h*.05)))}
 });
 test('online payment is closed without a live key',async()=>{
   assert.equal((await buy(gid())).s,503);assert.equal((await st(stu)).online,false);
   env.ZERO_KEY='sk_test_x';assert.equal((await buy(gid())).s,503);delete env.ZERO_KEY;
 });
 test('paid once: order placed, wallet unchanged, repeats ignored',()=>withZero(async()=>{
-  const g=gid(),w=(await st(stu)).me.wallet,n=(await st(stu)).orders.length,a=await buy(g);assert.equal(a.s,200,a.error);assert.equal(a.charge,20.8);assert.equal(Z.made.at(-1).amount,20.8);
+  const g=gid(),w=(await st(stu)).me.wallet,n=(await st(stu)).orders.length,a=await buy(g);assert.equal(a.s,200,a.error);assert.equal(a.charge,20.92);assert.equal(Z.made.at(-1).amount,18.9);
   assert.ok(!JSON.stringify(Z.made).includes('Student'));assert.equal((await buy(g)).url,a.url);assert.equal(Z.made.length,1);
   assert.equal((await call('/pay/check',{group:g},stu)).state,'open');assert.equal((await st(stu)).orders.length,n);
   assert.equal((await call('/pay/check',{group:g},(await call('/login',{ident:'0500000002',pw:pw('c')})).token)).s,404);
@@ -249,10 +250,14 @@ test('wrong amount, price change, and provider outage never place an order',()=>
   assert.equal((await buy(gid(),stu,{total:1})).s,409);
   const n=(await st(stu)).orders.length,g=gid();await buy(g);Z.paid[Z.made.at(-1).id]=1;
   for(const o of [{amount:1},{currency:'USD'},{paylinkId:'else'}]){Z.over=o;again();assert.equal((await call('/pay/check',{group:g},stu)).state,'open')}
+  Z.over={amount:20.97};again();assert.equal((await call('/pay/check',{group:g},stu)).state,'open');
   Z.over={};Z.down=true;again();assert.equal((await call('/pay/check',{group:g},stu)).s,502);assert.equal((await buy(gid())).s,502);
   assert.equal((await st(stu)).orders.length,n);Z.down=false;
   // الصفحة مقفلة: المراجعة الدورية تكمل الطلب
   again();await worker.scheduled({},env);assert.equal((await st(stu)).orders.length,n+1);
+}));
+test('zero may report the amount with its own fee on top',()=>withZero(async()=>{
+  const g=gid();const a=await buy(g);Z.paid[Z.made.at(-1).id]=1;Z.over={amount:a.charge};again();assert.equal((await call('/pay/check',{group:g},stu)).state,'ordered');assert.equal((await st(stu)).pays[g].fee,2.92);
 }));
 test('a link opened at an old price still becomes an order when paid',()=>withZero(async()=>{
   const g=gid(),n=(await st(stu)).orders.length;await buy(g);const m=Z.made.at(-1);Z.paid[m.id]=1;m.amount=16;

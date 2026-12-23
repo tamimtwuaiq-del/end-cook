@@ -69,7 +69,7 @@ function payReview(){
    <div>${P.lines.map(l=>`<div class="pay-l"><span class="ce">${l.emoji}${fim(MENU_BY[l.id])}</span><span class="grow">${l.name}</span><b class="mono">×${l.qty}</b></div>`).join('')}</div>
    <div style="margin-top:auto"><div class="small muted" style="margin-bottom:8px">المبلغ</div><div class="pay-amt">${due.toFixed(2)}<small>ر.س</small></div></div></section>
   <section class="pay-do"><h1 style="font-size:22px">الدفع</h1>${PAYMARKS}
-   <div class="pay-row"><span class="muted">الطلب</span><b>${P.total.toFixed(2)}</b></div><div class="pay-row"><span class="muted">رسوم الدفع الإلكتروني</span><b>${(due-P.total).toFixed(2)}</b></div><div class="pay-row t"><span>الإجمالي</span><b>${due.toFixed(2)}</b></div>
+   <div class="pay-row"><span class="muted">الطلب</span><b>${P.total.toFixed(2)}</b></div><div class="pay-row"><span class="muted">رسوم الخدمة</span><b>${(paySend(P.total)-P.total).toFixed(2)}</b></div><div class="pay-row"><span class="muted">رسوم بوابة الدفع</span><b>${(due-paySend(P.total)).toFixed(2)}</b></div><div class="pay-row t"><span>الإجمالي</span><b>${due.toFixed(2)}</b></div>
    <p class="tiny muted mt12">عند الإلغاء يرجع لك مبلغ الطلب بدون الرسوم.</p>
    <div class="pay-foot fix"><div id="m-err" style="margin-bottom:10px"></div><button class="btn btn-pri btn-lg w100" id="m-ok" data-a="payGo">ادفع ${money(due)}</button></div></section></div>`);
 }
@@ -91,7 +91,7 @@ function invoice(group){
   payPage(`<div class="inv"><div class="inv-c"><div class="inv-h"><div><h1 style="font-size:22px">فاتورة</h1><div class="small muted mt8">${esc(u.name)} · <span class="mono">${u.studentNo}</span></div></div>
     <div class="small muted" style="text-align:end"><b class="mono" style="color:var(--text)">EC-${esc(group.slice(-8).toUpperCase())}</b><br>${fmtDate(iso(d))}<br><span class="mono">${d.getFullYear()} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span></div></div>
    ${Object.entries(by).map(([k,os])=>`<div class="inv-r"><b><bdi>${REST[k].name}</bdi></b>${os[0].items.map(i=>row(`${esc(i.name)} <span class="muted">×${i.qty}${os.length>1?' × '+plural(os.length,'يوم','يومين',os.length>10?'يوم':'أيام'):''}</span>`,(i.price*i.qty*os.length).toFixed(2))).join('')}<p class="tiny muted mt8">الاستلام: ${os.map(o=>o.date).sort().map(fmtShort).join('، ')}</p></div>`).join('')}
-   <div class="inv-r">${off>0?row('الخصم','− '+off.toFixed(2),'disc'):''}${fee?row('رسوم الدفع الإلكتروني',fee.toFixed(2)):''}${row('<b>الإجمالي</b>',`<b>${r2(total+fee).toFixed(2)} SAR</b>`)}${row('طريقة الدفع','إلكتروني')}${back.length?row('ملغي، يرجع لك',r2(back.reduce((a,o)=>a+o.total,0)).toFixed(2)):''}</div>
+   <div class="inv-r">${off>0?row('الخصم','− '+off.toFixed(2),'disc'):''}${fee?row('الرسوم',fee.toFixed(2)):''}${row('<b>الإجمالي</b>',`<b>${r2(total+fee).toFixed(2)} SAR</b>`)}${row('طريقة الدفع','إلكتروني')}${back.length?row('ملغي، يرجع لك',r2(back.reduce((a,o)=>a+o.total,0)).toFixed(2)):''}</div>
    <button class="btn btn-pri btn-lg w100 mt16" data-a="invSave">حفظ أو طباعة</button></div></div>`);
 }
 // راجع من صفحة زيرو: app.html?paylink_id=..&status=..
