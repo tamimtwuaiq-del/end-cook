@@ -60,7 +60,29 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 const PAYING='ec.paying';
 R.paying=LS.get(PAYING,null);
 function setPaying(p){R.paying=p;p?LS.set(PAYING,p):localStorage.removeItem(PAYING)}
-function paySheet(){modal(`<div style="text-align:center"><h3 style="font-size:20px">ادفع ${money(R.paying.charge)}</h3><p class="muted mt8">بعد الدفع ارجع هنا، ويتأكد طلبك تلقائياً.</p><a style="text-decoration:none" class="btn btn-pri btn-lg w100 mt16" href="${esc(R.paying.url)}" target="_blank" rel="noopener">فتح صفحة الدفع</a><button class="btn btn-ghost w100 mt8" data-a="payCheck">دفعت، تأكد الآن</button><button class="link small mt12" data-a="closeModal">إلغاء</button><i id="paying" hidden></i></div>`)}
+const PAYMARKS=`<div class="pay-marks" dir="ltr"><span role="img" aria-label="مدى"><svg width="54" height="21" viewBox="0 0 60 22"><path fill="#259BD6" d="M0 3h19v6H0z"/><path fill="#84B740" d="M0 12h19v6H0z"/><text x="22" y="15.5" font-family="Arial" font-weight="700" font-size="13" fill="#231F20">mada</text></svg></span><span role="img" aria-label="Apple Pay"><svg width="56" height="22" viewBox="0 0 56 22"><path d="M12.6 3.4c.7-.9 1.2-2 1.1-3.200-1 .1-2.200.7-2.900 1.500-.6.7-1.200 1.900-1 3 1.100.1 2.200-.5 2.800-1.300zM13.700 5c-1.600-.1-2.900.9-3.700.9s-1.900-.9-3.200-.8c-1.600 0-3.100 1-4 2.400-1.700 3-.4 7.300 1.200 9.700.8 1.200 1.800 2.500 3.100 2.400 1.200 0 1.700-.8 3.200-.8s1.900.8 3.200.8c1.300 0 2.200-1.200 3-2.400.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.600-3.800 0-2.400 2-3.500 2-3.600-1.100-1.600-2.800-1.800-3.500-2.100z" fill="#000"/><text x="22" y="16.500" font-family="Arial" font-size="15" fill="#000">Pay</text></svg></span><span role="img" aria-label="Visa"><svg width="48" height="20" viewBox="0 0 48 20"><text x="24" y="16" text-anchor="middle" font-family="Arial" font-weight="900" font-style="italic" font-size="18" fill="#1434CB">VISA</text></svg></span><span role="img" aria-label="Mastercard"><svg width="40" height="24" viewBox="0 0 40 24"><circle cx="14" cy="12" r="11" fill="#EB001B"/><circle cx="26" cy="12" r="11" fill="#F79E1B"/><path d="M20 2.800a11 11 0 0 1 0 18.400 11 11 0 0 1 0-18.400z" fill="#FF5F00"/></svg></span></div>`;
+const payPage=(html,back=true)=>{$('#modal').innerHTML=`<div class="payp" role="dialog" aria-modal="true" aria-label="الدفع"><div class="pay-top">${EC_LOGO('sm')}${back?`<button class="icon-btn" data-a="closeModal" aria-label="رجوع">${ic('x',19)}</button>`:''}</div>${html}</div>`};
+// 1) المراجعة
+function payReview(){
+  const u=me(),c=getCart(u),P=priceCart(u,c),k=cartRest(c),due=payTotal(P.total),n=P.dates.length;
+  payPage(`<div class="pay-in"><section class="pay-sum"><div class="pay-rest">${rlogo(k,46)}<div><b><bdi>${REST[k].name}</bdi></b><div class="small muted">${n===1?fmtDate(P.dates[0]):plural(n,'يوم واحد','يومان',n>10?'يوم':'أيام')} · <span class="mono">08:30</span></div></div></div>
+   <div>${P.lines.map(l=>`<div class="pay-l"><span class="ce">${l.emoji}${fim(MENU_BY[l.id])}</span><span class="grow">${l.name}</span><b class="mono">×${l.qty}</b></div>`).join('')}</div>
+   <div style="margin-top:auto"><div class="small muted" style="margin-bottom:8px">المبلغ</div><div class="pay-amt">${due.toFixed(2)}<small>ر.س</small></div></div></section>
+  <section class="pay-do"><h1 style="font-size:22px">الدفع</h1>${PAYMARKS}
+   <div class="pay-row"><span class="muted">الطلب</span><b>${P.total.toFixed(2)}</b></div><div class="pay-row"><span class="muted">رسوم الدفع الإلكتروني</span><b>${(due-P.total).toFixed(2)}</b></div><div class="pay-row t"><span>الإجمالي</span><b>${due.toFixed(2)}</b></div>
+   <p class="tiny muted mt12">عند الإلغاء يرجع مبلغ الطلب لمحفظتك بدون الرسوم.</p>
+   <div class="pay-foot fix"><div id="m-err" style="margin-bottom:10px"></div><button class="btn btn-pri btn-lg w100" id="m-ok" data-a="payGo">ادفع ${money(due)}</button></div></section></div>`);
+}
+// 2) الانتظار
+function payWait(){payPage(`<div class="pay-mid"><div class="pay-ring w"></div><h1 style="font-size:24px">بانتظار الدفع</h1><p class="muted mt8">أكمل الدفع، ويتأكد طلبك هنا تلقائياً.</p><div class="pay-amt mt24" style="font-size:44px">${R.paying.charge.toFixed(2)}<small>ر.س</small></div>
+  <button class="btn btn-pri btn-lg w100 mt24" data-a="payCheck">دفعت، تأكد الآن</button><a class="btn btn-ghost w100 mt8" style="text-decoration:none;color:var(--text)" href="${esc(R.paying.url)}" target="_blank" rel="noopener">افتح صفحة الدفع</a><i id="paying" hidden></i></div>`)}
+// 3) النجاح
+function payDone(group,ok){
+  const l=S.orders.filter(o=>o.groupId===group).sort((a,b)=>a.date<b.date?-1:1);
+  payPage(`<div class="pay-mid"><div class="pay-ring ok">${ic('check',46,3)}</div><h1 style="font-size:26px">${ok?'تم الدفع':'المبلغ في محفظتك'}</h1><p class="muted mt8">${ok?'اعرض الرمز عند الاستلام':'وصل الدفع بعد إقفال الطلب، فاطلب ليوم ثاني من المحفظة.'}</p>
+  <div class="mt24">${ok?l.slice(0,5).map(o=>`<div class="pay-code"><span class="small">${fmtDate(o.date)}</span><b>${o.code}</b></div>`).join('')+(l.length>5?`<p class="small muted mt12">و${plural(l.length-5,'يوم واحد','يومان','أيام')} في طلباتي</p>`:''):''}</div>
+  <button class="btn btn-pri btn-lg w100 mt24" data-a="closeModal">${ok?'طلباتي':'تمام'}</button></div>`,false);
+}
 let checking=false;
 async function payCheck(loud){
   const p=R.paying;if(!p||!R.tok||checking||me().id!==p.user)return;
@@ -70,10 +92,10 @@ async function payCheck(loud){
     const d=await api('/pay/check',{group:p.group});
     if(R.paying!==p)return;
     if(d.state!=='ordered'&&d.state!=='wallet'){if(loud)toast('ما وصل الدفع إلى الآن. انتظر ثواني وجرّب.','info');return}
-    setPaying(null);R.pend=null;if($('#paying'))closeModal();
+    const open=!!$('#paying');setPaying(null);R.pend=null;if(open)closeModal();
     if(d.state==='ordered'){mutate(()=>{const k=getCart(me());k.items={};k.note='';k.promo=''});UI.view='orders';sessionStorage.setItem(K.view,'orders')}
     await pull(true);rerender();window.scrollTo({top:0});
-    toast(d.state==='ordered'?'تم الدفع وتأكد طلبك':'تم الدفع بعد إقفال الطلب، والمبلغ صار في محفظتك',d.state==='ordered'?'success':'info',6000);
+    if(open)payDone(p.group,d.state==='ordered');else toast(d.state==='ordered'?'تم الدفع وتأكد طلبك':'تم الدفع بعد إقفال الطلب، والمبلغ صار في محفظتك',d.state==='ordered'?'success':'info',6000);
   }catch(e){if(e.status===404)setPaying(null);else if(loud)toast(esc(e.message),'error')}
   finally{checking=false}
 }
@@ -292,6 +314,13 @@ Object.assign(ACT,{
   allergy:(t,id,v)=>profile(u=>{u.allergies=u.allergies.includes(v)?u.allergies.filter(x=>x!==v):[...u.allergies,v]}),
   fav:(t,id,v,e)=>{e&&e.stopPropagation&&e.stopPropagation();if(me().guest)return askLogin('');profile(u=>{u.favs=u.favs.includes(v)?u.favs.filter(x=>x!==v):[...u.favs,v]})},
   payCheck:()=>payCheck(true),
+  payGo:async()=>{
+    if(UI.busy||!R.payReq)return;UI.busy=true;const btn=$('#m-ok');btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
+    const w=window.open('','_blank'); // تنفتح مع الضغطة نفسها، وإلا يمنعها المتصفح
+    try{const q=R.payReq,d=await api('/pay',q);setPaying({group:q.group,url:d.url,charge:d.charge,user:me().id,at:Date.now()});if(w){w.opener=null;w.location.replace(d.url)}payWait()}
+    catch(e){if(w)w.close();mErr(e.message);btn.disabled=false;btn.textContent='جرّب مرة ثانية'}
+    finally{UI.busy=false}
+  },
   topup:()=>{},saveName:()=>{},saveNid:()=>{},
   confirm:async()=>{
     if(me().guest)return askLogin('cart');
@@ -300,12 +329,9 @@ Object.assign(ACT,{
     const b={items:Object.fromEntries(P.lines.map(l=>[l.key,l.qty])),mode:orderMode(c),dates:P.dates,pay:c.pay,note:c.note,promo:P.ps?P.ps.code:'',total:P.total};
     // نفس الطلب يحتفظ بنفس المعرّف عند إعادة المحاولة، فما يتكرر لو انقطع النت
     const sig=JSON.stringify(b);if(!R.pend||R.pend.sig!==sig)R.pend={sig,group:ref()};
+    if(c.pay==='zero'){const {pay,...o}=b;R.payReq={group:R.pend.group,...o};UI.cartErr='';return payReview()}
     UI.busy=true;UI.cartErr='';rerender();
     try{
-      if(c.pay==='zero'){
-        const {pay,...o}=b,d=await api('/pay',{group:R.pend.group,...o});UI.busy=false;
-        setPaying({group:R.pend.group,url:d.url,charge:d.charge,user:u.id,at:Date.now()});rerender();paySheet();return;
-      }
       const d=await api('/orders',{group:R.pend.group,...b});R.pend=null;
       mutate(()=>{const k=getCart(u);k.items={};k.note='';k.promo=''});UI.busy=false;UI.view='orders';sessionStorage.setItem(K.view,'orders');await pull(true);rerender();window.scrollTo({top:0});
       toast(`تم تأكيد ${d.n>1?d.n+' طلبات مجدولة':'طلبك'} بإجمالي ${money(d.total)}`);

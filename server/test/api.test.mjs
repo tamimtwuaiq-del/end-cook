@@ -243,3 +243,9 @@ test('only our own sites may call the server',async()=>{
   const e={...env,SITE_ORIGIN:'https://endcook.com,https://x.github.io'},o=async h=>(await worker.fetch(new Request('http://x/',{headers:h?{Origin:h}:{}}),e)).headers.get('Access-Control-Allow-Origin');
   assert.equal(await o('https://endcook.com'),'https://endcook.com');assert.equal(await o('https://x.github.io'),'https://x.github.io');assert.equal(await o('https://evil.com'),'https://endcook.com');assert.equal(await o(),'https://endcook.com');
 });
+test('codes go out from our own domain when the mail service is on',async()=>{
+  const sent=[],e={...makeEnv(),GMAIL_PASS:'x',MAIL_FROM:'old@gmail.com',CODE_FROM:'login@endcook.com',EMAIL:{send:async m=>{sent.push(m);return {messageId:'m1'}}}};
+  const go=()=>worker.fetch(new Request('http://x/code',{method:'POST',body:JSON.stringify({ident:'new@student.sa'})}),e);
+  assert.equal((await go()).status,200);assert.equal(sent.length,1);assert.equal(sent[0].from.email,'login@endcook.com');assert.equal(sent[0].to,'new@student.sa');assert.match(sent[0].subject,/^\d{6} /);
+  e.raw.exec('DELETE FROM throttle');e.EMAIL.send=async()=>{throw Object.assign(new Error('x'),{code:'E_DAILY_LIMIT_EXCEEDED'})};assert.equal((await go()).status,502);
+});

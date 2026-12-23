@@ -43,16 +43,19 @@ function same(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.l
 
 /* ---------- email ---------- */
 const gmail = env=>!!(env.GMAIL_PASS&&env.MAIL_FROM);
-const mailOn = env=>gmail(env)||!!(env.BREVO_KEY&&env.MAIL_FROM);
+// EMAIL: خدمة Cloudflare من الدومين الرسمي، ولها الأولوية على Gmail
+const cfMail = env=>!!(env.EMAIL&&env.CODE_FROM);
+const mailOn = env=>cfMail(env)||gmail(env)||!!(env.BREVO_KEY&&env.MAIL_FROM);
 async function sendCode(env,to,code){
   const subject=`${code} رمز End Cook`,text=`رمز الدخول: ${code}\nصالح 10 دقايق. لا تعطيه أحد.`,
     html=`<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;text-align:center;padding:24px;color:#37323E"><p style="font-size:16px">رمز الدخول إلى End Cook</p><p dir="ltr" style="font-size:34px;font-weight:bold;letter-spacing:8px;margin:16px 0">${code}</p><p style="font-size:14px;color:#76707E">صالح 10 دقايق. لا تعطيه أحد.</p></div>`;
   let why;
   try{
+    if(cfMail(env)){const x=await env.EMAIL.send({to,from:{email:env.CODE_FROM,name:'End Cook'},subject,text,html});console.log('mail accepted:',x.messageId);return}
     if(gmail(env)){const ok=await smtp({user:env.MAIL_FROM.trim(),pass:env.GMAIL_PASS.replace(/\s/g,''),connect:env.SMTP_CONNECT},{to,subject,text,html});console.log('mail accepted:',ok);return}
     const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_KEY,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({sender:{name:'End Cook',email:env.MAIL_FROM},to:[{email:to}],subject,textContent:text,htmlContent:html})});
     if(r.ok)return;why='brevo '+r.status;
-  }catch(e){why=e.message}
+  }catch(e){why=e.code||e.message}
   console.error('mail failed:',why);bad('ما قدرنا نرسل الإيميل. جرّب بعد شوي.',502);
 }
 
