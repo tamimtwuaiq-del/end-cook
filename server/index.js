@@ -411,7 +411,7 @@ async function route(req,env){
       const p=await q('SELECT * FROM payments WHERE id=? AND user_id=?',group(body),me.id).first()||bad('عملية الدفع غير موجودة.',404);
       // جهاز الطالب يسأل كثير، وزيرو نسألها كل 8 ثواني، ثم كل 30
       if(p.state==='open'&&now-p.checked_at<(now-p.created_at<180000?8000:30000))return {state:'open'};
-      if(p.state==='open')await hit('zero',60,60000,'الضغط عالي. جرّب بعد % دقيقة.'); // حد زيرو 100 لكل مفتاح
+      if(p.state==='open')await hit('zero',35,60000,'الضغط عالي. جرّب بعد % دقيقة.'); // حد زيرو 60 في الدقيقة لروابط الدفع، والباقي لإنشاء الروابط والـ Webhook
       return {state:await settle(env,p)};
     }
     if(at('POST','/orders/cancel')){
