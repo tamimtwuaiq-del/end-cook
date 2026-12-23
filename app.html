@@ -575,9 +575,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=17"></script>
-<script src="menu.js?v=17"></script>
-<script src="logo.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="menu.js?v=18"></script>
+<script src="logo.js?v=18"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -585,7 +585,7 @@ const K = {users:'ec.users',orders:'ec.orders',sessions:'ec.sessions',carts:'ec.
 // فسحة واحدة يومياً. أي مفتاح قديم (مثل b2 في طلبات سابقة) يُعرض كالفسحة نفسها.
 // رابط خادم الحسابات والطلبات (مجلد server). وهو فارغ تبقى البيانات على الجهاز نفسه.
 const API = window.EC_API || '';
-const PAY_AR = {wallet:'المحفظة (مدفوع)',cash:'نقداً عند الاستلام'};
+const PAY_AR = {wallet:'المحفظة (مدفوع)'};
 const BREAKS = new Proxy({ b1:{name:'الفسحة',time:'08:30'} },{get:(o,k)=>typeof k==='string'?(o[k]||o.b1):o[k]});
 const CUTOFF_MIN = 30, OTP_TTL = 60, OTP_MAX = 5, SESSION_HOURS = 12, WASTE_BASELINE = 0.25;
 const DAY_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -919,7 +919,7 @@ function otpForm(){
 }
 
 /* ================= Cart & schedule ================= */
-function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'',picks:[],brk:'b1',pay:UI.online?'zero':'wallet',note:''};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';if(!['wallet','cash',...(UI.online?['zero']:[])].includes(c.pay))c.pay='wallet';
+function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'',picks:[],brk:'b1',pay:UI.online?'zero':'wallet',note:''};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';if(!UI.online)c.pay='wallet';else if(c.pay!=='wallet'||!(u.wallet>0))c.pay='zero';
   if(!Array.isArray(c.picks))c.picks=[];if(!MODES.some(m=>m[0]===c.mode)||(DAY1[c.mode]!=null&&!canPick(dayAt(DAY1[c.mode]))))c.mode=canPick(dayAt(0))?'today':canPick(dayAt(1))?'tomorrow':'weekly';return c}
 const DAY1={today:0,tomorrow:1};
 function dayAt(n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return iso(d)}
@@ -956,7 +956,7 @@ function confirmOrder(){
     if(!P.lines.length){res={err:'السلة فارغة، أضف صنفاً واحداً على الأقل.'};return}
     if(!P.dates.length){res={err:'اختر يوم استلام واحد على الأقل.'};return}
     if(P.ps&&P.ps.err){res={err:`كود الخصم ${P.ps.code}: ${P.ps.err}`};return}
-    if(c.pay==='wallet'&&u.wallet<P.total){res={err:`رصيد المحفظة غير كافٍ (المطلوب ${money(P.total)}). اشحن رصيدك من صفحة الحساب أو اختر الدفع عند الاستلام.`};return}
+    if(c.pay==='wallet'&&u.wallet<P.total){res={err:`رصيد المحفظة غير كافٍ (المطلوب ${money(P.total)}). اشحن رصيدك من صفحة الحساب.`};return}
     if(c.pay==='wallet')u.wallet=r2(u.wallet-P.total);
     placeOrder(u,snapCart(c,P),c.pay);
     c.items={};c.note='';c.promo='';
@@ -1171,7 +1171,7 @@ function vCart(u){
    <aside style="position:sticky;top:76px;display:flex;flex-direction:column;gap:16px">
     <div class="card"><div class="card-head"><h3>${ic('tag',18)} كود الخصم</h3></div>${promoBox}</div>
     ${u.guest?'':`<div class="card"><div class="card-head"><h3>${ic('wallet',18)} طريقة الدفع</h3></div>
-     <div class="seg full pays">${UI.online?`<button class="${c.pay==='zero'?'on':''}" data-a="pay" data-v="zero">مدى · Apple Pay · فيزا</button>`:''}<button class="${c.pay==='wallet'?'on':''}" data-a="pay" data-v="wallet">المحفظة · <span class="mono">${u.wallet.toFixed(2)}</span></button><button class="${c.pay==='cash'?'on':''}" data-a="pay" data-v="cash">نقداً عند الاستلام</button></div>
+     <div class="seg full pays">${UI.online?`<button class="${c.pay==='zero'?'on':''}" data-a="pay" data-v="zero">مدى · Apple Pay · فيزا</button>`:''}<button class="${c.pay==='wallet'?'on':''}" data-a="pay" data-v="wallet" ${UI.online&&!(u.wallet>0)?'disabled style="opacity:.5"':''}>المحفظة · <span class="mono">${u.wallet.toFixed(2)}</span></button></div>
      ${c.pay==='wallet'&&u.wallet<P.total?`<p class="tiny mt8" style="color:var(--amber)">الرصيد ما يغطي الإجمالي — <button class="link tiny" data-a="nav" data-v="account">${API?'كيف أشحن؟':'اشحن المحفظة'}</button></p>`:''}</div>`}
     <div class="card"><div class="card-head"><h3>${ic('cart',18)} ملخص الطلب</h3></div>
      <div class="sumrow"><span>المجموع لليوم</span><b>${money(P.per)}</b></div>
@@ -1226,7 +1226,7 @@ function orderCard(o){
      <div class="steps">${FLOW.map((s,i)=>`<div class="step ${i<idx?'done':i===idx?'cur':''} ${s==='ready'?'ready':''}"><span class="bar"></span>${STATUS[s].ar}</div>`).join('')}</div>
      <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name} <span class="mono muted">×${i.qty}</span></span><span class="mono">${r2(i.price*i.qty)} SAR</span></div>`).join('')}
        ${o.discount>0?`<div class="disc"><span>الخصم</span><span class="mono">− ${o.discount.toFixed(2)} SAR</span></div>`:''}<div style="border-top:1px dashed var(--border);padding-top:6px"><b>الإجمالي</b><b class="mono" style="color:var(--pri)">${money(o.total)}</b></div></div>
-     <p class="tiny muted mt8">الدفع: ${(UI.pays||{})[o.groupId]?'إلكتروني (مدفوع)':PAY_AR[o.pay]||PAY_AR.cash}${o.note?` · ملاحظة: ${esc(o.note)}`:''}${invLink(o)}</p>
+     <p class="tiny muted mt8">الدفع: ${(UI.pays||{})[o.groupId]?'إلكتروني (مدفوع)':PAY_AR.wallet}${o.note?` · ملاحظة: ${esc(o.note)}`:''}${invLink(o)}</p>
    </div>
    <div class="qrbox" data-a="qr" data-id="${o.id}" title="تكبير رمز الاستلام">${qrSvg(qrPayload(o),140)}<span class="pcode">${o.code}</span></div></div>
    <div class="ofoot"><span class="row small"><span class="muted">الوقت المتبقي للفسحة</span><b class="mono" style="color:var(--pri)" data-cd="${breakDT(o.date,o.brk)}">--:--:--</b></span>
@@ -1271,7 +1271,7 @@ function vDash(u){
   const per=UI.dPer||1,t=todayISO(),back=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return iso(d)};
   const k=u.rest||UI.dRest||'',all=dayStats().filter(x=>(!k||x.rest===k)&&x.date<=t),from=back(per-1),rows=all.filter(x=>x.date>=from);
   const sum=(l,f)=>l.reduce((a,x)=>a+x[f],0),done=rows.filter(x=>x.status==='delivered'),n=sum(rows,'n'),dn=sum(done,'n'),got=r2(sum(done,'t')),left=r2(sum(rows,'t')-got);
-  const pay=p=>r2(sum(done.filter(x=>x.pay===p),'t')),st=x=>sum(rows.filter(r=>r.status===x),'n');
+  const st=x=>sum(rows.filter(r=>r.status===x),'n');
   const days=Array.from({length:per===30?30:7},(_,i,a)=>back((per===30?29:6)-i)),by={};all.forEach(x=>{if(x.status==='delivered')by[x.date]=r2((by[x.date]||0)+x.t)});
   const today=staffOrders().filter(o=>o.date===t&&o.status!=='cancelled'),rank={ready:0,preparing:1,pending:2,delivered:3},open=today.filter(o=>o.status!=='delivered').sort((a,b)=>rank[a.status]-rank[b.status]||a.createdAt-b.createdAt);
   const next=staffDays().find(d=>d>t),nextN=next?staffOrders().filter(o=>o.date===next&&o.status!=='cancelled').length:0;
@@ -1281,7 +1281,7 @@ function vDash(u){
     <div class="seg">${[[1,'اليوم'],[7,'7 أيام'],[30,'30 يوم']].map(([v,l])=>`<button class="${per===v?'on':''}" data-a="dPer" data-v="${v}">${l}</button>`).join('')}</div></div>
   ${restPick()}
   <section class="panel dash-top"><div><span>الدخل المستلم · ${lab}</span><b class="mono big">${got.toFixed(2)}</b><small>ر.س</small></div>
-    <div class="dash-pay"><span>نقداً <b class="mono">${pay('cash').toFixed(2)}</b></span><span>من المحفظة <b class="mono">${pay('wallet').toFixed(2)}</b></span>${left?`<span>باقي ما تسلّم <b class="mono">${left.toFixed(2)}</b></span>`:''}</div></section>
+    <div class="dash-pay">${left?`<span>باقي ما تسلّم <b class="mono">${left.toFixed(2)}</b></span>`:''}</div></section>
   <div class="kpis">${kpi('عدد الطلبات',n,per===1&&nextN?`${nextN} للفسحة الجاية`:'')}${kpi('تم تسليمها',dn,n?`${n-dn} باقي`:'')}${kpi('نسبة التسليم',n?Math.round(dn/n*100)+'%':'—')}${kpi('متوسط الطلب',n?r2(sum(rows,'t')/n).toFixed(2):'—',n?'ر.س':'')}</div>
   <div class="grid-main"><div class="col-main">
    <section class="card"><div class="card-head"><h3>طلبات اليوم</h3><button class="link small" data-a="nav" data-v="queue">كل الطلبات</button></div>
@@ -1353,7 +1353,6 @@ function pickResult(){
   return `<div class="card mt12" style="background:var(--elev);padding:14px"><div class="row between"><b class="mono">#${o.id}</b><span class="chip mono ${STATUS[o.status].cls}">${STATUS[o.status].ar}</span></div>
    <p class="small mt8"><b>${esc(o.userName)}</b> <span class="mono muted">${o.studentNo}</span></p><p class="tiny muted">${fmtDate(o.date)} · ${BREAKS[o.brk].name}</p>
    <div class="items-l" style="margin-top:8px">${o.items.map(i=>`<div><span>${i.emoji} ${i.name}</span><span class="mono">×${i.qty}</span></div>`).join('')}</div>
-   ${o.pay==='cash'&&o.status!=='delivered'?`<p class="small mt8" style="color:var(--amber)">يُحصَّل نقداً: <b class="mono">${money(o.total)}</b></p>`:''}
    ${o.status==='ready'?`<button class="btn btn-green w100 mt12" data-a="adv" data-id="${o.id}" data-v="delivered">${ic('check',16,2.4)} تأكيد التسليم</button>`
     :o.status==='delivered'?`<p class="ok-msg mt8">تم التسليم ${fmtTime(o.history[o.history.length-1].at)}</p>`
     :`<p class="small mt8 muted">الطلب ليس جاهزاً بعد — أكمل التجهيز أولاً.</p>`}</div>`;
@@ -1553,7 +1552,7 @@ const ACT={
   oDetail:(t,id)=>{const o=S.orders.find(x=>x.id===id);if(!o)return;modal(`<div class="row between"><b class="mono">#${o.id}</b><button data-a="closeModal">${ic('x',18)}</button></div>
     <p class="mt8"><b>${esc(o.userName)}</b> <span class="mono muted">${o.studentNo}</span></p><p class="small muted">${fmtDate(o.date)} · ${BREAKS[o.brk].name} · كود <span class="mono">${o.code}</span></p>
     <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name}</span><span class="mono">×${i.qty}</span></div>`).join('')}<div><b>الإجمالي</b><b class="mono">${money(o.total)}</b></div></div>
-    <p class="small mt8">الدفع: ${PAY_AR[o.pay]||PAY_AR.cash}</p>${o.note?`<p class="small mt8">📝 ${esc(o.note)}</p>`:''}
+    <p class="small mt8">الدفع: ${PAY_AR.wallet}</p>${o.note?`<p class="small mt8">📝 ${esc(o.note)}</p>`:''}
     <div class="lbl">سجل الحالة</div>${o.history.map(h=>`<div class="sumrow"><span>${STATUS[h.s].ar}</span><span class="mono tiny">${fmtDT(h.at)}</span></div>`).join('')}`)},
   openRest:(t,id,v)=>{UI.rest=v;sessionStorage.setItem('ec.rest',v);ACT.nav(t,id,'rest');window.scrollTo({top:0})},
   fav:(t,id,v,e)=>{e&&e.stopPropagation&&e.stopPropagation();if(me().guest)return askLogin('');let on;mutate(()=>{const u=me();u.favs=u.favs||[];on=!u.favs.includes(v);u.favs=on?[...u.favs,v]:u.favs.filter(x=>x!==v)});rerender();toast(on?`أضفنا ${REST[v].name} لمفضلتك ❤️`:`شلنا ${REST[v].name} من المفضلة`)},
@@ -1665,6 +1664,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=17"></script>
+<script src="remote.js?v=18"></script>
 </body>
 </html>

@@ -5,7 +5,12 @@ const env=makeEnv();
 async function call(path,body,token){const r=await worker.fetch(new Request('http://x'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined}),env);return {s:r.status,...await r.json()}}
 function days(n){const out=[];for(let t=Date.now()+D;out.length<n;t+=D){const d=new Date(t+3*36e5);if(d.getUTCDay()<=4)out.push(d.toISOString().slice(0,10))}return out}
 const [d1]=days(1);let admin,stu,sid,other;let g=0;const gid=()=>'testgroup'+(++g);
-const order=(o={},t=stu)=>call('/orders',{group:gid(),items:{m44:2},mode:'daily',dates:[d1],pay:'wallet',total:18,...o},t);
+// pay:'fund' يحط المبلغ في المحفظة قبل الطلب ويرجّعها بعده، عشان يبقى كل فحص مستقل
+let fn=0;
+const purse=(id,v)=>{const w=env.raw.prepare('SELECT wallet FROM users WHERE id=?').get(id).wallet;if(v==null||v===w)return w;
+  env.raw.prepare('UPDATE users SET wallet=? WHERE id=?').run(v,id);env.raw.prepare("INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at,balance) VALUES(?,?,?,?,'t','t',?,?)").run(id,v-w,v>w?'topup':'withdraw','fund'+(++fn),Date.now(),v)};
+const order=async(o={},t=stu)=>{if(o.pay!=='fund')return postOrder(o,t);const id=(await st(t)).me?.id;if(!id)return postOrder({...o,pay:'wallet'},t);const w=purse(id);purse(id,w+Math.round((o.total??18)*100));const r=await postOrder({...o,pay:'wallet'},t);purse(id,w);return r};
+const postOrder=(o,t)=>call('/orders',{group:gid(),items:{m44:2},mode:'daily',dates:[d1],pay:'wallet',total:18,...o},t);
 const st=t=>call('/state',null,t);
 
 test('setup, register, activation',async()=>{
@@ -18,7 +23,7 @@ test('setup, register, activation',async()=>{
   assert.equal((await call('/register',{name:'Student B',ident:'0500000002',nid:'1000000008',pw:pw('b')})).s,409);
   other=(await call('/register',{name:'Student B',ident:'0500000002',nid:'2000000006',pw:pw('c')})).token;
   env.raw.prepare("UPDATE users SET status='pending' WHERE id=?").run(sid); // حساب غير مفعّل ما يطلب ولا ينشحن
-  assert.equal((await order({pay:'cash'})).s,403);
+  assert.equal((await order({pay:'fund'})).s,403);
 });
 test('student cannot use staff endpoints',async()=>{
   for(const [p,b] of [['/wallet',{id:sid,amount:50,ref:'cheatcheat1'}],['/students/status',{id:sid,status:'active'}],['/students/nid',{id:sid}],['/orders/status',{ids:['x'],to:'ready'}],['/staff',{}],['/reset',{id:sid,pw:pw('d')}]])assert.equal((await call(p,b,stu)).s,403,p);
@@ -57,14 +62,14 @@ test('cancel refunds once, only own pending orders',async()=>{
   assert.equal((await call('/orders/rate',{id:id2,stars:5,text:'ok'},stu)).s,200);assert.equal((await call('/orders/rate',{id:id2,stars:1},stu)).s,409);
 });
 test('weekly plan splits to the exact total',async()=>{
-  const dates=days(3);const r=await order({items:{h21:1},mode:'weekly',dates,pay:'cash',total:41.32});assert.equal(r.s,200,r.error);
+  const dates=days(3);const r=await order({items:{h21:1},mode:'weekly',dates,pay:'fund',total:41.32});assert.equal(r.s,200,r.error);
   const o=(await st(stu)).orders.filter(x=>x.mode==='weekly');assert.equal(Math.round(o.reduce((a,x)=>a+x.total,0)*100),4132);
 });
 test('Tuwaiq 25% discount on ruqaq only, stacked with the plan',async()=>{
-  assert.equal((await order({items:{q01:2},pay:'cash',total:18})).s,409);
-  assert.equal((await order({items:{q01:2},pay:'cash',total:13.5})).s,200);
-  assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(3),pay:'cash',total:32.06})).s,200);
-  assert.equal((await order({items:{b76:1},pay:'cash',total:16})).s,200);
+  assert.equal((await order({items:{q01:2},pay:'fund',total:18})).s,409);
+  assert.equal((await order({items:{q01:2},pay:'fund',total:13.5})).s,200);
+  assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(3),pay:'fund',total:32.06})).s,200);
+  assert.equal((await order({items:{b76:1},pay:'fund',total:16})).s,200);
 });
 test('ledger always equals wallet',async()=>{
   const r=env.raw.prepare("SELECT u.wallet w,(SELECT COALESCE(SUM(amount),0) FROM ledger WHERE user_id=u.id) l FROM users u").all();r.forEach(x=>assert.equal(x.w,x.l));
@@ -81,9 +86,9 @@ test('passwords: lockout, reset, forced change',async()=>{
   for(let i=0;i<6;i++)assert.equal((await call('/login',{ident:'0500000001',pw:pw('0')})).s,401);
   assert.equal((await call('/login',{ident:'0500000001',pw:pw('b')})).s,429);
   await call('/reset',{id:sid,pw:pw('e')},admin);assert.equal((await st(stu)).s,401);
-  stu=(await call('/login',{ident:'0500000001',pw:pw('e')})).token;assert.equal((await order({pay:'cash'})).s,403);
+  stu=(await call('/login',{ident:'0500000001',pw:pw('e')})).token;assert.equal((await order({pay:'fund'})).s,403);
   assert.equal((await call('/password',{old:pw('1'),pw:pw('f')},stu)).s,403);assert.equal((await call('/password',{old:pw('e'),pw:pw('f')},stu)).s,200);
-  assert.equal((await order({pay:'cash'})).s,200);
+  assert.equal((await order({pay:'fund'})).s,200);
 });
 test('staff accounts: only admin adds or blocks',async()=>{
   await call('/staff',{name:'Staff Two',ident:'0500000007',pw:pw('7')},admin);let t=(await call('/login',{ident:'0500000007',pw:pw('7')})).token;
@@ -181,7 +186,7 @@ test('restaurant account sees and changes only its own orders',async()=>{
   const mk=async(id,rest)=>{assert.equal((await call('/staff',{name:'Rest '+rest,ident:id,pw:pw('7'),rest},admin)).s,200);const t=(await call('/login',{ident:id,pw:pw('7')})).token;assert.equal((await call('/password',{old:pw('7'),pw:pw('8')},t)).s,200);return t};
   const m=await mk('0500000021','maps'),r=await mk('0500000022','ruqaq');
   const token=(await call('/login',{ident:'0500000002',pw:pw('c')})).token,uid=(await st(token)).me.id;await call('/students/status',{id:uid,status:'active'},admin);
-  const mb=(await st(m)).orders.length;assert.equal((await order({pay:'cash'},token)).s,200);
+  const mb=(await st(m)).orders.length;assert.equal((await order({pay:'fund'},token)).s,200);
   const s=await st(m),x=await st(r);assert.equal(s.me.rest,'maps');assert.equal(s.orders.length,mb+1);assert.ok(s.orders.every(o=>o.rest==='maps'));assert.ok(x.orders.every(o=>o.rest==='ruqaq'));
   assert.equal(s.users.length,0);assert.equal(s.ledger.length,0);assert.ok(s.notifs.some(n=>n.text.includes('MAPS')));assert.ok(!x.notifs.some(n=>n.text.includes('MAPS')));
   const id=s.orders.at(-1).id;assert.equal((await call('/orders/status',{ids:[id],to:'preparing'},r)).done,0);assert.equal((await call('/orders/status',{ids:[id],to:'preparing'},m)).done,1);
@@ -192,7 +197,7 @@ test('restaurant account sees and changes only its own orders',async()=>{
 test('daily stats match delivered orders and stay inside the restaurant',async()=>{
   const t=new Date(Date.now()+3*36e5).toISOString().slice(0,10),o=(await st(admin)).orders;const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;
   env.raw.prepare("UPDATE orders SET date=?,status='delivered' WHERE id=?").run(t,o.find(x=>x.rest==='maps'&&x.status==='preparing').id);env.raw.prepare("UPDATE orders SET date=? WHERE id=?").run(t,o.find(x=>x.rest==='ruqaq'&&x.status==='pending').id);
-  env.raw.exec("UPDATE meta SET v=v+1");const s=(await st(m)).stats.filter(x=>x.date===t);assert.deepEqual(s,[{date:t,rest:'maps',status:'delivered',pay:'cash',n:1,t:18}]);
+  env.raw.exec("UPDATE meta SET v=v+1");const s=(await st(m)).stats.filter(x=>x.date===t);assert.deepEqual(s,[{date:t,rest:'maps',status:'delivered',pay:'wallet',n:1,t:18}]);
   assert.ok((await st(admin)).stats.some(x=>x.date===t&&x.rest==='ruqaq'));assert.equal((await st(stu)).stats?.length||0,0);
 });
 test('menu info is public without personal data',async()=>{const r=await call('/');assert.deepEqual(Object.keys(r).sort(),['email','ok','pop','ratings','s','service'])});
@@ -266,12 +271,13 @@ test('zero webhook: signed, verified with zero, and only once',()=>withZero(asyn
   assert.equal(await hook({event:'order.paid',data:{paylinkId:'someone-else'}}),200);assert.equal(await hook({event:'order.cancelled',data:{}}),200);delete env.ZERO_HOOK;
 }));
 /* ---------- سلة من أكثر من مطعم ---------- */
-const mix={items:{q01:2,m44:1,'q01|TW':1},mode:'weekly',pay:'cash'}; // رقاق (9×2+15)=33 بخصم 25%، و MAPS 9
+const mix={items:{q01:2,m44:1,'q01|TW':1},mode:'weekly',pay:'wallet'}; // رقاق (9×2+15)=33 بخصم 25%، و MAPS 9
 test('one cart, two restaurants: each gets its own orders and exact share',async()=>{
   const dates=days(3),g=99*3,net=99-24.75+27,total=Math.round((net-Math.round(net*5)/100)*100)/100,id=gid();
   const w=(await call('/register',{name:'Student M',ident:'0500000077',nid:'1000000214',pw:pw('d')}));assert.equal(w.s,200,w.error);
   env.raw.prepare("UPDATE users SET status='active' WHERE ident='0500000077'").run();const t=w.token,buyIt=()=>call('/orders',{group:id,...mix,dates,total},t);
   assert.equal((await call('/orders',{group:gid(),...mix,dates,total:total-1},t)).s,409);
+  const mid=(await st(t)).me.id;purse(mid,Math.round(total*100));
   const r=await Promise.all([buyIt(),buyIt()]);r.forEach(x=>assert.equal(x.s,200,x.error));assert.equal((await buyIt()).s,200);
   const o=(await st(t)).orders;assert.equal(o.length,6);assert.equal(new Set(o.map(x=>x.code)).size,6);assert.deepEqual([...new Set(o.map(x=>x.groupId))],[id]);
   const sum=k=>Math.round(o.filter(x=>x.rest===k).reduce((a,x)=>a+x.total,0)*100)/100;
@@ -291,8 +297,9 @@ test('a whole month from four restaurants stays inside the free database limit',
   const t=(await call('/login',{ident:'0500000077',pw:pw('d')})).token,dates=days(20);let n=0;const real=env.DB.batch,e={...env,DB:{...env.DB,batch:l=>{n+=l.length;return real(l)}}};
   const E=globalThis.EC_MENU,items=Object.fromEntries(Object.keys(E.REST).map(k=>[E.MENU.find(m=>m.cat===k).id,1])),one=Object.keys(items).map(i=>[E.RESTOF[i],E.PRICES[i]*dates.length]);
   const r2=x=>Math.round((x+Number.EPSILON)*100)/100,net=r2(one.reduce((a,[k,v])=>a+(E.REST[k].off?r2(v-r2(v*E.REST[k].off.pct)):v),0)),total=r2(net-r2(net*E.planPct(dates.length)));
-  const r=await worker.fetch(new Request('http://x/orders',{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({group:gid(),items,mode:'monthly',dates,pay:'cash',total})}),e),j=await r.json();
-  assert.equal(r.status,200,j.error);assert.ok(n<=12,'statements '+n);assert.equal((await st(t)).orders.filter(x=>x.mode==='monthly').length,dates.length*4);
+  const mid=(await st(t)).me.id,was=purse(mid);purse(mid,Math.round(total*100));
+  const r=await worker.fetch(new Request('http://x/orders',{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({group:gid(),items,mode:'monthly',dates,pay:'wallet',total})}),e),j=await r.json();
+  assert.equal(r.status,200,j.error);assert.ok(n<=12,'statements '+n);assert.equal((await st(t)).orders.filter(x=>x.mode==='monthly').length,dates.length*4);assert.equal(purse(mid),0);purse(mid,was);
 });
 test('mailjet sends from the domain, and falls back when it refuses',async()=>{
   const old=globalThis.fetch,sent=[];let ok=true;globalThis.fetch=async(u,o)=>{assert.equal(String(u),'https://api.mailjet.com/v3.1/send');sent.push([o.headers.Authorization,JSON.parse(o.body).Messages[0]]);return Response.json(ok?{Messages:[{Status:'success'}]}:{Messages:[{Status:'error',Errors:[{ErrorCode:'x'}]}]},{status:ok?200:401})};
@@ -305,7 +312,8 @@ test('mailjet sends from the domain, and falls back when it refuses',async()=>{
 test('a new student orders right after registering, a blocked one is out',async()=>{
   const r=await call('/register',{name:'Student New',ident:'0500000451',nid:'1000000016',pw:pw('7')});
   assert.ok(r.token,r.error);const id=(await st(r.token)).me.id;
-  const o=await order({pay:'cash'},r.token);assert.equal(o.error,undefined);
+  const o=await order({pay:'fund'},r.token);assert.equal(o.error,undefined);
+  assert.equal((await order({pay:'cash'},r.token)).s,400); // ما فيه دفع عند الاستلام
   await call('/students/status',{id,status:'blocked'},admin);
-  assert.equal((await order({pay:'cash'},r.token)).s,401);
+  assert.equal((await order({pay:'fund'},r.token)).s,401);
 });

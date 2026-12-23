@@ -393,7 +393,7 @@ async function route(req,env){
 
   /* ---------- student ---------- */
   if(!isStaff){
-    if(at('POST','/orders'))return placeOrder(db,me,body,body.pay==='cash'?'cash':body.pay==='wallet'?'wallet':bad('اختر طريقة الدفع.'));
+    if(at('POST','/orders'))return placeOrder(db,me,body,body.pay==='wallet'?'wallet':bad('اختر طريقة الدفع.'));
     if(at('POST','/pay')){
       if(!zeroOn(env))bad('الدفع الإلكتروني غير متاح الآن.',503);
       const gid=group(body),old=await q('SELECT * FROM payments WHERE id=?',gid).first();
