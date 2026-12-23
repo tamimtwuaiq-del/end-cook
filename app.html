@@ -1081,7 +1081,7 @@ function homePanel(u){const d=nextPickup();
    <div class="hp-pics" aria-hidden="true">${['b10','m44','h62','q01'].map(id=>`<img src="assets/food/${mby(id).img}.jpg" alt="" decoding="async">`).join('')}</div></section>`;
 }
 function cartBar(u,c){const P=priceCart(u,c);if(!P.count)return '';const ks=cartRests(c);
-  return `<button class="cartbar brand" style="--rc:${ks.length>1?'var(--pri)':REST[ks[0]].color}" data-a="nav" data-v="cart"><span class="cn">${P.count}</span><span>عرض السلة · <bdi>${restsName(ks)}</bdi></span><span class="ct">${money(P.perNet)}</span></button>`}
+  return `<button class="cartbar brand" style="--rc:${ks.length>1?'#D94304':REST[ks[0]].color}" data-a="nav" data-v="cart"><span class="cn">${P.count}</span><span>عرض السلة · <bdi>${restsName(ks)}</bdi></span><span class="ct">${money(P.perNet)}</span></button>`}
 function vHome(u){
   const c=getCart(u);const act=activeOrders(u.id);const q=(UI.q||'').trim();const t=UI.type||'all';
   const favs=u.favs||[];const keys=Object.keys(REST).sort((a,b)=>favs.includes(b)-favs.includes(a));
@@ -1156,7 +1156,7 @@ function vCart(u){
      :`<div class="row between"><span class="chip danger mono">${esc(c.promo)}</span><span class="small grow" style="color:var(--red)">${P.ps.err}</span><button class="link small" data-a="removePromo">إزالة</button></div>`)
     :`<div class="promo"><input class="inp" id="promo" placeholder="EC10" dir="ltr" maxlength="12" value="${esc(UI.promoIn||'')}"><button class="btn btn-ghost" data-a="applyPromoIn">تطبيق</button></div>`;
   return `<div class="page-head" style="max-width:1100px;margin:0 auto 20px"><div class="row"><button class="icon-btn" ${many?'data-a="nav" data-v="home"':`data-a="openRest" data-v="${k}"`} aria-label="رجوع">${ic('chevR',20,2.4)}</button><div><h1>السلة والدفع</h1></div></div></div>
-  <div class="cwrap brand" style="--rc:${many?'var(--pri)':r.color}">
+  <div class="cwrap brand" style="--rc:${many?'#D94304':r.color}">
    <section style="display:flex;flex-direction:column;gap:16px;min-width:0">
     ${ks.map(k=>`<div class="card"><div class="row between"><div class="row">${rlogo(k,44)}<div><b><bdi>${REST[k].name}</bdi></b></div></div><button class="link small" data-a="openRest" data-v="${k}">+ أضف أصناف</button></div>
      <div class="mt12">${P.lines.filter(l=>l.cat===k).map(l=>`<div class="cline2"><span class="ce">${l.emoji}${fim(MENU_BY[l.id])}</span><div class="cn"><b>${MENU_BY[l.id].name}</b>${l.opt?`<small>${l.opt}</small>`:''}<small class="mono">${l.price} × ${l.qty} = ${r2(l.price*l.qty)} ر.س</small></div>
