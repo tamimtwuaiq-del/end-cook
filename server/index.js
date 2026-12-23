@@ -318,8 +318,8 @@ async function route(req,env){
     await hit('reg:'+ip,300,HOUR,'محاولات كثيرة من نفس الشبكة. جرّب بعد % دقيقة.');
     const id=ident(body.ident);
     if(mailOn(env))await useTicket(id);
-    const u=await makeUser({role:'student',name:str(body.name,3,60,'اكتب اسمك الكامل.'),id,nidv:nid(body.nid),pw:mailOn(env)?'':checkPw(body.pw),status:'pending'});
-    await db.batch([notify('staff','طالب جديد ينتظر التفعيل: '+String(body.name).trim().slice(0,60),'info'),staffVer()]);
+    const u=await makeUser({role:'student',name:str(body.name,3,60,'اكتب اسمك الكامل.'),id,nidv:nid(body.nid),pw:mailOn(env)?'':checkPw(body.pw),status:'active'}); // يطلب مباشرة. المشرف يقدر يوقف أي حساب
+    await db.batch([notify('staff','طالب جديد: '+String(body.name).trim().slice(0,60),'info'),staffVer()]);
     return newSession(u);
   }
   if(at('POST','/setup')){

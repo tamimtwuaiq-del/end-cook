@@ -14,9 +14,10 @@ test('setup, register, activation',async()=>{
   assert.equal((await call('/setup',{code:'local-setup',name:'Admin Two',ident:'0500000008',pw:pw('a')})).s,409);
   assert.equal((await call('/register',{name:'Student A',ident:'0500000001',nid:'1234567890',pw:pw('b')})).s,400);
   stu=(await call('/register',{name:'Student A',ident:'0500000001',nid:'1000000008',pw:pw('b'),role:'staff',admin:1,status:'active'})).token;
-  const s=await st(stu);sid=s.me.id;assert.equal(s.me.role,'student');assert.equal(s.me.status,'pending');assert.equal(s.me.admin,false);
+  const s=await st(stu);sid=s.me.id;assert.equal(s.me.role,'student');assert.equal(s.me.status,'active');assert.equal(s.me.admin,false);
   assert.equal((await call('/register',{name:'Student B',ident:'0500000002',nid:'1000000008',pw:pw('b')})).s,409);
   other=(await call('/register',{name:'Student B',ident:'0500000002',nid:'2000000006',pw:pw('c')})).token;
+  env.raw.prepare("UPDATE users SET status='pending' WHERE id=?").run(sid); // حساب غير مفعّل ما يطلب ولا ينشحن
   assert.equal((await order({pay:'cash'})).s,403);
 });
 test('student cannot use staff endpoints',async()=>{
@@ -112,7 +113,7 @@ test('email: register needs a verified address',async()=>{
   assert.equal((await ec('/verify',{ident:'e@school.sa',code:c})).s,410);
   assert.equal((await ec('/register',{name:'Thief',ident:'other@school.sa',ticket:v.ticket,nid:'1000000008'})).s,403);
   const r=await ec('/register',{name:'Student E',ident:'e@school.sa',ticket:v.ticket,nid:'1000000008'});assert.equal(r.s,200,r.error);
-  const s=await ec('/state',null,r.token);assert.equal(s.me.status,'pending');assert.equal(s.me.role,'student');assert.equal(s.me.hasPw,false);assert.equal(s.email,true);
+  const s=await ec('/state',null,r.token);assert.equal(s.me.status,'active');assert.equal(s.me.role,'student');assert.equal(s.me.hasPw,false);assert.equal(s.email,true);
   for(const p of ['b','0'])assert.equal((await ec('/login',{ident:'e@school.sa',pw:pw(p)})).s,401);
 });
 test('email: five wrong tries kill the code, expiry works',async()=>{
@@ -300,4 +301,11 @@ test('mailjet sends from the domain, and falls back when it refuses',async()=>{
     assert.equal(await go({EMAIL:{send:async()=>{throw new Error('plan')}}},'a@s.sa'),200);assert.equal(sent[0][0],'Basic '+btoa('k:s'));assert.equal(sent[0][1].From.Email,'login@endcook.com');
     ok=false;assert.equal(await go({},'b@s.sa'),502);assert.equal(await go({GMAIL_PASS:'x',MAIL_FROM:'o@gmail.com',SMTP_CONNECT:()=>{g++;throw new Error('no')}},'c@s.sa'),502);assert.equal(g,1);
   }finally{globalThis.fetch=old}
+});
+test('a new student orders right after registering, a blocked one is out',async()=>{
+  const r=await call('/register',{name:'Student New',ident:'0500000451',nid:'1000000016',pw:pw('7')});
+  assert.ok(r.token,r.error);const id=(await st(r.token)).me.id;
+  const o=await order({pay:'cash'},r.token);assert.equal(o.error,undefined);
+  await call('/students/status',{id,status:'blocked'},admin);
+  assert.equal((await order({pay:'cash'},r.token)).s,401);
 });
