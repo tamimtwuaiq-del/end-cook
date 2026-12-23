@@ -45,13 +45,21 @@ function same(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.l
 const gmail = env=>!!(env.GMAIL_PASS&&env.MAIL_FROM);
 // EMAIL: خدمة Cloudflare من الدومين الرسمي، ولها الأولوية على Gmail
 const cfMail = env=>!!(env.EMAIL&&env.CODE_FROM);
-const mailOn = env=>cfMail(env)||gmail(env)||!!(env.BREVO_KEY&&env.MAIL_FROM);
+// Mailjet المجاني: 200 رسالة في اليوم، من login@endcook.com. السر بصيغة key:secret
+const mailjet = env=>/^[^:\s]+:[^:\s]+$/.test((env.MAILJET_KEY||'').trim())&&!!env.CODE_FROM;
+const mailOn = env=>cfMail(env)||mailjet(env)||gmail(env)||!!(env.BREVO_KEY&&env.MAIL_FROM);
 async function sendCode(env,to,code){
   const subject=`${code} رمز End Cook`,text=`رمز الدخول: ${code}\nصالح 10 دقايق. لا تعطيه أحد.`,
     html=`<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;text-align:center;padding:24px;color:#37323E"><p style="font-size:16px">رمز الدخول إلى End Cook</p><p dir="ltr" style="font-size:34px;font-weight:bold;letter-spacing:8px;margin:16px 0">${code}</p><p style="font-size:14px;color:#76707E">صالح 10 دقايق. لا تعطيه أحد.</p></div>`;
   let why;
   try{
-    if(cfMail(env)){const x=await env.EMAIL.send({to,from:{email:env.CODE_FROM,name:'End Cook'},subject,text,html});console.log('mail accepted:',x.messageId);return}
+    if(cfMail(env))try{const x=await env.EMAIL.send({to,from:{email:env.CODE_FROM,name:'End Cook'},subject,text,html});console.log('mail accepted: cloudflare',x.messageId);return}
+      catch(e){if(!mailjet(env)&&!gmail(env))throw e;console.error('cloudflare mail failed, trying next:',e.code||e.message)}
+    if(mailjet(env))try{
+      const r=await fetch('https://api.mailjet.com/v3.1/send',{method:'POST',headers:{Authorization:'Basic '+btoa(env.MAILJET_KEY.trim()),'Content-Type':'application/json'},body:JSON.stringify({Messages:[{From:{Email:env.CODE_FROM,Name:'End Cook'},To:[{Email:to}],Subject:subject,TextPart:text,HTMLPart:html,TrackOpens:'disabled',TrackClicks:'disabled'}]}),signal:AbortSignal.timeout(10000)}),d=await r.json().catch(()=>({}));
+      if(r.ok&&d.Messages?.[0]?.Status==='success'){console.log('mail accepted: mailjet');return}
+      throw new Error('mailjet '+r.status+' '+(d.Messages?.[0]?.Errors?.[0]?.ErrorCode||d.ErrorMessage||''));
+    }catch(e){if(!gmail(env))throw e;console.error('mailjet failed, trying gmail:',e.message)}
     if(gmail(env)){const ok=await smtp({user:env.MAIL_FROM.trim(),pass:env.GMAIL_PASS.replace(/\s/g,''),connect:env.SMTP_CONNECT},{to,subject,text,html});console.log('mail accepted:',ok);return}
     const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_KEY,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({sender:{name:'End Cook',email:env.MAIL_FROM},to:[{email:to}],subject,textContent:text,htmlContent:html})});
     if(r.ok)return;why='brevo '+r.status;
@@ -76,16 +84,16 @@ const mask = n=>n[0]+'••••••'+n.slice(-3);
 function priceOrder(b){
   const items=Object.entries(b.items&&typeof b.items==='object'?b.items:{});
   if(!items.length||items.length>30)bad('السلة فارغة أو كبيرة جداً.');
-  const rest=RESTOF[items[0][0].split('|')[0]];let per=0,lines=[];
+  const by={};let per=0;
   for(const [key,q] of items){
     const id=key.split('|')[0];
-    if(!Object.hasOwn(PRICES,key)||RESTOF[id]!==rest)bad('في السلة صنف غير متوفر. حدّث الصفحة.');
+    if(!Object.hasOwn(PRICES,key))bad('في السلة صنف غير متوفر. حدّث الصفحة.');
     if(!Number.isInteger(q)||q<1||q>20)bad('الكمية غير صحيحة.');
     const m=BY[id],ch=(OPTS[id]?.c||[]).find(c=>c[0]===(key.split('|')[1]||'\0'));
-    per+=PRICES[key]*q;
-    lines.push({id,key,name:NAMES[key],emoji:m.emoji,qty:q,price:PRICES[key],kcal:m.kcal==null||(ch&&ch[3]==null)?null:m.kcal+(ch?ch[3]:0)});
+    const R=by[RESTOF[id]]=by[RESTOF[id]]||{rest:RESTOF[id],per:0,lines:[]};R.per+=PRICES[key]*q;
+    R.lines.push({id,key,name:NAMES[key],emoji:m.emoji,qty:q,price:PRICES[key],kcal:m.kcal==null||(ch&&ch[3]==null)?null:m.kcal+(ch?ch[3]:0)});
   }
-  per=r2(per);
+  const parts=Object.values(by).sort((a,b)=>a.rest<b.rest?-1:1);parts.forEach(R=>{R.per=r2(R.per);per+=R.per});per=r2(per);
   if(!Object.hasOwn(MAX_DAYS,b.mode))bad('نوع الجدولة غير صحيح.');
   const now=Date.now(),dates=[...new Set(Array.isArray(b.dates)?b.dates:[])].sort();
   if(!dates.length||dates.length>MAX_DAYS[b.mode])bad('اختر يوم الاستلام.');
@@ -94,8 +102,10 @@ function priceOrder(b){
     if(breakAt(d)-now<=CUTOFF)bad('أُقفل الطلب لهذه الفسحة. اختر يوماً ثانياً.');
     if(breakAt(d)-now>SPAN[b.mode]*DAY)bad('يوم الاستلام بعيد جداً.');
   }
-  const gross=r2(per*dates.length),off=REST[rest].off,net=off?r2(gross-r2(gross*off.pct)):gross,afterPlan=r2(net-r2(net*planPct(dates.length)));
-  return {rest,lines,per,dates,gross,afterPlan};
+  // خصم كل مطعم على أصنافه، ثم خصم الأيام على المجموع
+  parts.forEach(R=>{const g=r2(R.per*dates.length),off=REST[R.rest].off;R.net=off?r2(g-r2(g*off.pct)):g});
+  const gross=r2(per*dates.length),net=r2(parts.reduce((a,R)=>a+R.net,0)),afterPlan=r2(net-r2(net*planPct(dates.length)));
+  return {parts,per,dates,gross,net,afterPlan};
 }
 
 const sar = h=>h/100;
@@ -114,24 +124,32 @@ async function quote(db,u,body){
   if(body.total!==total)bad('الأسعار تغيّرت. حدّث الصفحة وجرّب مرة ثانية.',409);
   return {P,promo,total};
 }
+// سلة من أكثر من مطعم: لكل مطعم طلب لكل يوم، ومعرّفها gid ثم gid.rest. المدى يجمعهم كلهم
+const GROUP="group_id>=? AND group_id<?",inGroup=g=>[g,g+'/'];
 async function placeOrder(db,u,body,pay){
   const q=(s,...a)=>db.prepare(s).bind(...a),now=Date.now();
   if(u.status!=='active')bad('حسابك ينتظر تفعيل البوفية. راجعهم ومعك هويتك.',403);
-  const gid=group(body),prev=await q('SELECT COUNT(*) n,SUM(total) t,MIN(user_id) u FROM orders WHERE group_id=?',gid).first();
+  const gid=group(body),prev=await q('SELECT COUNT(*) n,SUM(total) t,MIN(user_id) u FROM orders WHERE '+GROUP,...inGroup(gid)).first();
   if(prev.n)return prev.u===u.id?{ok:true,n:prev.n,total:sar(prev.t)}:bad('طلب غير صالح.');
   const {P,promo,total}=await quote(db,u,body);
-  const T=Math.round(total*100),n=P.dates.length,each=Math.round(T/n),sub=Math.round(P.per*100),note=String(body.note||'').trim().slice(0,200),hist=JSON.stringify([{s:'pending',at:now}]);
+  const T=Math.round(total*100),n=P.dates.length,note=String(body.note||'').trim().slice(0,200),hist=JSON.stringify([{s:'pending',at:now}]);
+  // نصيب كل مطعم من الإجمالي بنسبة أصنافه، والأخير ياخذ الباقي عشان المجموع يطابق بالهللة
+  let left=T;P.parts.forEach((R,i)=>{R.T=i===P.parts.length-1?left:Math.round(T*R.net/P.net);left-=R.T});
   for(let i=0;;i++){
-    const st=[];
+    const st=[],rows=[];
     if(pay==='wallet'&&T>0)st.push(q('UPDATE users SET wallet=wallet-? WHERE id=?',T,u.id),q("INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at,balance) SELECT id,?,'order',?,id,name,?,wallet FROM users WHERE id=?",-T,gid,now,u.id));
-    P.dates.forEach((d,j)=>st.push(q('INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,promo,date,mode,pay,note,code,created_at,history) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-      'ORD-'+digits(6),gid,u.id,P.rest,JSON.stringify(P.lines),sub,j===n-1?T-each*(n-1):each,promo,d,body.mode,pay,note,pickCode(),now,hist)));
-    st.push(q("INSERT INTO notifs(target,text,kind,at) VALUES(?,?,'new',?)",'staff:'+P.rest,`طلب جديد من ${u.name} (${u.no}) — ${REST[P.rest].name} · ${n===1?'يوم واحد':n===2?'يومان':n+' أيام'}`,now),
+    P.parts.forEach((R,k)=>{
+      const each=Math.floor(R.T/n);
+      P.dates.forEach((d,j)=>rows.push(['ORD-'+digits(6),k?gid+'.'+R.rest:gid,R.rest,JSON.stringify(R.lines),Math.round(R.per*100),j===n-1?R.T-each*(n-1):each,d,pickCode()]));
+      st.push(q("INSERT INTO notifs(target,text,kind,at) VALUES(?,?,'new',?)",'staff:'+R.rest,`طلب جديد من ${u.name} (${u.no}) — ${REST[R.rest].name} · ${n===1?'يوم واحد':n===2?'يومان':n+' أيام'}`,now));
+    });
+    // كل الطلبات بأمر واحد: الخطة المجانية تسمح بـ50 أمر في المرة
+    st.push(q("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,promo,date,mode,pay,note,code,created_at,history) SELECT value->>0,value->>1,?,value->>2,value->>3,value->>4,value->>5,?,value->>6,?,?,?,value->>7,?,? FROM json_each(?)",u.id,promo,body.mode,pay,note,now,hist,JSON.stringify(rows)),
       q("UPDATE meta SET v=v+1 WHERE k='staff_ver'"),q('UPDATE users SET ver=ver+1 WHERE id=?',u.id));
     try{await db.batch(st);return {ok:true,n,total}}
     catch(e){
       if(/CHECK/.test(e.message))bad('رصيد المحفظة ما يكفي. اشحن من البوفية أو ادفع عند الاستلام.',402);
-      if(/UNIQUE/.test(e.message)){if((await q('SELECT COUNT(*) n FROM orders WHERE group_id=? AND user_id=?',gid,u.id).first()).n)return {ok:true,n,total};if(i<4)continue}
+      if(/UNIQUE/.test(e.message)){if((await q('SELECT COUNT(*) n FROM orders WHERE '+GROUP+' AND user_id=?',...inGroup(gid),u.id).first()).n)return {ok:true,n,total};if(i<4)continue}
       throw e;
     }
   }
@@ -167,15 +185,28 @@ async function settle(env,p){
   }
   const b=JSON.parse(p.body),u=await q('SELECT * FROM users WHERE id=?',p.user_id).first();let to='ordered';
   try{await placeOrder(db,u,b,'wallet')}
-  catch(e){if(!(e instanceof Err))throw e;if(!(await q('SELECT 1 x FROM orders WHERE group_id=?',p.id).first()))to='wallet'}
+  catch(e){if(!(e instanceof Err))throw e;if(!(await q('SELECT 1 x FROM orders WHERE '+GROUP,...inGroup(p.id)).first()))to='wallet'}
   const r=await q("UPDATE payments SET state=? WHERE id=? AND state='paid'",to,p.id).run();
   if(r.meta.changes&&to==='wallet')await db.batch([q("INSERT INTO notifs(target,text,kind,at) VALUES(?,?,'info',?)",u.id,`وصل دفعك بعد إقفال الطلب، فأضفنا ${sar(p.base).toFixed(2)} ر.س لمحفظتك.`,now),q('UPDATE users SET ver=ver+1 WHERE id=?',u.id)]);
   return to;
 }
 
+// إشعار زيرو (order.paid): نتحقق من التوقيع، ثم settle يسأل زيرو نفسها. الإشعار وحده ما يأكد شيء
+async function zeroHook(req,env){
+  const secret=(env.ZERO_HOOK||'').trim(),sig=(req.headers.get('X-Zero-Signature')||'').replace(/^sha256=/i,'').toLowerCase(),raw=await req.text();
+  if(!secret||raw.length>65536)bad('غير متاح.',404);
+  const k=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  if(!same(sig,hex(await crypto.subtle.sign('HMAC',k,enc.encode(raw)))))bad('توقيع غير صحيح.',401);
+  let e;try{e=JSON.parse(raw)}catch{bad('طلب غير صالح.')}
+  const p=e.event==='order.paid'&&await env.DB.prepare('SELECT * FROM payments WHERE link=?').bind(String(e.data?.paylinkId||'')).first();
+  if(!p)return {ok:true}; // حدث ثاني أو رابط مو من المنصة
+  if(await settle(env,p)==='open')bad('لم يتأكد بعد.',503); // زيرو تعيد الإرسال، والمراجعة الدورية احتياط
+  return {ok:true};
+}
+
 /* ---------- shapes sent to the app ---------- */
 const userOut = u=>{const p=JSON.parse(u.prefs||'{}');return {id:u.id,role:u.role,admin:!!u.admin,rest:p.rest||'',name:u.name,identifier:u.ident,kind:u.ident.includes('@')?'email':'phone',nid:u.nid_mask,studentNo:u.no,status:u.status,mustChange:!!u.must_change,hasPw:!!u.pw,wallet:sar(u.wallet),allergies:p.allergies||[],favs:p.favs||[],createdAt:u.created_at,lastLogin:u.last_login}};
-const orderOut = o=>({id:o.id,groupId:o.group_id,userId:o.user_id,userName:o.user_name,studentNo:o.user_no,rest:o.rest,items:JSON.parse(o.items),subtotal:sar(o.subtotal),total:sar(o.total),discount:sar(o.subtotal-o.total),promo:o.promo,date:o.date,brk:'b1',mode:o.mode,pay:o.pay,note:o.note,status:o.status,code:o.code,createdAt:o.created_at,history:JSON.parse(o.history),rating:o.stars?{stars:o.stars,text:o.review||'',at:o.rated_at}:undefined});
+const orderOut = o=>({id:o.id,groupId:o.group_id.split('.')[0],userId:o.user_id,userName:o.user_name,studentNo:o.user_no,rest:o.rest,items:JSON.parse(o.items),subtotal:sar(o.subtotal),total:sar(o.total),discount:sar(o.subtotal-o.total),promo:o.promo,date:o.date,brk:'b1',mode:o.mode,pay:o.pay,note:o.note,status:o.status,code:o.code,createdAt:o.created_at,history:JSON.parse(o.history),rating:o.stars?{stars:o.stars,text:o.review||'',at:o.rated_at}:undefined});
 const ledgerOut = l=>({id:l.id,userId:l.user_id,userName:l.user_name,studentNo:l.user_no,amount:sar(l.amount),kind:l.kind,ref:l.ref,by:l.by_name,at:l.at,balance:l.balance==null?null:sar(l.balance)});
 const notifOut = n=>({id:String(n.id),text:n.text,kind:n.kind,at:n.at,read:!!n.read});
 const ORDER_SQL = 'SELECT o.*,u.name user_name,u.no user_no FROM orders o JOIN users u ON u.id=o.user_id ';
@@ -204,6 +235,7 @@ export default {
     const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...cors,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     try{
       if(!env.APP_SECRET||env.APP_SECRET.length<24)throw new Error('APP_SECRET missing');
+      if(req.method==='POST'&&new URL(req.url).pathname==='/zero/hook')return json(await zeroHook(req,env));
       return json(await route(req,env));
     }catch(e){
       if(e instanceof Err)return json({error:e.message},e.status);
@@ -321,15 +353,16 @@ async function route(req,env){
   if(at('GET','/state')){
     const sv=isStaff?(await q("SELECT v FROM meta WHERE k='staff_ver'").first()).v:0,ver=`${me.id}.${me.ver}.${sv}.${isoKSA(now)}.${+zeroOn(env)}`;
     if(url.searchParams.get('v')===ver)return {ver,same:true};
-    const [orders,notifs,ledger,sessions,users,stats]=await Promise.all([
+    const [orders,notifs,ledger,sessions,users,stats,pays]=await Promise.all([
       isStaff?q(ORDER_SQL+"WHERE o.date>=? AND (?='' OR o.rest=?) ORDER BY o.created_at LIMIT 3000",isoKSA(now-7*DAY),mine,mine).all():q(ORDER_SQL+'WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 200',me.id).all(),
       q(`SELECT * FROM notifs WHERE ${tgt} ORDER BY id DESC LIMIT 40`,...tArg).all(),
       mine?{results:[]}:isStaff?q(LEDGER_SQL+"WHERE l.kind IN('topup','withdraw') ORDER BY l.id DESC LIMIT 200").all():q(LEDGER_SQL+'WHERE l.user_id=? ORDER BY l.id DESC LIMIT 40',me.id).all(),
       q('SELECT * FROM sessions WHERE user_id=? AND expires_at>?',me.id,now).all(),
       isStaff&&!mine?q("SELECT * FROM users WHERE role='student' OR ?=1 ORDER BY name",me.admin).all():{results:[]},
-      isStaff?q("SELECT date,rest,status,pay,COUNT(*) n,SUM(total) t FROM orders WHERE date BETWEEN ? AND ? AND status<>'cancelled' AND (?='' OR rest=?) GROUP BY date,rest,status,pay",isoKSA(now-29*DAY),isoKSA(now),mine,mine).all():{results:[]}]);
+      isStaff?q("SELECT date,rest,status,pay,COUNT(*) n,SUM(total) t FROM orders WHERE date BETWEEN ? AND ? AND status<>'cancelled' AND (?='' OR rest=?) GROUP BY date,rest,status,pay",isoKSA(now-29*DAY),isoKSA(now),mine,mine).all():{results:[]},
+      isStaff?{results:[]}:q("SELECT id,base,charge,paid_at FROM payments WHERE user_id=? AND state IN('paid','ordered') ORDER BY created_at DESC LIMIT 200",me.id).all()]);
     const a=await aggregates(db);
-    return {ver,email:mailOn(env),online:zeroOn(env),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
+    return {ver,email:mailOn(env),online:zeroOn(env),pays:Object.fromEntries(pays.results.map(p=>[p.id,{fee:sar(p.charge-p.base),at:p.paid_at}])),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
       sessions:sessions.results.map(s=>({id:s.hash.slice(0,16),current:s.hash===th,startedAt:s.started_at,expiresAt:s.expires_at,device:s.device})),pop:a.pop,ratings:a.ratings,stats:stats.results.map(x=>({...x,t:sar(x.t)}))};
   }
   if(at('POST','/logout')){await q('DELETE FROM sessions WHERE hash=?',th).run();return {ok:true}}
@@ -367,7 +400,7 @@ async function route(req,env){
       if(old)return old.user_id===me.id?{url:old.url,charge:sar(old.charge),state:old.state}:bad('طلب غير صالح.');
       await hit('pay:'+me.id,12,HOUR,'محاولات كثيرة. جرّب بعد % دقيقة.');
       const {total,promo}=await quote(db,me,body);if(total<=0)bad('المبلغ غير صحيح.');
-      const charge=payTotal(total),l=await zero(env,'/paylinks/quick',{title:'طلب End Cook',amount:charge,currency:'SAR',metadata:{group:gid}});
+      const charge=payTotal(total),l=await zero(env,'/paylinks/quick',{title:'طلب End Cook',amount:charge,currency:'SAR',redirect_url:env.SITE_ORIGIN.split(',')[0]+'/app.html',metadata:{group:gid}});
       if(!/^[\w-]{6,64}$/.test(l.paylinkId||'')||!/^https:\/\/(00pays\.com|zero\.com\.sa)\//.test(l.url||''))throw new Error('zero: bad link');
       const keep=JSON.stringify({group:gid,items:body.items,mode:body.mode,dates:body.dates,note:String(body.note||'').trim().slice(0,200),promo,total});
       await q('INSERT OR IGNORE INTO payments(id,user_id,link,url,body,base,charge,created_at) VALUES(?,?,?,?,?,?,?,?)',gid,me.id,l.paylinkId,l.url,keep,Math.round(total*100),Math.round(charge*100),now).run();

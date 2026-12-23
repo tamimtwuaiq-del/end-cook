@@ -28,7 +28,7 @@ function pull(force){
       if(tok!==R.tok)return;
       if(R.off){R.off=false;toast('رجع الاتصال','info')}
       if(d.same)return;
-      const first=!S.sessions[SID],was=me();R.ver=d.ver;R.mail=!!d.email;UI.online=!!d.online;if(was&&(was.status!==d.me.status||was.wallet!==d.me.wallet))UI.cartErr='';R.ledger=d.ledger;R.pop=d.pop;R.ratings=d.ratings;R.stats=d.stats||null;UI.auth=false;
+      const first=!S.sessions[SID],was=me();R.ver=d.ver;R.mail=!!d.email;UI.online=!!d.online;UI.pays=d.pays||{};if(was&&(was.status!==d.me.status||was.wallet!==d.me.wallet))UI.cartErr='';R.ledger=d.ledger;R.pop=d.pop;R.ratings=d.ratings;R.stats=d.stats||null;UI.auth=false;
       S.users=Object.fromEntries([...d.users,d.me].map(u=>[u.id,u]));
       S.orders=d.me.role==='staff'?d.orders:d.orders.reverse();
       S.notifs={[target(d.me)]:d.notifs};
@@ -56,7 +56,7 @@ async function act(path,body,ok){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 
 /* ---------- online payment ---------- */
-// صفحة الدفع تنفتح لحالها، ونسأل الخادم لين يتأكد. لو قفل الطالب التطبيق، الخادم يكمل بدونه
+// الطالب ينتقل لصفحة زيرو ويرجع هنا بعد الدفع. الرابط ما يأكد شيء، الخادم هو اللي يتأكد من زيرو
 const PAYING='ec.paying';
 R.paying=LS.get(PAYING,null);
 function setPaying(p){R.paying=p;p?LS.set(PAYING,p):localStorage.removeItem(PAYING)}
@@ -64,8 +64,8 @@ const PAYMARKS=`<div class="pay-marks" dir="ltr"><span role="img" aria-label="م
 const payPage=(html,back=true)=>{$('#modal').innerHTML=`<div class="payp" role="dialog" aria-modal="true" aria-label="الدفع"><div class="pay-top">${EC_LOGO('sm')}${back?`<button class="icon-btn" data-a="closeModal" aria-label="رجوع">${ic('x',19)}</button>`:''}</div>${html}</div>`};
 // 1) المراجعة
 function payReview(){
-  const u=me(),c=getCart(u),P=priceCart(u,c),k=cartRest(c),due=payTotal(P.total),n=P.dates.length;
-  payPage(`<div class="pay-in"><section class="pay-sum"><div class="pay-rest">${rlogo(k,46)}<div><b><bdi>${REST[k].name}</bdi></b><div class="small muted">${n===1?fmtDate(P.dates[0]):plural(n,'يوم واحد','يومان',n>10?'يوم':'أيام')} · <span class="mono">08:30</span></div></div></div>
+  const u=me(),c=getCart(u),P=priceCart(u,c),ks=cartRests(c),due=payTotal(P.total),n=P.dates.length;
+  payPage(`<div class="pay-in"><section class="pay-sum"><div class="pay-rest">${ks.map(k=>rlogo(k,ks.length>2?36:46)).join('')}<div><b><bdi>${restsName(ks)}</bdi></b><div class="small muted">${n===1?fmtDate(P.dates[0]):plural(n,'يوم واحد','يومان',n>10?'يوم':'أيام')} · <span class="mono">08:30</span></div></div></div>
    <div>${P.lines.map(l=>`<div class="pay-l"><span class="ce">${l.emoji}${fim(MENU_BY[l.id])}</span><span class="grow">${l.name}</span><b class="mono">×${l.qty}</b></div>`).join('')}</div>
    <div style="margin-top:auto"><div class="small muted" style="margin-bottom:8px">المبلغ</div><div class="pay-amt">${due.toFixed(2)}<small>ر.س</small></div></div></section>
   <section class="pay-do"><h1 style="font-size:22px">الدفع</h1>${PAYMARKS}
@@ -75,13 +75,32 @@ function payReview(){
 }
 // 2) الانتظار
 function payWait(){payPage(`<div class="pay-mid"><div class="pay-ring w"></div><h1 style="font-size:24px">بانتظار الدفع</h1><p class="muted mt8">أكمل الدفع، ويتأكد طلبك هنا تلقائياً.</p><div class="pay-amt mt24" style="font-size:44px">${R.paying.charge.toFixed(2)}<small>ر.س</small></div>
-  <button class="btn btn-pri btn-lg w100 mt24" data-a="payCheck">دفعت، تأكد الآن</button><a class="btn btn-ghost w100 mt8" style="text-decoration:none;color:var(--text)" href="${esc(R.paying.url)}" target="_blank" rel="noopener">افتح صفحة الدفع</a><i id="paying" hidden></i></div>`)}
+  <button class="btn btn-pri btn-lg w100 mt24" data-a="payCheck">دفعت، تأكد الآن</button><a class="btn btn-ghost w100 mt8" style="text-decoration:none;color:var(--text)" href="${esc(R.paying.url)}">افتح صفحة الدفع</a><i id="paying" hidden></i></div>`)}
 // 3) النجاح
 function payDone(group,ok){
-  const l=S.orders.filter(o=>o.groupId===group).sort((a,b)=>a.date<b.date?-1:1);
+  const l=S.orders.filter(o=>o.groupId===group).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0),many=new Set(l.map(orderRest)).size>1;
   payPage(`<div class="pay-mid"><div class="pay-ring ok">${ic('check',46,3)}</div><h1 style="font-size:26px">${ok?'تم الدفع':'المبلغ في محفظتك'}</h1><p class="muted mt8">${ok?'اعرض الرمز عند الاستلام':'وصل الدفع بعد إقفال الطلب، فاطلب ليوم ثاني من المحفظة.'}</p>
-  <div class="mt24">${ok?l.slice(0,5).map(o=>`<div class="pay-code"><span class="small">${fmtDate(o.date)}</span><b>${o.code}</b></div>`).join('')+(l.length>5?`<p class="small muted mt12">و${plural(l.length-5,'يوم واحد','يومان','أيام')} في طلباتي</p>`:''):''}</div>
-  <button class="btn btn-pri btn-lg w100 mt24" data-a="closeModal">${ok?'طلباتي':'تمام'}</button></div>`,false);
+  <div class="mt24">${ok?l.slice(0,5).map(o=>`<div class="pay-code"><span class="small" style="text-align:start">${many?`<b style="font:inherit;font-weight:700;letter-spacing:0;color:var(--text)"><bdi>${REST[orderRest(o)].name}</bdi></b><br>`:''}${fmtDate(o.date)}</span><b>${o.code}</b></div>`).join('')+(l.length>5?`<p class="small muted mt12">و${plural(l.length-5,'طلب واحد','طلبان',l.length>15?'طلب':'طلبات')} في طلباتي</p>`:''):''}</div>
+  <button class="btn btn-pri btn-lg w100 mt24" data-a="closeModal">${ok?'طلباتي':'تمام'}</button>${ok?`<button class="btn btn-ghost w100 mt8" data-a="invoice" data-id="${group}">الفاتورة</button>`:''}</div>`,false);
+}
+// فاتورة الطالب: من طلباته المحفوظة في الخادم. زر الحفظ يفتح طباعة المتصفح (PDF)
+function invoice(group){
+  const l=S.orders.filter(o=>o.groupId===group);if(!l.length)return;
+  const u=me(),p=UI.pays[group],sum=f=>r2(l.reduce((a,o)=>a+f(o),0)),fee=p?p.fee:0,total=sum(o=>o.total),off=sum(o=>o.subtotal-o.total),back=l.filter(o=>o.status==='cancelled'),d=new Date(p&&p.at||l[0].createdAt);
+  const row=(a,b,c='')=>`<div class="${c}"><span>${a}</span><span class="mono">${b}</span></div>`,by={};l.forEach(o=>(by[orderRest(o)]=by[orderRest(o)]||[]).push(o));
+  payPage(`<div class="inv"><div class="inv-c"><div class="inv-h"><div><h1 style="font-size:22px">فاتورة</h1><div class="small muted mt8">${esc(u.name)} · <span class="mono">${u.studentNo}</span></div></div>
+    <div class="small muted" style="text-align:end"><b class="mono" style="color:var(--text)">EC-${esc(group.slice(-8).toUpperCase())}</b><br>${fmtDate(iso(d))}<br><span class="mono">${d.getFullYear()} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span></div></div>
+   ${Object.entries(by).map(([k,os])=>`<div class="inv-r"><b><bdi>${REST[k].name}</bdi></b>${os[0].items.map(i=>row(`${esc(i.name)} <span class="muted">×${i.qty}${os.length>1?' × '+plural(os.length,'يوم','يومين',os.length>10?'يوم':'أيام'):''}</span>`,(i.price*i.qty*os.length).toFixed(2))).join('')}<p class="tiny muted mt8">الاستلام: ${os.map(o=>o.date).sort().map(fmtShort).join('، ')}</p></div>`).join('')}
+   <div class="inv-r">${off>0?row('الخصم','− '+off.toFixed(2),'disc'):''}${fee?row('رسوم الدفع الإلكتروني',fee.toFixed(2)):''}${row('<b>الإجمالي</b>',`<b>${r2(total+fee).toFixed(2)} SAR</b>`)}${row('طريقة الدفع',p?'إلكتروني':l[0].pay==='wallet'?'المحفظة':'نقداً')}${back.length&&l[0].pay==='wallet'?row('رجع للمحفظة',r2(back.reduce((a,o)=>a+o.total,0)).toFixed(2)):''}</div>
+   <button class="btn btn-pri btn-lg w100 mt16" data-a="invSave">حفظ أو طباعة</button></div></div>`);
+}
+// راجع من صفحة زيرو: app.html?paylink_id=..&status=..
+const backQ=new URLSearchParams(location.search);
+if(backQ.has('paylink_id')){R.back=backQ.get('status')||'paid';history.replaceState(null,'',location.pathname)}
+function payBack(){
+  const s=R.back;if(!s||!R.paying||(me()||{}).id!==R.paying.user)return;R.back='';
+  if(s!=='paid')return toast('ما اكتمل الدفع. تقدر تجرّب مرة ثانية.','info',6000);
+  payWait();payCheck();setTimeout(payCheck,3000);
 }
 let checking=false;
 async function payCheck(loud){
@@ -314,11 +333,12 @@ Object.assign(ACT,{
   allergy:(t,id,v)=>profile(u=>{u.allergies=u.allergies.includes(v)?u.allergies.filter(x=>x!==v):[...u.allergies,v]}),
   fav:(t,id,v,e)=>{e&&e.stopPropagation&&e.stopPropagation();if(me().guest)return askLogin('');profile(u=>{u.favs=u.favs.includes(v)?u.favs.filter(x=>x!==v):[...u.favs,v]})},
   payCheck:()=>payCheck(true),
+  invoice:(t,id)=>invoice(id),
+  invSave:()=>window.print(),
   payGo:async()=>{
     if(UI.busy||!R.payReq)return;UI.busy=true;const btn=$('#m-ok');btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
-    const w=window.open('','_blank'); // تنفتح مع الضغطة نفسها، وإلا يمنعها المتصفح
-    try{const q=R.payReq,d=await api('/pay',q);setPaying({group:q.group,url:d.url,charge:d.charge,user:me().id,at:Date.now()});if(w){w.opener=null;w.location.replace(d.url)}payWait()}
-    catch(e){if(w)w.close();mErr(e.message);btn.disabled=false;btn.textContent='جرّب مرة ثانية'}
+    try{const q=R.payReq,d=await api('/pay',q);setPaying({group:q.group,url:d.url,charge:d.charge,user:me().id,at:Date.now()});payWait();location.assign(d.url)}
+    catch(e){mErr(e.message);btn.disabled=false;btn.textContent='جرّب مرة ثانية'}
     finally{UI.busy=false}
   },
   topup:()=>{},saveName:()=>{},saveNid:()=>{},
@@ -374,7 +394,7 @@ const closeBg=ACT.closeModalBg;ACT.closeModalBg=(t,id,v,e)=>{if((me()||{}).mustC
 // الزائر يشوف المنيو فوراً، والأكثر طلباً والتقييم يوصلون بعده
 if(location.hash==='#new'||location.hash==='#login')R.tab=location.hash==='#new'?'new':'in';
 window.addEventListener('hashchange',()=>{if(wantsLogin(location.hash)&&me().guest){if(location.hash==='#setup')R.tab='setup';askLogin()}});
-if(R.tok){renderBoot();pull()}else{
+if(R.tok){renderBoot();pull().then(payBack)}else{
   render();
   if(!UI.auth)api('/').then(d=>{R.mail=!!d.email;if(R.mail&&location.hash!=='#old')R.mode='mail';R.pop=d.pop||{};R.ratings=d.ratings||{};if(me().guest&&!R.tok&&!UI.auth&&!$('#modal').innerHTML)rerender()}).catch(()=>{});
 }

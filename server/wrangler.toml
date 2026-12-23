@@ -4,6 +4,10 @@ compatibility_date = "2026-12-01"
 
 [vars]
 SITE_ORIGIN = "https://endcook.com,https://www.endcook.com,https://tamimtwuaiq-del.github.io"
+CODE_FROM = "login@endcook.com"
+
+[[send_email]]
+name = "EMAIL"
 
 [[d1_databases]]
 binding = "DB"

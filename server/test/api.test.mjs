@@ -34,7 +34,7 @@ test('top-up is recorded once and never negative',async()=>{
 });
 test('orders: pricing, balance, idempotency',async()=>{
   assert.equal((await order({total:1})).s,409);
-  for(const items of [{m44:-1},{m44:1.5},{constructor:1},{q01:1,m01:1},{},{'m44|ZZ':1}])assert.equal((await order({items})).s,400);
+  for(const items of [{m44:-1},{m44:1.5},{constructor:1},{},{'m44|ZZ':1}])assert.equal((await order({items})).s,400);
   for(const dates of [['2020-01-01'],[],['2099-01-04'],['x']])assert.equal((await order({dates})).s,400);
   const id=gid(),a=await call('/orders',{group:id,items:{m44:2},mode:'daily',dates:[d1],pay:'wallet',total:18},stu),b=await call('/orders',{group:id,items:{m44:2},mode:'daily',dates:[d1],pay:'wallet',total:18},stu);
   assert.equal(a.s,200);assert.equal(b.s,200);let s=await st(stu);assert.equal(s.orders.length,1);assert.equal(s.me.wallet,32);
@@ -248,4 +248,56 @@ test('codes go out from our own domain when the mail service is on',async()=>{
   const go=()=>worker.fetch(new Request('http://x/code',{method:'POST',body:JSON.stringify({ident:'new@student.sa'})}),e);
   assert.equal((await go()).status,200);assert.equal(sent.length,1);assert.equal(sent[0].from.email,'login@endcook.com');assert.equal(sent[0].to,'new@student.sa');assert.match(sent[0].subject,/^\d{6} /);
   e.raw.exec('DELETE FROM throttle');e.EMAIL.send=async()=>{throw Object.assign(new Error('x'),{code:'E_DAILY_LIMIT_EXCEEDED'})};assert.equal((await go()).status,502);
+});
+test('gmail is the fallback when the domain mail is refused',async()=>{
+  let used=0;const e={...makeEnv(),GMAIL_PASS:'x',MAIL_FROM:'old@gmail.com',CODE_FROM:'login@endcook.com',SMTP_CONNECT:()=>{used++;throw new Error('no net')},EMAIL:{send:async()=>{throw Object.assign(new Error('x'),{code:'E_RECIPIENT_PLAN_RESTRICTED'})}}};
+  const r=await worker.fetch(new Request('http://x/code',{method:'POST',body:JSON.stringify({ident:'new@student.sa'})}),e);assert.equal(r.status,502);assert.equal(used,1);
+});
+const hook=async(b,sec='hook-secret',e=env)=>{const {createHmac}=await import('node:crypto'),raw=JSON.stringify(b);const r=await worker.fetch(new Request('http://x/zero/hook',{method:'POST',headers:sec?{'X-Zero-Signature':'sha256='+createHmac('sha256',sec).update(raw).digest('hex')}:{},body:raw}),e);return r.status};
+test('zero webhook: signed, verified with zero, and only once',()=>withZero(async()=>{
+  const g=gid(),n=(await st(stu)).orders.length;await buy(g);const m=Z.made.at(-1),ev={event:'order.paid',data:{paylinkId:m.id,amount:m.amount}};
+  assert.equal(m.redirect_url,env.SITE_ORIGIN.split(',')[0]+'/app.html');
+  assert.equal(await hook(ev),404);env.ZERO_HOOK='hook-secret';
+  assert.equal(await hook(ev,''),401);assert.equal(await hook(ev,'wrong'),401);
+  assert.equal(await hook(ev),503);assert.equal((await st(stu)).orders.length,n); // موقّع لكن زيرو تقول ما اندفع
+  Z.paid[m.id]=1;assert.deepEqual(await Promise.all([hook(ev),hook(ev)]),[200,200]);assert.equal(await hook(ev),200);
+  assert.equal((await st(stu)).orders.length,n+1);assert.equal(env.raw.prepare('SELECT COUNT(*) n FROM ledger WHERE ref=?').get('zero:'+g).n,1);
+  assert.equal(await hook({event:'order.paid',data:{paylinkId:'someone-else'}}),200);assert.equal(await hook({event:'order.cancelled',data:{}}),200);delete env.ZERO_HOOK;
+}));
+/* ---------- سلة من أكثر من مطعم ---------- */
+const mix={items:{q01:2,m44:1,'q01|TW':1},mode:'weekly',pay:'cash'}; // رقاق (9×2+15)=33 بخصم 25%، و MAPS 9
+test('one cart, two restaurants: each gets its own orders and exact share',async()=>{
+  const dates=days(3),g=99*3,net=99-24.75+27,total=Math.round((net-Math.round(net*5)/100)*100)/100,id=gid();
+  const w=(await call('/register',{name:'Student M',ident:'0500000077',nid:'1000000214',pw:pw('d')}));assert.equal(w.s,200,w.error);
+  env.raw.prepare("UPDATE users SET status='active' WHERE ident='0500000077'").run();const t=w.token,buyIt=()=>call('/orders',{group:id,...mix,dates,total},t);
+  assert.equal((await call('/orders',{group:gid(),...mix,dates,total:total-1},t)).s,409);
+  const r=await Promise.all([buyIt(),buyIt()]);r.forEach(x=>assert.equal(x.s,200,x.error));assert.equal((await buyIt()).s,200);
+  const o=(await st(t)).orders;assert.equal(o.length,6);assert.equal(new Set(o.map(x=>x.code)).size,6);assert.deepEqual([...new Set(o.map(x=>x.groupId))],[id]);
+  const sum=k=>Math.round(o.filter(x=>x.rest===k).reduce((a,x)=>a+x.total,0)*100)/100;
+  assert.equal(Math.round((sum('ruqaq')+sum('maps'))*100)/100,total);assert.equal(sum('maps'),25.65);assert.equal(sum('ruqaq'),Math.round((total-25.65)*100)/100);
+  o.forEach(x=>assert.ok(x.items.every(i=>(i.id[0]==='q')===(x.rest==='ruqaq'))));
+  const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token,seen=(await st(m)).orders.filter(x=>x.groupId===id);assert.equal(seen.length,3);assert.ok(seen.every(x=>x.rest==='maps'));
+});
+test('one payment covers several restaurants, and a cancelled part refunds only itself',()=>withZero(async()=>{
+  const t=(await call('/login',{ident:'0500000077',pw:pw('d')})).token,g=gid(),b={group:g,items:{q01:2,m44:1},mode:'daily',dates:[d1],total:22.5};
+  const a=await call('/pay',b,t);assert.equal(a.s,200,a.error);Z.paid[Z.made.at(-1).id]=1;again();
+  assert.equal((await call('/pay/check',{group:g},t)).state,'ordered');await worker.scheduled({},env);
+  let s=await st(t);const o=s.orders.filter(x=>x.groupId===g);assert.deepEqual(o.map(x=>x.total).sort((x,y)=>x-y),[9,13.5]);assert.equal(s.me.wallet,0);
+  assert.equal(s.pays[g].fee,Math.round((a.charge-22.5)*100)/100);
+  await call('/orders/cancel',{id:o.find(x=>x.rest==='maps').id},t);assert.equal((await st(t)).me.wallet,9);
+}));
+test('a whole month from four restaurants stays inside the free database limit',async()=>{
+  const t=(await call('/login',{ident:'0500000077',pw:pw('d')})).token,dates=days(20);let n=0;const real=env.DB.batch,e={...env,DB:{...env.DB,batch:l=>{n+=l.length;return real(l)}}};
+  const E=globalThis.EC_MENU,items=Object.fromEntries(Object.keys(E.REST).map(k=>[E.MENU.find(m=>m.cat===k).id,1])),one=Object.keys(items).map(i=>[E.RESTOF[i],E.PRICES[i]*dates.length]);
+  const r2=x=>Math.round((x+Number.EPSILON)*100)/100,net=r2(one.reduce((a,[k,v])=>a+(E.REST[k].off?r2(v-r2(v*E.REST[k].off.pct)):v),0)),total=r2(net-r2(net*E.planPct(dates.length)));
+  const r=await worker.fetch(new Request('http://x/orders',{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({group:gid(),items,mode:'monthly',dates,pay:'cash',total})}),e),j=await r.json();
+  assert.equal(r.status,200,j.error);assert.ok(n<=12,'statements '+n);assert.equal((await st(t)).orders.filter(x=>x.mode==='monthly').length,dates.length*4);
+});
+test('mailjet sends from the domain, and falls back when it refuses',async()=>{
+  const old=globalThis.fetch,sent=[];let ok=true;globalThis.fetch=async(u,o)=>{assert.equal(String(u),'https://api.mailjet.com/v3.1/send');sent.push([o.headers.Authorization,JSON.parse(o.body).Messages[0]]);return Response.json(ok?{Messages:[{Status:'success'}]}:{Messages:[{Status:'error',Errors:[{ErrorCode:'x'}]}]},{status:ok?200:401})};
+  let g=0;const go=(e,id)=>worker.fetch(new Request('http://x/code',{method:'POST',body:JSON.stringify({ident:id})}),{...makeEnv(),MAILJET_KEY:'k:s',CODE_FROM:'login@endcook.com',...e}).then(r=>r.status);
+  try{
+    assert.equal(await go({EMAIL:{send:async()=>{throw new Error('plan')}}},'a@s.sa'),200);assert.equal(sent[0][0],'Basic '+btoa('k:s'));assert.equal(sent[0][1].From.Email,'login@endcook.com');
+    ok=false;assert.equal(await go({},'b@s.sa'),502);assert.equal(await go({GMAIL_PASS:'x',MAIL_FROM:'o@gmail.com',SMTP_CONNECT:()=>{g++;throw new Error('no')}},'c@s.sa'),502);assert.equal(g,1);
+  }finally{globalThis.fetch=old}
 });

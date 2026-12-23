@@ -48,3 +48,16 @@ npx wrangler secret put ZERO_KEY
 - مفاتيح `sk_test_` مرفوضة في الموقع الحقيقي.
 - كل دفعة محفوظة في جدول `payments` (`base` للمطعم، و`charge` اللي دفعه الطالب).
 - التجربة محلياً: `ZERO=1 MAIL=0 node server/test/dev.mjs`.
+
+## إرسال رموز الدخول
+
+الأول: Cloudflare Email Sending من `login@endcook.com` (`CODE_FROM` و`EMAIL` في `wrangler.toml`). بدون Workers Paid يرسل فقط للإيميلات المؤكدة في الحساب.
+ثانياً: Mailjet المجاني، 200 رسالة في اليوم: `npx wrangler secret put MAILJET_KEY` بصيغة `API_KEY:SECRET_KEY`، بعد توثيق الدومين عندهم.
+الاحتياط: Gmail (`MAIL_FROM` و`GMAIL_PASS`) إذا رفضت Cloudflare الرسالة.
+المتابعة: `npx wrangler tail` ويطلع `mail accepted` أو `failed` مع السبب.
+
+## Webhook زيرو
+
+الرابط في لوحة زيرو (الحدث `order.paid`): `https://end-cook.end-cook.workers.dev/zero/hook`
+السر: `npx wrangler secret put ZERO_HOOK`. بدونه الـ Webhook مقفل، والتأكيد يبقى بالسؤال الدوري.
+الإشعار ما يأكد الطلب لحاله: الخادم يتحقق من التوقيع ثم يسأل زيرو عن الدفعة.
