@@ -325,7 +325,7 @@ async function route(req,env){
   if(at('POST','/setup')){
     await hit('setup:'+ip,8,HOUR,'محاولات كثيرة. جرّب بعد % دقيقة.');
     if(!env.SETUP_CODE||!same(await sha(String(body.code||'')),await sha(env.SETUP_CODE)))bad('رمز الإعداد غير صحيح.',403);
-    if(await q("SELECT 1 x FROM users WHERE role='staff' LIMIT 1").first())bad('المشرف الأول موجود. اطلب منه يضيفك.',409);
+    if(await q("SELECT 1 x FROM users WHERE admin=1 LIMIT 1").first())bad('المشرف الأول موجود. اطلب منه يضيفك.',409);
     const id=ident(body.ident);if(!body.pw&&mailOn(env))await useTicket(id);
     return newSession(await makeUser({role:'staff',admin:1,name:str(body.name,3,60,'اكتب اسمك الكامل.'),id,pw:!body.pw&&mailOn(env)?'':checkPw(body.pw),status:'active'}));
   }

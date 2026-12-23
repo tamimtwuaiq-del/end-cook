@@ -317,3 +317,8 @@ test('a new student orders right after registering, a blocked one is out',async(
   await call('/students/status',{id,status:'blocked'},admin);
   assert.equal((await order({pay:'fund'},r.token)).s,401);
 });
+test('restaurant accounts do not block the first admin, but an admin does',async()=>{
+  const e=makeEnv(),go=(n,i)=>worker.fetch(new Request('http://x/setup',{method:'POST',body:JSON.stringify({code:'local-setup',name:n,ident:i,pw:pw('a')})}),e).then(r=>r.status);
+  e.raw.prepare("INSERT INTO users(id,role,name,ident,no,salt,pw,status,prefs,created_at) VALUES('r1','staff','MAPS','box+maps@x.com','STF-1','s','','active','{\"rest\":\"maps\"}',1)").run();
+  assert.equal(await go('Admin One','0500000009'),200);assert.equal(await go('Admin Two','0500000008'),409);
+});
