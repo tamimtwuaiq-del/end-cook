@@ -74,7 +74,7 @@ textarea.inp{resize:vertical;min-height:60px}
 .seg{display:inline-flex;background:var(--soft);border:1px solid var(--border);border-radius:11px;padding:3px;gap:2px}
 .seg button{padding:7px 14px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--elev);color:var(--text);box-shadow:var(--shadow)}
-.seg.full{display:flex}.seg.full button{flex:1}
+.seg.full{display:flex}.seg.full button{flex:1}.seg.pays{flex-wrap:wrap}.seg.pays button[data-v=zero]{flex:1 0 100%}
 .err{color:var(--red);font-size:13.5px;font-weight:600;display:flex;gap:6px;align-items:center}
 .ok-msg{color:var(--green);font-size:13.5px;font-weight:600}
 
@@ -542,9 +542,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=13"></script>
-<script src="menu.js?v=13"></script>
-<script src="logo.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="menu.js?v=14"></script>
+<script src="logo.js?v=14"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -566,7 +566,7 @@ const mby = id=>MENU_BY[id]||{id,name:'صنف لم يعد في المنيو',emo
 /* ================= Restaurants, options & offers ================= */
 const TYPES = {all:['🍽️','الكل'],drink:['☕','مشروبات'],breakfast:['🍳','فطور'],sandwich:['🥖','ساندويتشات'],snack:['🍟','جانبية'],sweet:['🍩','حلا'],fit:['🥗','صحي']};
 const inType = (m,t)=>t==='all'||(m.type===t||(t==='fit'&&m.tag==='fit'));
-const {planPct} = EC_MENU;
+const {planPct,payTotal} = EC_MENU;
 const MODES = [['today','اليوم'],['tomorrow','بكرة'],['weekly','هذا الأسبوع'],['monthly','خلال الشهر']];
 const PROMOS = {EC10:{label:'خصم 10% على أول طلب (حتى 10 ر.س)',pct:.10,max:10,first:true}};
 const STATUS = {
@@ -886,7 +886,7 @@ function otpForm(){
 }
 
 /* ================= Cart & schedule ================= */
-function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'',picks:[],brk:'b1',pay:'wallet',note:''};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';if(!['wallet','cash'].includes(c.pay))c.pay='wallet';
+function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'',picks:[],brk:'b1',pay:UI.online?'zero':'wallet',note:''};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';if(!['wallet','cash',...(UI.online?['zero']:[])].includes(c.pay))c.pay='wallet';
   if(!Array.isArray(c.picks))c.picks=[];if(!MODES.some(m=>m[0]===c.mode)||(DAY1[c.mode]!=null&&!canPick(dayAt(DAY1[c.mode]))))c.mode=canPick(dayAt(0))?'today':canPick(dayAt(1))?'tomorrow':'weekly';return c}
 const DAY1={today:0,tomorrow:1};
 function dayAt(n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return iso(d)}
@@ -1117,7 +1117,7 @@ function suggest(u,c,P){
 function vCart(u){
   const c=getCart(u);const P=priceCart(u,c);const k=cartRest(c);
   if(!P.count)return `<div class="home"><div class="card empty" style="padding:60px 20px"><div class="ei">🛒</div><b style="color:var(--text)">سلتك فاضية</b><button class="btn btn-pri mt16" data-a="nav" data-v="home">تصفّح المطاعم</button></div></div>`;
-  const r=REST[k];
+  const r=REST[k],due=c.pay==='zero'&&P.total>0?payTotal(P.total):P.total;
   const promoBox=c.promo?(P.ps&&P.ps.p?`<div class="row between"><span class="chip good mono">${esc(c.promo)}</span><span class="small disc grow">${P.ps.p.label}</span><button class="link small" data-a="removePromo">إزالة</button></div>`
      :`<div class="row between"><span class="chip danger mono">${esc(c.promo)}</span><span class="small grow" style="color:var(--red)">${P.ps.err}</span><button class="link small" data-a="removePromo">إزالة</button></div>`)
     :`<div class="promo"><input class="inp" id="promo" placeholder="EC10" dir="ltr" maxlength="12" value="${esc(UI.promoIn||'')}"><button class="btn btn-ghost" data-a="applyPromoIn">تطبيق</button></div>`;
@@ -1136,7 +1136,7 @@ function vCart(u){
    <aside style="position:sticky;top:76px;display:flex;flex-direction:column;gap:16px">
     <div class="card"><div class="card-head"><h3>${ic('tag',18)} كود الخصم</h3></div>${promoBox}</div>
     ${u.guest?'':`<div class="card"><div class="card-head"><h3>${ic('wallet',18)} طريقة الدفع</h3></div>
-     <div class="seg full"><button class="${c.pay==='wallet'?'on':''}" data-a="pay" data-v="wallet">المحفظة · <span class="mono">${u.wallet.toFixed(2)}</span></button><button class="${c.pay==='cash'?'on':''}" data-a="pay" data-v="cash">نقداً عند الاستلام</button></div>
+     <div class="seg full pays">${UI.online?`<button class="${c.pay==='zero'?'on':''}" data-a="pay" data-v="zero">مدى · Apple Pay · فيزا</button>`:''}<button class="${c.pay==='wallet'?'on':''}" data-a="pay" data-v="wallet">المحفظة · <span class="mono">${u.wallet.toFixed(2)}</span></button><button class="${c.pay==='cash'?'on':''}" data-a="pay" data-v="cash">نقداً عند الاستلام</button></div>
      ${c.pay==='wallet'&&u.wallet<P.total?`<p class="tiny mt8" style="color:var(--amber)">الرصيد ما يغطي الإجمالي — <button class="link tiny" data-a="nav" data-v="account">${API?'كيف أشحن؟':'اشحن المحفظة'}</button></p>`:''}</div>`}
     <div class="card"><div class="card-head"><h3>${ic('cart',18)} ملخص الطلب</h3></div>
      <div class="sumrow"><span>المجموع لليوم</span><b>${money(P.per)}</b></div>
@@ -1145,9 +1145,11 @@ function vCart(u){
      ${P.restDisc?`<div class="sumrow disc"><span>${P.off.label}</span><b>− ${money(P.restDisc)}</b></div>`:''}
      ${P.planDisc?`<div class="sumrow disc"><span>خصم ${P.dates.length} أيام ${Math.round(P.planPct*100)}%</span><b>− ${money(P.planDisc)}</b></div>`:''}
      ${P.promoDisc?`<div class="sumrow disc"><span>كود ${esc(c.promo)}</span><b>− ${money(P.promoDisc)}</b></div>`:''}
-     <div class="sumrow total"><span>الإجمالي</span><b>${money(P.total)}</b></div>
+     ${c.pay==='zero'?`<div class="sumrow"><span>رسوم الدفع الإلكتروني</span><b>${money(due-P.total)}</b></div>`:''}
+     <div class="sumrow total"><span>الإجمالي</span><b>${money(due)}</b></div>
+     ${c.pay==='zero'?'<p class="tiny muted">عند الإلغاء يرجع مبلغ الطلب لمحفظتك، والرسوم ما ترجع.</p>':''}
      ${UI.cartErr?`<div class="err mt8">${ic('alert',15)}${UI.cartErr}</div>`:''}
-     <button class="btn btn-pri btn-lg w100 mt12" data-a="confirm" ${P.dates.length&&!UI.busy?'':'disabled'}>${UI.busy?'<span class="spin"></span> جارٍ إرسال الطلب…':u.guest?'سجّل الدخول وأكّد الطلب':`${ic('check',18,2.4)} تأكيد الطلب · ${money(P.total)}`}</button>
+     <button class="btn btn-pri btn-lg w100 mt12" data-a="confirm" ${P.dates.length&&!UI.busy?'':'disabled'}>${UI.busy?'<span class="spin"></span> جارٍ إرسال الطلب…':u.guest?'سجّل الدخول وأكّد الطلب':`${ic('check',18,2.4)} ${c.pay==='zero'?'ادفع':'تأكيد الطلب'} · ${money(due)}`}</button>
      <button class="btn btn-ghost btn-sm w100 mt8" data-a="clearCart">إفراغ السلة</button></div>
    </aside></div>`;
 }
@@ -1627,6 +1629,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=13"></script>
+<script src="remote.js?v=14"></script>
 </body>
 </html>

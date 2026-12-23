@@ -3,12 +3,15 @@ main = "index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-SITE_ORIGIN = "https://tamimtwuaiq-del.github.io"
+SITE_ORIGIN = "https://endcook.com,https://www.endcook.com,https://tamimtwuaiq-del.github.io"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "end-cook"
 database_id = "3d8c6add-837f-47f3-a1db-81427f824d50"
+
+[triggers]
+crons = ["*/2 * * * *"]
 
 [observability]
 enabled = true

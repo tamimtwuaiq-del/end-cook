@@ -124,5 +124,8 @@ const PRICES={},RESTOF={},NAMES={};
 MENU.forEach(m=>{PRICES[m.id]=m.price;RESTOF[m.id]=m.cat;NAMES[m.id]=m.name;(OPTS[m.id]?OPTS[m.id].c:[]).forEach(([c,n,p])=>{if(c){PRICES[m.id+'|'+c]=Math.round((m.price+p)*100)/100;NAMES[m.id+'|'+c]=`${m.name} · ${n}`}})});
 // خصم الجدولة حسب عدد الأيام المختارة
 const planPct=n=>n>=10?.10:n>=3?.05:0;
-root.EC_MENU={REST,MENU,OPTS,PRICES,RESTOF,NAMES,planPct};
+// الدفع الإلكتروني: المطعم ياخذ سعره كامل. زيرو تاخذ 4% + ريال من المبلغ كله، ولنا 5% وأقلها 50 هللة. نقرّب لأعلى 10 هللات
+const PAY={rate:.04,fixed:100,own:.05,ownMin:50};
+const payTotal=t=>{const h=Math.round(t*100);return Math.ceil(Math.round((h+Math.max(PAY.ownMin,Math.round(h*PAY.own))+PAY.fixed)/(1-PAY.rate))/10)/10};
+root.EC_MENU={REST,MENU,OPTS,PRICES,RESTOF,NAMES,planPct,payTotal};
 })(typeof globalThis!=='undefined'?globalThis:this);

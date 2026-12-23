@@ -1,6 +1,7 @@
 /* End Cook — خادم الحسابات والطلبات والمحفظة (Cloudflare Worker + D1).
  * Secrets: APP_SECRET (عشوائي طويل)، SETUP_CODE (لإنشاء أول مشرف فقط)
  *          MAIL_FROM و GMAIL_PASS (أو BREVO_KEY) (إرسال رمز الدخول بالإيميل. بدونهما يبقى الدخول بكلمة المرور)
+ *          ZERO_KEY (اختياري: مفتاح منصة زيرو sk_live_. بدونه الدفع الإلكتروني مخفي ومقفل)
  * Vars:    SITE_ORIGIN
  *
  * مبادئ:
@@ -10,7 +11,7 @@
  */
 import {smtp} from './smtp.js';
 import '../menu.js';
-const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,planPct} = globalThis.EC_MENU;
+const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,planPct,payTotal} = globalThis.EC_MENU;
 const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
 const MAX_DAYS = {daily:1,weekly:6,monthly:23}, SPAN = {daily:16,weekly:14,monthly:31};
 const HOUR = 3600e3, DAY = 24*HOUR, KSA = 3*HOUR;
@@ -94,8 +95,82 @@ function priceOrder(b){
   return {rest,lines,per,dates,gross,afterPlan};
 }
 
-/* ---------- shapes sent to the app ---------- */
 const sar = h=>h/100;
+const group = b=>{const g=String(b.group||'');return /^[a-z0-9]{8,40}$/.test(g)?g:bad('طلب غير صالح.')};
+
+/* ---------- orders ---------- */
+// السعر النهائي من الخادم، ويرفض لو اختلف عن اللي شافه الطالب
+async function quote(db,u,body){
+  if(u.status!=='active')bad('حسابك ينتظر تفعيل البوفية. راجعهم ومعك هويتك.',403);
+  const P=priceOrder(body),promo=String(body.promo||'');let total=P.afterPlan;
+  if(promo){
+    if(promo!=='EC10')bad('الكود غير صحيح أو منتهي.');
+    if(await db.prepare("SELECT 1 x FROM orders WHERE user_id=? AND status<>'cancelled' LIMIT 1").bind(u.id).first())bad('هذا الكود لأول طلب فقط.');
+    total=r2(total-r2(Math.min(10,total*.10)));
+  }
+  if(body.total!==total)bad('الأسعار تغيّرت. حدّث الصفحة وجرّب مرة ثانية.',409);
+  return {P,promo,total};
+}
+async function placeOrder(db,u,body,pay){
+  const q=(s,...a)=>db.prepare(s).bind(...a),now=Date.now();
+  if(u.status!=='active')bad('حسابك ينتظر تفعيل البوفية. راجعهم ومعك هويتك.',403);
+  const gid=group(body),prev=await q('SELECT COUNT(*) n,SUM(total) t,MIN(user_id) u FROM orders WHERE group_id=?',gid).first();
+  if(prev.n)return prev.u===u.id?{ok:true,n:prev.n,total:sar(prev.t)}:bad('طلب غير صالح.');
+  const {P,promo,total}=await quote(db,u,body);
+  const T=Math.round(total*100),n=P.dates.length,each=Math.round(T/n),sub=Math.round(P.per*100),note=String(body.note||'').trim().slice(0,200),hist=JSON.stringify([{s:'pending',at:now}]);
+  for(let i=0;;i++){
+    const st=[];
+    if(pay==='wallet'&&T>0)st.push(q('UPDATE users SET wallet=wallet-? WHERE id=?',T,u.id),q("INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at,balance) SELECT id,?,'order',?,id,name,?,wallet FROM users WHERE id=?",-T,gid,now,u.id));
+    P.dates.forEach((d,j)=>st.push(q('INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,promo,date,mode,pay,note,code,created_at,history) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      'ORD-'+digits(6),gid,u.id,P.rest,JSON.stringify(P.lines),sub,j===n-1?T-each*(n-1):each,promo,d,body.mode,pay,note,pickCode(),now,hist)));
+    st.push(q("INSERT INTO notifs(target,text,kind,at) VALUES(?,?,'new',?)",'staff:'+P.rest,`طلب جديد من ${u.name} (${u.no}) — ${REST[P.rest].name} · ${n===1?'يوم واحد':n===2?'يومان':n+' أيام'}`,now),
+      q("UPDATE meta SET v=v+1 WHERE k='staff_ver'"),q('UPDATE users SET ver=ver+1 WHERE id=?',u.id));
+    try{await db.batch(st);return {ok:true,n,total}}
+    catch(e){
+      if(/CHECK/.test(e.message))bad('رصيد المحفظة ما يكفي. اشحن من البوفية أو ادفع عند الاستلام.',402);
+      if(/UNIQUE/.test(e.message)){if((await q('SELECT COUNT(*) n FROM orders WHERE group_id=? AND user_id=?',gid,u.id).first()).n)return {ok:true,n,total};if(i<4)continue}
+      throw e;
+    }
+  }
+}
+
+/* ---------- online payment (Zero) ---------- */
+// مفتاح التجربة ممنوع في الموقع الحقيقي: دفعة وهمية كانت بتشحن رصيد حقيقي
+const zeroOn = env=>/^sk_live_/.test((env.ZERO_KEY||'').trim())||!!(env.ZERO_KEY&&env.ZERO_TEST==='1');
+async function zero(env,path,body){
+  let r,d;
+  try{r=await fetch('https://zero.com.sa/api/v1'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+env.ZERO_KEY.trim(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(10000)});d=await r.json()}
+  catch(e){console.error('zero failed:',e.message)}
+  if(!r||!r.ok||!d||!d.data){if(r)console.error('zero status:',r.status);bad('خدمة الدفع ما ردّت. جرّب بعد شوي.',502)}
+  return d.data;
+}
+// يتأكد من زيرو نفسها، ثم: المبلغ للمحفظة، والطلب يندفع منها. كل خطوة تتكرر بأمان لو انقطعت
+async function settle(env,p){
+  const db=env.DB,q=(s,...a)=>db.prepare(s).bind(...a),now=Date.now();
+  if(p.state==='ordered'||p.state==='wallet')return p.state;
+  if(p.state==='open'){
+    if(!zeroOn(env))return 'open';
+    await q('UPDATE payments SET checked_at=? WHERE id=?',now,p.id).run();
+    const d=await zero(env,`/paylinks/${p.link}/status`);
+    if(d.paymentStatus!=='paid')return 'open';
+    if(d.paylinkId!==p.link||d.currency!=='SAR'||Math.round(Number(d.amount)*100)!==p.charge){console.error('zero mismatch:',p.id);return 'open'}
+    const ref='zero:'+p.id;
+    try{await db.batch([
+      q("INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at) VALUES(?,?,'topup',?,'zero','دفع إلكتروني',?)",p.user_id,p.base,ref,now),
+      q('UPDATE users SET wallet=wallet+?,ver=ver+1 WHERE id=?',p.base,p.user_id),
+      q("UPDATE ledger SET balance=(SELECT wallet FROM users WHERE id=?) WHERE kind='topup' AND ref=?",p.user_id,ref),
+      q("UPDATE payments SET state='paid',paid_at=? WHERE id=?",now,p.id),q("UPDATE meta SET v=v+1 WHERE k='staff_ver'")])}
+    catch(e){if(!/UNIQUE/.test(e.message))throw e} // تأكيد ثاني لنفس الدفعة
+  }
+  const b=JSON.parse(p.body),u=await q('SELECT * FROM users WHERE id=?',p.user_id).first();let to='ordered';
+  try{await placeOrder(db,u,b,'wallet')}
+  catch(e){if(!(e instanceof Err))throw e;if(!(await q('SELECT 1 x FROM orders WHERE group_id=?',p.id).first()))to='wallet'}
+  const r=await q("UPDATE payments SET state=? WHERE id=? AND state='paid'",to,p.id).run();
+  if(r.meta.changes&&to==='wallet')await db.batch([q("INSERT INTO notifs(target,text,kind,at) VALUES(?,?,'info',?)",u.id,`وصل دفعك بعد إقفال الطلب، فأضفنا ${sar(p.base).toFixed(2)} ر.س لمحفظتك.`,now),q('UPDATE users SET ver=ver+1 WHERE id=?',u.id)]);
+  return to;
+}
+
+/* ---------- shapes sent to the app ---------- */
 const userOut = u=>{const p=JSON.parse(u.prefs||'{}');return {id:u.id,role:u.role,admin:!!u.admin,rest:p.rest||'',name:u.name,identifier:u.ident,kind:u.ident.includes('@')?'email':'phone',nid:u.nid_mask,studentNo:u.no,status:u.status,mustChange:!!u.must_change,hasPw:!!u.pw,wallet:sar(u.wallet),allergies:p.allergies||[],favs:p.favs||[],createdAt:u.created_at,lastLogin:u.last_login}};
 const orderOut = o=>({id:o.id,groupId:o.group_id,userId:o.user_id,userName:o.user_name,studentNo:o.user_no,rest:o.rest,items:JSON.parse(o.items),subtotal:sar(o.subtotal),total:sar(o.total),discount:sar(o.subtotal-o.total),promo:o.promo,date:o.date,brk:'b1',mode:o.mode,pay:o.pay,note:o.note,status:o.status,code:o.code,createdAt:o.created_at,history:JSON.parse(o.history),rating:o.stars?{stars:o.stars,text:o.review||'',at:o.rated_at}:undefined});
 const ledgerOut = l=>({id:l.id,userId:l.user_id,userName:l.user_name,studentNo:l.user_no,amount:sar(l.amount),kind:l.kind,ref:l.ref,by:l.by_name,at:l.at,balance:l.balance==null?null:sar(l.balance)});
@@ -113,8 +188,15 @@ async function aggregates(db){
 }
 
 export default {
+  // لو الطالب دفع وقفل الصفحة: نراجع الدفعات المفتوحة كل دقيقتين
+  async scheduled(ev,env){
+    if(!env.ZERO_KEY)return;
+    const l=await env.DB.prepare("SELECT * FROM payments WHERE state IN('open','paid') AND created_at>? ORDER BY checked_at LIMIT 8").bind(Date.now()-3*DAY).all();
+    for(const p of l.results)try{await settle(env,p)}catch(e){console.error('settle:',p.id,e.message)}
+  },
   async fetch(req,env){
-    const cors={'Access-Control-Allow-Origin':env.SITE_ORIGIN,'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Max-Age':'86400','Vary':'Origin'};
+    const sites=env.SITE_ORIGIN.split(','),from=req.headers.get('Origin');
+    const cors={'Access-Control-Allow-Origin':sites.includes(from)?from:sites[0],'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Max-Age':'86400','Vary':'Origin'};
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
     const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...cors,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     try{
@@ -234,7 +316,7 @@ async function route(req,env){
   const target=!isStaff?me.id:mine?'staff:'+mine:'staff',tgt=isStaff&&!mine?"(target='staff' OR target LIKE 'staff:%')":'target=?',tArg=isStaff&&!mine?[]:[target];
 
   if(at('GET','/state')){
-    const sv=isStaff?(await q("SELECT v FROM meta WHERE k='staff_ver'").first()).v:0,ver=`${me.id}.${me.ver}.${sv}.${isoKSA(now)}`;
+    const sv=isStaff?(await q("SELECT v FROM meta WHERE k='staff_ver'").first()).v:0,ver=`${me.id}.${me.ver}.${sv}.${isoKSA(now)}.${+zeroOn(env)}`;
     if(url.searchParams.get('v')===ver)return {ver,same:true};
     const [orders,notifs,ledger,sessions,users,stats]=await Promise.all([
       isStaff?q(ORDER_SQL+"WHERE o.date>=? AND (?='' OR o.rest=?) ORDER BY o.created_at LIMIT 3000",isoKSA(now-7*DAY),mine,mine).all():q(ORDER_SQL+'WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 200',me.id).all(),
@@ -244,7 +326,7 @@ async function route(req,env){
       isStaff&&!mine?q("SELECT * FROM users WHERE role='student' OR ?=1 ORDER BY name",me.admin).all():{results:[]},
       isStaff?q("SELECT date,rest,status,pay,COUNT(*) n,SUM(total) t FROM orders WHERE date BETWEEN ? AND ? AND status<>'cancelled' AND (?='' OR rest=?) GROUP BY date,rest,status,pay",isoKSA(now-29*DAY),isoKSA(now),mine,mine).all():{results:[]}]);
     const a=await aggregates(db);
-    return {ver,email:mailOn(env),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
+    return {ver,email:mailOn(env),online:zeroOn(env),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
       sessions:sessions.results.map(s=>({id:s.hash.slice(0,16),current:s.hash===th,startedAt:s.started_at,expiresAt:s.expires_at,device:s.device})),pop:a.pop,ratings:a.ratings,stats:stats.results.map(x=>({...x,t:sar(x.t)}))};
   }
   if(at('POST','/logout')){await q('DELETE FROM sessions WHERE hash=?',th).run();return {ok:true}}
@@ -275,33 +357,26 @@ async function route(req,env){
 
   /* ---------- student ---------- */
   if(!isStaff){
-    if(at('POST','/orders')){
-      if(me.status!=='active')bad('حسابك ينتظر تفعيل البوفية. راجعهم ومعك هويتك.',403);
-      const gid=String(body.group||'');if(!/^[a-z0-9]{8,40}$/.test(gid))bad('طلب غير صالح.');
-      const prev=await q('SELECT COUNT(*) n,SUM(total) t,MIN(user_id) u FROM orders WHERE group_id=?',gid).first();
-      if(prev.n)return prev.u===me.id?{ok:true,n:prev.n,total:sar(prev.t)}:bad('طلب غير صالح.');
-      const P=priceOrder(body),pay=body.pay==='cash'?'cash':body.pay==='wallet'?'wallet':bad('اختر طريقة الدفع.');
-      let total=P.afterPlan;const promo=String(body.promo||'');
-      if(promo){
-        if(promo!=='EC10')bad('الكود غير صحيح أو منتهي.');
-        if(await q("SELECT 1 x FROM orders WHERE user_id=? AND status<>'cancelled' LIMIT 1",me.id).first())bad('هذا الكود لأول طلب فقط.');
-        total=r2(total-r2(Math.min(10,total*.10)));
-      }
-      if(body.total!==total)bad('الأسعار تغيّرت. حدّث الصفحة وجرّب مرة ثانية.',409);
-      const T=Math.round(total*100),n=P.dates.length,each=Math.round(T/n),sub=Math.round(P.per*100),note=String(body.note||'').trim().slice(0,200),hist=JSON.stringify([{s:'pending',at:now}]);
-      for(let i=0;;i++){
-        const st=[];
-        if(pay==='wallet'&&T>0)st.push(q('UPDATE users SET wallet=wallet-? WHERE id=?',T,me.id),q("INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at,balance) SELECT id,?,'order',?,id,name,?,wallet FROM users WHERE id=?",-T,gid,now,me.id));
-        P.dates.forEach((d,j)=>st.push(q('INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,promo,date,mode,pay,note,code,created_at,history) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-          'ORD-'+digits(6),gid,me.id,P.rest,JSON.stringify(P.lines),sub,j===n-1?T-each*(n-1):each,promo,d,body.mode,pay,note,pickCode(),now,hist)));
-        st.push(notify('staff:'+P.rest,`طلب جديد من ${me.name} (${me.no}) — ${REST[P.rest].name} · ${n===1?'يوم واحد':n===2?'يومان':n+' أيام'}`,'new'),staffVer(),userVer(me.id));
-        try{await db.batch(st);return {ok:true,n,total}}
-        catch(e){
-          if(/CHECK/.test(e.message))bad('رصيد المحفظة ما يكفي. اشحن من البوفية أو ادفع عند الاستلام.',402);
-          if(/UNIQUE/.test(e.message)){if((await q('SELECT COUNT(*) n FROM orders WHERE group_id=? AND user_id=?',gid,me.id).first()).n)return {ok:true,n,total};if(i<4)continue}
-          throw e;
-        }
-      }
+    if(at('POST','/orders'))return placeOrder(db,me,body,body.pay==='cash'?'cash':body.pay==='wallet'?'wallet':bad('اختر طريقة الدفع.'));
+    if(at('POST','/pay')){
+      if(!zeroOn(env))bad('الدفع الإلكتروني غير متاح الآن.',503);
+      const gid=group(body),old=await q('SELECT * FROM payments WHERE id=?',gid).first();
+      if(old)return old.user_id===me.id?{url:old.url,charge:sar(old.charge),state:old.state}:bad('طلب غير صالح.');
+      await hit('pay:'+me.id,12,HOUR,'محاولات كثيرة. جرّب بعد % دقيقة.');
+      const {total,promo}=await quote(db,me,body);if(total<=0)bad('المبلغ غير صحيح.');
+      const charge=payTotal(total),l=await zero(env,'/paylinks/quick',{title:'طلب End Cook',amount:charge,currency:'SAR',metadata:{group:gid}});
+      if(!/^[\w-]{6,64}$/.test(l.paylinkId||'')||!/^https:\/\/(00pays\.com|zero\.com\.sa)\//.test(l.url||''))throw new Error('zero: bad link');
+      const keep=JSON.stringify({group:gid,items:body.items,mode:body.mode,dates:body.dates,note:String(body.note||'').trim().slice(0,200),promo,total});
+      await q('INSERT OR IGNORE INTO payments(id,user_id,link,url,body,base,charge,created_at) VALUES(?,?,?,?,?,?,?,?)',gid,me.id,l.paylinkId,l.url,keep,Math.round(total*100),Math.round(charge*100),now).run();
+      const p=await q('SELECT url,charge,state FROM payments WHERE id=? AND user_id=?',gid,me.id).first()||bad('طلب غير صالح.');
+      return {url:p.url,charge:sar(p.charge),state:p.state};
+    }
+    if(at('POST','/pay/check')){
+      const p=await q('SELECT * FROM payments WHERE id=? AND user_id=?',group(body),me.id).first()||bad('عملية الدفع غير موجودة.',404);
+      // جهاز الطالب يسأل كثير، وزيرو نسألها كل 8 ثواني، ثم كل 30
+      if(p.state==='open'&&now-p.checked_at<(now-p.created_at<180000?8000:30000))return {state:'open'};
+      if(p.state==='open')await hit('zero',60,60000,'الضغط عالي. جرّب بعد % دقيقة.'); // حد زيرو 100 لكل مفتاح
+      return {state:await settle(env,p)};
     }
     if(at('POST','/orders/cancel')){
       const id=str(body.id,5,20,'طلب غير صحيح.');

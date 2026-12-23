@@ -195,3 +195,51 @@ test('daily stats match delivered orders and stay inside the restaurant',async()
   assert.ok((await st(admin)).stats.some(x=>x.date===t&&x.rest==='ruqaq'));assert.equal((await st(stu)).stats?.length||0,0);
 });
 test('menu info is public without personal data',async()=>{const r=await call('/');assert.deepEqual(Object.keys(r).sort(),['email','ok','pop','ratings','s','service'])});
+
+/* ---------- الدفع الإلكتروني ---------- */
+const Z={paid:{},made:[],down:false,over:{}};
+async function withZero(fn){const old=globalThis.fetch;env.ZERO_KEY='sk_live_test';
+  globalThis.fetch=async(u,o={})=>{u=String(u);if(!u.startsWith('https://zero.com.sa/api/v1/'))return old(u,o);assert.equal(o.headers.Authorization,'Bearer sk_live_test');if(Z.down)return new Response('x',{status:500});
+    if(u.endsWith('/paylinks/quick')){const b=JSON.parse(o.body),id='link0000'+(Z.made.length+1);Z.made.push({id,...b});return Response.json({status:'ok',data:{paylinkId:id,url:'https://00pays.com/paylink/'+id}},{status:201})}
+    const id=u.split('/').at(-2),m=Z.made.find(x=>x.id===id);return Response.json({status:'ok',data:{paylinkId:id,paymentStatus:Z.paid[id]?'paid':'unpaid',amount:m.amount,currency:'SAR',...Z.over}})};
+  try{await fn()}finally{globalThis.fetch=old;delete env.ZERO_KEY;Z.down=false;Z.over={}}}
+const again=()=>env.raw.exec('UPDATE payments SET checked_at=0');
+const buy=(group,t=stu,o={})=>call('/pay',{group,items:{m44:2},mode:'daily',dates:[d1],total:18,...o},t);
+test('online fee leaves the restaurant whole and us at least 0.50 / 5%',()=>{
+  const {payTotal}=globalThis.EC_MENU;assert.equal(payTotal(10),12);
+  for(let h=100;h<=300000;h+=7){const c=Math.round(payTotal(h/100)*100),left=c-c*.04-100-h;assert.ok(left>=Math.max(50,h*.05)-1&&left<Math.max(50,h*.05)+11,h+' '+left);assert.equal(c%10,0)}
+});
+test('online payment is closed without a live key',async()=>{
+  assert.equal((await buy(gid())).s,503);assert.equal((await st(stu)).online,false);
+  env.ZERO_KEY='sk_test_x';assert.equal((await buy(gid())).s,503);delete env.ZERO_KEY;
+});
+test('paid once: order placed, wallet unchanged, repeats ignored',()=>withZero(async()=>{
+  const g=gid(),w=(await st(stu)).me.wallet,n=(await st(stu)).orders.length,a=await buy(g);assert.equal(a.s,200,a.error);assert.equal(a.charge,20.8);assert.equal(Z.made.at(-1).amount,20.8);
+  assert.ok(!JSON.stringify(Z.made).includes('Student'));assert.equal((await buy(g)).url,a.url);assert.equal(Z.made.length,1);
+  assert.equal((await call('/pay/check',{group:g},stu)).state,'open');assert.equal((await st(stu)).orders.length,n);
+  assert.equal((await call('/pay/check',{group:g},(await call('/login',{ident:'0500000002',pw:pw('c')})).token)).s,404);
+  Z.paid[Z.made[0].id]=1;assert.equal((await call('/pay/check',{group:g},stu)).state,'open');again();
+  const r=await Promise.all([1,2,3].map(()=>{again();return call('/pay/check',{group:g},stu)}));assert.ok(r.some(x=>x.state==='ordered'));
+  await worker.scheduled({},env);assert.equal((await call('/pay/check',{group:g},stu)).state,'ordered');
+  const s=await st(stu);assert.equal(s.me.wallet,w);assert.equal(s.orders.length,n+1);assert.equal(env.raw.prepare("SELECT COUNT(*) n FROM ledger WHERE ref=?").get('zero:'+g).n,1);
+}));
+test('wrong amount, price change, and provider outage never place an order',()=>withZero(async()=>{
+  assert.equal((await buy(gid(),stu,{total:1})).s,409);
+  const n=(await st(stu)).orders.length,g=gid();await buy(g);Z.paid[Z.made.at(-1).id]=1;
+  for(const o of [{amount:1},{currency:'USD'},{paylinkId:'else'}]){Z.over=o;again();assert.equal((await call('/pay/check',{group:g},stu)).state,'open')}
+  Z.over={};Z.down=true;again();assert.equal((await call('/pay/check',{group:g},stu)).s,502);assert.equal((await buy(gid())).s,502);
+  assert.equal((await st(stu)).orders.length,n);Z.down=false;
+  // الصفحة مقفلة: المراجعة الدورية تكمل الطلب
+  again();await worker.scheduled({},env);assert.equal((await st(stu)).orders.length,n+1);
+}));
+test('paid after closing time: money goes to the wallet once',()=>withZero(async()=>{
+  const g=gid(),w=(await st(stu)).me.wallet,n=(await st(stu)).orders.length;await buy(g);Z.paid[Z.made.at(-1).id]=1;
+  env.raw.prepare("UPDATE payments SET body=json_set(body,'$.dates',json('[\"2020-01-01\"]')) WHERE id=?").run(g);again();
+  assert.equal((await call('/pay/check',{group:g},stu)).state,'wallet');await worker.scheduled({},env);
+  const s=await st(stu);assert.equal(s.me.wallet,w+18);assert.equal(s.orders.length,n);assert.equal(s.notifs.filter(x=>x.text.includes('بعد إقفال')).length,1);
+  env.raw.prepare('SELECT u.wallet w,(SELECT COALESCE(SUM(amount),0) FROM ledger WHERE user_id=u.id) l FROM users u').all().forEach(x=>assert.equal(x.w,x.l));
+}));
+test('only our own sites may call the server',async()=>{
+  const e={...env,SITE_ORIGIN:'https://endcook.com,https://x.github.io'},o=async h=>(await worker.fetch(new Request('http://x/',{headers:h?{Origin:h}:{}}),e)).headers.get('Access-Control-Allow-Origin');
+  assert.equal(await o('https://endcook.com'),'https://endcook.com');assert.equal(await o('https://x.github.io'),'https://x.github.io');assert.equal(await o('https://evil.com'),'https://endcook.com');assert.equal(await o(),'https://endcook.com');
+});

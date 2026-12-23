@@ -26,6 +26,12 @@ CREATE TABLE IF NOT EXISTS notifs(
   id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, text TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, read INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS notifs_target ON notifs(target,id);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, by_id TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, at INTEGER NOT NULL);
+-- الدفع الإلكتروني: base يوصل لمحفظة الطالب ثم يندفع منه الطلب، و charge اللي دفعه الطالب مع الرسوم.
+CREATE TABLE IF NOT EXISTS payments(
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), link TEXT NOT NULL UNIQUE, url TEXT NOT NULL, body TEXT NOT NULL,
+  base INTEGER NOT NULL CHECK(base>0), charge INTEGER NOT NULL CHECK(charge>base), state TEXT NOT NULL DEFAULT 'open' CHECK(state IN('open','paid','ordered','wallet')),
+  created_at INTEGER NOT NULL, checked_at INTEGER NOT NULL DEFAULT 0, paid_at INTEGER);
+CREATE INDEX IF NOT EXISTS payments_open ON payments(state,checked_at);
 -- رمز الدخول بالإيميل: محفوظ كبصمة، ولمرة واحدة.
 CREATE TABLE IF NOT EXISTS codes(ident TEXT PRIMARY KEY, hash TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS throttle(k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);
