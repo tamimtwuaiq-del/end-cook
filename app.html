@@ -505,6 +505,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .tagc{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--rc) 14%,transparent);color:var(--rc);align-self:flex-start}
 .cartbar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:18px;background:var(--pri);color:var(--on);width:min(560px,calc(100% - 28px));font-weight:700;animation:upbar .45s cubic-bezier(.2,.9,.25,1.2)}
 @keyframes upbar{from{transform:translate(-50%,40px);opacity:0}}
+.view.anim>.cartbar{animation:upbar .45s cubic-bezier(.2,.9,.25,1.2)}
 .cartbar .cn{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.25);display:grid;place-items:center;font-family:var(--mono)}
 .cartbar .ct{margin-inline-start:auto;font-family:var(--mono)}
 .fim{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
@@ -569,9 +570,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=21"></script>
-<script src="menu.js?v=21"></script>
-<script src="logo.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script src="menu.js?v=22"></script>
+<script src="logo.js?v=22"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1424,7 +1425,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=21';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=22';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1632,6 +1633,39 @@ setInterval(()=>{
   const s=S.sessions[SID];if(s&&now>=s.expiresAt&&$('.shell')){mutate(()=>{delete S.sessions[SID]});SID='';sessionStorage.removeItem(K.sid);render();toast('انتهت مدة الجلسة، يرجى تسجيل الدخول مجدداً','error')}
 },1000);
 
+/* ================= سهم الرجوع ================= */
+// كل صفحة أو نافذة تنفتح لها خطوة في سجل المتصفح، فالسهم يقفل النافذة أو يرجع للصفحة اللي قبلها
+// v الصفحة، r المطعم، m نافذة مفتوحة، a شاشة الدخول، d رقم الخطوة، y مكان التمرير، p الصفحة اللي قبلها
+history.scrollRestoration='manual';
+let navBack=false,navY=0;
+document.addEventListener('click',()=>{navY=Math.round(window.scrollY)},true);
+const navNow=()=>({v:UI.view,r:UI.view==='rest'?UI.rest:'',m:$('#modal').innerHTML||UI.bell?1:0,a:UI.auth?1:0});
+const navPut=(s,push)=>history[push?'pushState':'replaceState'](s,'');
+function navSync(){
+  if(navBack||!$('.shell')&&!UI.auth)return;
+  const n=navNow(),h=history.state;
+  if(!h||h.d==null)return navPut({...n,m:0,d:0,y:0}),n.m?navPut({...n,d:1,y:0},true):0;
+  if(h.v===n.v&&h.r===n.r&&h.m===n.m&&h.a===n.a)return;
+  if((h.m&&!n.m||h.a&&!n.a)&&h.d>0){navBack=true;return history.back()} // انقفلت من زرها: نشيل خطوتها
+  if(h.m&&n.m||h.a&&n.a||h.m||h.a)return navPut({...h,...n});
+  const layer=n.m||n.a;if(!layer&&h.d>0&&h.p===n.v+n.r){navBack=true;return history.back()} // رجع بزر من داخل الموقع
+  navPut({...h,y:navY});navPut({...n,d:h.d+1,y:0,p:layer?'':h.v+h.r},true);
+}
+window.addEventListener('popstate',e=>{
+  const h=e.state;if(navBack){navBack=false;return navSync()}
+  if(!h||h.d==null)return navSync();
+  const n=navNow();
+  if(n.m){closeModal();UI.bell=false}
+  if(!n.m){UI.view=h.v;if(h.r){UI.rest=h.r;sessionStorage.setItem('ec.rest',h.r)}}
+  if(n.a&&!h.a){UI.auth=false;UI.after=''}
+  if(me().guest&&['orders','history','account'].includes(UI.view))UI.view='home';
+  sessionStorage.setItem(K.view,UI.view);
+  render();window.scrollTo(0,h.y||0);
+  navPut({...h,...navNow()});
+});
+new MutationObserver(navSync).observe($('#modal'),{childList:true});
+new MutationObserver(navSync).observe($('#app'),{childList:true});
+
 /* ================= Boot ================= */
 applyTheme();
 if(!API){
@@ -1641,6 +1675,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=21"></script>
+<script src="remote.js?v=22"></script>
 </body>
 </html>
