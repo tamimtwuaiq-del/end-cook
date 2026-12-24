@@ -11,7 +11,7 @@
  */
 import {smtp} from './smtp.js';
 import '../menu.js';
-const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,planPct,paySend,payGate} = globalThis.EC_MENU;
+const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,paySend,payGate} = globalThis.EC_MENU;
 const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
 const MAX_DAYS = {daily:1,weekly:6,monthly:23}, SPAN = {daily:16,weekly:14,monthly:31};
 const HOUR = 3600e3, DAY = 24*HOUR, KSA = 3*HOUR;
@@ -102,8 +102,7 @@ function priceOrder(b){
     if(breakAt(d)-now<=CUTOFF)bad('أُقفل الطلب لهذه الفسحة. اختر يوماً ثانياً.');
     if(breakAt(d)-now>SPAN[b.mode]*DAY)bad('يوم الاستلام بعيد جداً.');
   }
-  const gross=r2(per*dates.length);
-  return {parts,per,dates,total:r2(gross-r2(gross*planPct(dates.length)))};
+    return {parts,per,dates,total:r2(per*dates.length)};
 }
 
 const sar = h=>h/100;

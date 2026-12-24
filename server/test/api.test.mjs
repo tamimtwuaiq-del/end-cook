@@ -71,12 +71,12 @@ test('money owed is marked returned once, never more than owed',async()=>{
   const s=await st(stu);assert.equal(s.me.wallet,0);assert.equal(s.notifs.filter(n=>n.text.includes('رجّعنا لك 18.00')).length,1);assert.deepEqual((await st(admin)).ledger.map(l=>l.amount),[-18]);
 });
 test('weekly plan splits to the exact total',async()=>{
-  const dates=days(3);const r=await order({items:{h21:1},mode:'weekly',dates,total:41.32});assert.equal(r.s,200,r.error);
-  const o=(await st(stu)).orders.filter(x=>x.mode==='weekly');assert.equal(Math.round(o.reduce((a,x)=>a+x.total,0)*100),4132);
+  const dates=days(3);const r=await order({items:{h21:1},mode:'weekly',dates,total:43.5});assert.equal(r.s,200,r.error);
+  const o=(await st(stu)).orders.filter(x=>x.mode==='weekly');assert.equal(Math.round(o.reduce((a,x)=>a+x.total,0)*100),4350);
 });
-test('no restaurant discount: full price, only the plan discount stays',async()=>{
+test('no restaurant discount: full price, and none for many days',async()=>{
   assert.equal((await order({items:{q01:2},total:13.5})).s,409);assert.equal((await order({items:{q01:2},total:18})).s,200);
-  assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(3),total:42.75})).s,200);
+  assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(3),total:42.75})).s,409);assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(3),total:45})).s,200);
   assert.ok(Object.values(globalThis.EC_MENU.REST).every(r=>!r.off));
 });
 test('ledger always equals wallet',async()=>{
@@ -299,7 +299,7 @@ test('zero webhook: signed, verified with zero, and only once',()=>withZero(asyn
 /* ---------- سلة من أكثر من مطعم ---------- */
 const mix={items:{q01:2,m44:1,'q01|TW':1},mode:'weekly'}; // رقاق 9×2+15=33، و MAPS 9
 test('one cart, two restaurants: each gets its own orders and exact share',()=>withZero(async()=>{
-  const dates=days(3),total=119.7,id=gid();
+  const dates=days(3),total=126,id=gid();
   const w=(await call('/register',{name:'Student M',ident:'0500000077',nid:'1000000214',pw:pw('d')}));assert.equal(w.s,200,w.error);
   env.raw.prepare("UPDATE users SET status='active' WHERE ident='0500000077'").run();const t=w.token,buyIt=()=>{again();return call('/pay/check',{group:id},t)};
   assert.equal((await call('/pay',{group:gid(),...mix,dates,total:total-1},t)).s,409);
@@ -307,7 +307,7 @@ test('one cart, two restaurants: each gets its own orders and exact share',()=>w
   const r=await Promise.all([buyIt(),buyIt()]);r.forEach(x=>assert.equal(x.s,200,x.error));assert.equal((await buyIt()).s,200);
   const o=(await st(t)).orders;assert.equal(o.length,6);assert.equal(new Set(o.map(x=>x.code)).size,6);assert.deepEqual([...new Set(o.map(x=>x.groupId))],[id]);
   const sum=k=>Math.round(o.filter(x=>x.rest===k).reduce((a,x)=>a+x.total,0)*100)/100;
-  assert.equal(Math.round((sum('ruqaq')+sum('maps'))*100)/100,total);assert.equal(sum('maps'),25.65);assert.equal(sum('ruqaq'),Math.round((total-25.65)*100)/100);
+  assert.equal(Math.round((sum('ruqaq')+sum('maps'))*100)/100,total);assert.equal(sum('maps'),27);assert.equal(sum('ruqaq'),Math.round((total-27)*100)/100);
   o.forEach(x=>assert.ok(x.items.every(i=>(i.id[0]==='q')===(x.rest==='ruqaq'))));
   const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token,seen=(await st(m)).orders.filter(x=>x.groupId===id);assert.equal(seen.length,3);assert.ok(seen.every(x=>x.rest==='maps'));
 }));
@@ -321,7 +321,7 @@ test('one payment covers several restaurants, and a cancelled part refunds only 
 }));
 test('a whole month from four restaurants stays inside the free database limit',()=>withZero(async()=>{
   env.raw.exec('DELETE FROM throttle');const t=(await call('/login',{ident:'0500000077',pw:pw('d')})).token,dates=days(20),g=gid();let n=0;const E=globalThis.EC_MENU,items=Object.fromEntries(Object.keys(E.REST).map(k=>[E.MENU.find(m=>m.cat===k).id,1]));
-  const r2=x=>Math.round((x+Number.EPSILON)*100)/100,gross=r2(Object.keys(items).reduce((a,i)=>a+E.PRICES[i],0)*dates.length),total=r2(gross-r2(gross*E.planPct(dates.length)));
+  const r2=x=>Math.round((x+Number.EPSILON)*100)/100,gross=r2(Object.keys(items).reduce((a,i)=>a+E.PRICES[i],0)*dates.length),total=gross;
   const a=await call('/pay',{group:g,items,mode:'monthly',dates,total},t);assert.equal(a.s,200,a.error);Z.paid[Z.made.at(-1).id]=1;again();
   const real=env.DB.batch,e={...env,DB:{...env.DB,batch:l=>{n+=l.length;return real(l)}}};
   const r=await worker.fetch(new Request('http://x/pay/check',{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({group:g})}),e),j=await r.json();
