@@ -411,6 +411,8 @@ async function route(req,env){
     }
     if(at('POST','/orders/cancel')){
       const id=str(body.id,5,20,'طلب غير صحيح.');
+      // المطعم يجهّز من بعد الإقفال ويستحق مبلغه، فما ينلغي الطلب بعد 7:00 صباح يومه
+      const o=await q('SELECT date FROM orders WHERE id=? AND user_id=?',id,me.id).first();if(o&&breakAt(o.date)-now<=CUTOFF)bad('انتهى وقت الإلغاء. آخر وقت 7:00 صباح يوم الاستلام.',409);
       // الاسترداد مشروط بأن الإلغاء تم فعلاً، وسطر ledger الفريد يمنع تكراره.
       const r=await db.batch([
         q("UPDATE orders SET status='cancelled',history=json_insert(history,'$[#]',json_object('s','cancelled','at',?,'by','student')) WHERE id=? AND user_id=? AND status='pending'",now,id,me.id),

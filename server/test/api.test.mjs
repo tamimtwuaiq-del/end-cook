@@ -379,3 +379,15 @@ test('payout invoices: oldest first, exact time, partial, later ones wait for th
   for(const t of [stu,(await call('/login',{ident:'0500000021',pw:pw('8')})).token])assert.equal((await call('/payouts/orders?rest=subway',null,t)).s,403);
   env.raw.exec("DELETE FROM orders WHERE id LIKE 'PI-%'");env.raw.exec("DELETE FROM payouts");
 });
+test('cancelling closes at 7:00 on the pickup day, and refunds nothing after it',async()=>{
+  const real=Date.now,date=new Date(real()+3*36e5).toISOString().slice(0,10),at=(h,m)=>Date.parse(`${date}T${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00+03:00`);
+  const ins=(id,d)=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,'subway','[]',500,500,?,'daily','wallet','pending',?,0,'[]')").run(id,id,sid,d,id);
+  env.raw.prepare('UPDATE sessions SET expires_at=? WHERE user_id=?').run(real()+9*D,sid);
+  const t=(await call('/login',{ident:'0500000001',pw:pw('d')})).token||stu,go=id=>call('/orders/cancel',{id},t),w=()=>env.raw.prepare('SELECT wallet w FROM users WHERE id=?').get(sid).w,w0=w();
+  ins('CX-001',date);ins('CX-002',date);ins('CX-003','2020-01-05');
+  try{
+    Date.now=()=>at(7,0);assert.equal((await go('CX-001')).s,409);Date.now=()=>at(12,0);assert.match((await go('CX-001')).error,/انتهى وقت الإلغاء/);assert.equal((await go('CX-003')).s,409);assert.equal(w(),w0);
+    Date.now=()=>at(6,59);assert.equal((await go('CX-002')).s,200);assert.equal(w(),w0+500);
+  }finally{Date.now=real}
+  assert.equal(env.raw.prepare("SELECT COUNT(*) n FROM orders WHERE id IN('CX-001','CX-003') AND status='pending'").get().n,2);
+});
