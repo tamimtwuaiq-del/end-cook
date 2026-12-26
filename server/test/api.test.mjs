@@ -223,17 +223,17 @@ async function withZero(fn){const old=globalThis.fetch;env.ZERO_KEY='sk_live_tes
   try{await fn()}finally{globalThis.fetch=old;delete env.ZERO_KEY;Z.down=false;Z.over={}}}
 const again=()=>env.raw.exec('UPDATE payments SET checked_at=0');
 const buy=(group,t=stu,o={})=>call('/pay',{group,items:{m44:2},mode:'daily',dates:[d1],total:18,...o},t);
-test('fees: we send price + our 5% (min 0.50), and show exactly what zero charges on its page',()=>{
+test('fees: we send price + our 4% (min 0.50), and show exactly what zero charges on its page',()=>{
   const {paySend,payGate,payTotal}=globalThis.EC_MENU;assert.equal(paySend(10),10.5);assert.equal(payTotal(10),12.13);assert.equal(payTotal(2),3.77);
   for(const [sent,page] of [[3.7,5.02],[62.4,66.42],[22.1,24.27]])assert.equal(Math.round((sent+payGate(sent))*100)/100,page); // أرقام من صفحة زيرو نفسها
-  for(let h=100;h<=300000;h+=7){assert.equal(Math.round(paySend(h/100)*100)-h,Math.max(50,Math.round(h*.05)))}
+  for(let h=100;h<=300000;h+=7){assert.equal(Math.round(paySend(h/100)*100)-h,Math.max(50,Math.round(h*.04)))}
 });
 test('online payment is closed without a live key',async()=>{
   assert.equal((await buy(gid())).s,503);assert.equal((await st(stu)).online,false);
   env.ZERO_KEY='sk_test_x';assert.equal((await buy(gid())).s,503);delete env.ZERO_KEY;
 });
 test('paid once: order placed, wallet unchanged, repeats ignored',()=>withZero(async()=>{
-  const g=gid(),w=(await st(stu)).me.wallet,n=(await st(stu)).orders.length,a=await buy(g);assert.equal(a.s,200,a.error);assert.equal(a.charge,20.92);assert.equal(Z.made.at(-1).amount,18.9);
+  const g=gid(),w=(await st(stu)).me.wallet,n=(await st(stu)).orders.length,a=await buy(g);assert.equal(a.s,200,a.error);assert.equal(a.charge,20.73);assert.equal(Z.made.at(-1).amount,18.72);
   assert.ok(!JSON.stringify(Z.made).includes('Student'));assert.equal((await buy(g)).url,a.url);assert.equal(Z.made.length,1);
   assert.equal((await call('/pay/check',{group:g},stu)).state,'open');assert.equal((await st(stu)).orders.length,n);
   assert.equal((await call('/pay/check',{group:g},(await call('/login',{ident:'0500000002',pw:pw('c')})).token)).s,404);
@@ -253,7 +253,7 @@ test('wrong amount, price change, and provider outage never place an order',()=>
   again();await worker.scheduled({},env);assert.equal((await st(stu)).orders.length,n+1);
 }));
 test('zero may report the amount with its own fee on top',()=>withZero(async()=>{
-  const g=gid();const a=await buy(g);Z.paid[Z.made.at(-1).id]=1;Z.over={amount:a.charge};again();assert.equal((await call('/pay/check',{group:g},stu)).state,'ordered');assert.equal((await st(stu)).pays[g].fee,2.92);
+  const g=gid();const a=await buy(g);Z.paid[Z.made.at(-1).id]=1;Z.over={amount:a.charge};again();assert.equal((await call('/pay/check',{group:g},stu)).state,'ordered');assert.equal((await st(stu)).pays[g].fee,2.73);
 }));
 test('a link opened at an old price still becomes an order when paid',()=>withZero(async()=>{
   const g=gid(),n=(await st(stu)).orders.length;await buy(g);const m=Z.made.at(-1);Z.paid[m.id]=1;m.amount=16;
@@ -405,13 +405,13 @@ test('accounts: every payment splits exactly into restaurants, ours, zero and re
   pay('accpay0002',2700,T+1000);ins('AC-2','accpay0002','maps',900);ins('AC-3','accpay0002.ruqaq','ruqaq',1800,'cancelled');
   pay('accpay0003',900,T+2000,'wallet');pay('accpay0004',900,T,'open');pay('accpay0005',900,T+36e5);
   const go=(a,b,t=admin)=>call(`/accounts?from=${a}&to=${b}`,null,t),r=await go(T,T+2000);assert.equal(r.s,200,r.error);
-  const one=await go(T,T);assert.deepEqual([one.n,one.paid,one.food,one.mine,one.zero,one.back],[1,110.98,100,5,5.98,0]);
-  assert.deepEqual([r.n,r.food,r.back,r.mine],[3,109,27,6.85]);assert.deepEqual(r.rests,{maps:{n:2,t:109}});
+  const one=await go(T,T);assert.deepEqual([one.n,one.paid,one.food,one.mine,one.zero,one.back],[1,109.93,100,4,5.93,0]);
+  assert.deepEqual([r.n,r.food,r.back,r.mine],[3,109,27,5.58]);assert.deepEqual(r.rests,{maps:{n:2,t:109}});
   for(const x of [r,one])assert.equal(h(x.paid),h(x.food)+h(x.mine)+h(x.zero)+h(x.back));
   // الفواتير: عدد ومبلغ كل مطعم، ثم قائمة المطعم، وكل فاتورة تتقسم بالضبط
   const inv=(p='',t=admin,b=T+2000)=>call(`/invoices?from=${T}&to=${b}${p}`,null,t);
   assert.deepEqual((await inv()).rests,{maps:{n:2,gone:0,t:109},ruqaq:{n:0,gone:1,t:0}});
-  const mp=(await inv('&rest=maps')).list,rq=(await inv('&rest=ruqaq')).list;assert.deepEqual(mp.map(x=>[x.id,x.total,x.other,x.mine]),[['AC-2',9,18,1.35],['AC-1',100,0,5]]);assert.deepEqual(rq.map(x=>[x.id,x.total,x.gone,x.days[0].s]),[['AC-3',0,18,'cancelled']]);
+  const mp=(await inv('&rest=maps')).list,rq=(await inv('&rest=ruqaq')).list;assert.deepEqual(mp.map(x=>[x.id,x.total,x.other,x.mine]),[['AC-2',9,18,1.08],['AC-1',100,0,4]]);assert.deepEqual(rq.map(x=>[x.id,x.total,x.gone,x.days[0].s]),[['AC-3',0,18,'cancelled']]);
   for(const x of [...mp,...rq]){assert.equal(h(x.paid),h(x.gross)+h(x.other)+h(x.mine)+h(x.zero));assert.ok(x.name&&x.no)}
   assert.equal((await inv('&rest=constructor')).s,400);for(const t of [stu,(await call('/login',{ident:'0500000021',pw:pw('8')})).token])assert.notEqual((await inv('',t)).s,200);
   const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;assert.ok(m);for(const t of [stu,m])assert.notEqual((await go(T,T+2000,t)).s,200);
