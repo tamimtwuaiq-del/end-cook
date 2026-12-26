@@ -15,7 +15,7 @@ async function api(path,body){
   return d;
 }
 function signedOut(msg='انتهت الجلسة، سجّل الدخول من جديد'){UI.auth=!!msg;UI.after='';R.stats=null;
-  R.tok='';R.ver='';R.ledger=[];SID='';R.mode=R.mail?'mail':'login';R.err='';localStorage.removeItem(TOK);S.users={};S.orders=[];S.sessions={};S.notifs={};Object.assign(UI,{view:'',nidShow:'',nidFull:'',stq:'',pick:null,cartErr:''});closeModal();render();if(msg)toast(msg,'error');
+  R.tok='';R.ver='';R.ledger=[];R.pay=null;SID='';R.mode=R.mail?'mail':'login';R.err='';localStorage.removeItem(TOK);S.users={};S.orders=[];S.sessions={};S.notifs={};Object.assign(UI,{view:'',nidShow:'',nidFull:'',stq:'',pick:null,cartErr:''});closeModal();render();if(msg)toast(msg,'error');
 }
 let pulling=null;
 function pull(force){
@@ -213,12 +213,31 @@ VIEWS.home=u=>oldHome(u).replace('<div class="home">',`<div class="home">${u.sta
 
 const oldTabs=tabsFor;
 tabsFor=u=>{const t=oldTabs(u);if(u.role==='staff')!u.rest&&t.splice(3,0,['ledger','','redo']);return t};
-NAV_AR.ledger='المرتجعات';
+NAV_AR.ledger='المستحقات';
 pickFresh=()=>pull(true);
 // فلوس لازم ترجع للطلاب: طلب ملغي أو دفع وصل بعد الإقفال
+const moneySeg=()=>me().admin?`<div class="seg full" style="margin-bottom:16px">${[['','المطاعم'],['back','المرتجعات']].map(([k,n])=>`<button class="${(UI.money||'')===k?'on':''}" data-a="moneyTab" data-v="${k}" aria-pressed="${(UI.money||'')===k}">${n}</button>`).join('')}</div>`:'';
+// تنطلب من الخادم عند فتح الصفحة، وتتجدد إذا تغيّرت الطلبات
+async function loadPay(){
+  if(R.payBusy)return;R.payBusy=true;const ver=R.ver,tok=R.tok;let p;
+  try{p={...await api('/payouts'),ver}}catch(e){p={...(R.pay||{}),ver,err:e.message}}
+  R.payBusy=false;if(tok!==R.tok)return;R.pay=p;if(UI.view==='ledger'&&!$('#modal').innerHTML)rerender();
+}
+function vPayouts(){
+  if(!R.pay||R.pay.ver!==R.ver)loadPay();
+  const p=R.pay,top=t=>`<div class="page-head"><div><h1>مستحقات المطاعم</h1></div>${t>0?`<b class="mono" style="font-size:22px;color:var(--pri)">${money(t)}</b>`:''}</div>${moneySeg()}`;
+  if(!p||!p.rests)return top(0)+`<div class="card"><div class="empty" style="padding:44px 16px">${p?`${esc(p.err)}<button class="btn btn-ghost mt16" data-a="payLoad">جرّب مرة ثانية</button>`:'<span class="spin"></span>'}</div></div>`;
+  const row=(l,v)=>`<div class="sumrow"><span>${l}</span><b class="mono">${money(v)}</b></div>`;
+  return `${top(r2(Object.values(p.rests).reduce((a,x)=>a+Math.max(0,x.due),0)))}
+  <div class="po-grid">${Object.entries(p.rests).map(([k,x])=>`<section class="card"><div class="row" style="gap:12px">${rlogo(k,44)}<b class="grow"><bdi>${REST[k].name}</bdi></b></div>
+   <div class="mt12">${row('له',x.earned)}${row('حوّلت له',x.paid)}<div class="sumrow total"><span>${x.due<0?'زايد عنده':'الباقي'}</span><b class="mono">${money(Math.abs(x.due))}</b></div>${x.next?`<p class="tiny muted mt8">طلبات ما تسلّمت: ${money(x.next)}</p>`:''}</div>
+   ${x.due>0?`<button class="btn btn-pri w100 mt12" data-a="payout" data-v="${k}">حوّلت له</button>`:''}</section>`).join('')}</div>
+  ${p.list.length?`<div class="card mt16"><div class="card-head"><h3>التحويلات</h3></div>${p.list.map(x=>`<div class="sess"><div class="grow"><b class="small"><bdi>${REST[x.rest]?REST[x.rest].name:''}</bdi></b><div class="tiny muted">${fmtDT(x.at)} · ${esc(x.by)}</div></div><b class="mono">${money(x.amount)}</b><button class="btn btn-ghost btn-sm" data-a="payoutUndo" data-id="${x.id}">حذف</button></div>`).join('')}</div>`:''}`;
+}
 VIEWS.ledger=function(){
+  if(me().admin&&!UI.money)return vPayouts();
   const due=Object.values(S.users).filter(x=>x.role==='student'&&x.wallet>0).sort((a,b)=>b.wallet-a.wallet),l=R.ledger;
-  return `<div class="page-head"><div><h1>المرتجعات</h1></div>${due.length?`<b class="mono" style="font-size:22px;color:var(--pri)">${money(due.reduce((a,x)=>a+x.wallet,0))}</b>`:''}</div>
+  return `<div class="page-head"><div><h1>المرتجعات</h1></div>${due.length?`<b class="mono" style="font-size:22px;color:var(--pri)">${money(due.reduce((a,x)=>a+x.wallet,0))}</b>`:''}</div>${moneySeg()}
   <div class="card">${due.map(x=>`<div class="sess"><div class="grow"><b>${esc(x.name)}</b><div class="tiny muted mono">${x.studentNo}</div></div><b class="mono">${money(x.wallet)}</b><button class="btn btn-pri btn-sm" data-a="refund" data-id="${x.id}">رجّعتها</button></div>`).join('')||'<div class="empty" style="padding:44px 16px"><b style="color:var(--text)">ما فيه مبالغ ترجع</b></div>'}</div>
   ${l.length?`<div class="card mt16"><div class="card-head"><h3>رجعت</h3></div>${l.map(x=>`<div class="sess"><div class="grow"><b class="small">${esc(x.userName)}</b><div class="tiny muted">${fmtDT(x.at)} · ${esc(x.by)}</div></div><b class="mono">${money(-x.amount)}</b></div>`).join('')}</div>`:''}`;
 };
@@ -357,6 +376,11 @@ Object.assign(ACT,{
   },
   stuStatus:(t,id,v)=>{const u=S.users[id],go=()=>act('/students/status',{id,status:v},v==='active'?'تم تفعيل الحساب':'تم إيقاف الحساب');if(v==='active'){closeModal();return go()}confirmBox('إيقاف الحساب؟',`ما يقدر ${esc(u.name)} يدخل أو يطلب.${u.wallet>0?` باقي له ${money(u.wallet)} ما رجعت.`:''}`,'إيقاف',go)},
   refund:(t,id)=>{const u=S.users[id],key=ref();confirmBox('رجّعت المبلغ؟',`أكّد بعد ما ترجّع ${money(u.wallet)} إلى ${esc(u.name)}.`,'نعم، رجّعتها',()=>act('/refund',{id,amount:u.wallet,ref:key},'تم التسجيل'),false)},
+  moneyTab:(t,id,v)=>{UI.money=v;rerender()},
+  payLoad:()=>{R.pay=null;rerender()},
+  payout:(t,id,v)=>{const x=R.pay.rests[v];R.po={rest:v,ref:ref()};modal(`${head(`حوّلت إلى <bdi>${REST[v].name}</bdi>`)}<p class="small muted mt8">سجّلها بعد ما تحوّل المبلغ من بنكك.</p><div class="field mt16"><label for="po-amt">المبلغ (ر.س)</label><input class="inp mono" id="po-amt" inputmode="decimal" autocomplete="off" ${LTR} value="${x.due.toFixed(2)}"></div>${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="payoutSave">تسجيل</button>`)},
+  payoutSave:()=>{const s=toEn($('#po-amt').value).trim().replace(/[٫,]/g,'.'),n=Number(s);if(!/^\d+(\.\d{1,2})?$/.test(s)||n<=0)return mErr('اكتب مبلغ صحيح.');if(n>R.pay.rests[R.po.rest].due)return mErr(`الباقي له ${money(R.pay.rests[R.po.rest].due)} فقط.`);submit('/payouts',{...R.po,amount:n},'تم التسجيل')},
+  payoutUndo:(t,id)=>{const x=R.pay.list.find(y=>y.id===id);confirmBox('حذف التحويل؟',`يرجع ${money(x.amount)} إلى الباقي لـ <bdi>${REST[x.rest].name}</bdi>.`,'نعم، احذفه',()=>act('/payouts/undo',{id},'تم الحذف'))},
   staffForm:()=>{modal(`${head('إضافة حساب مطعم')}<div class="field mt16"><label for="sf-rest">المطعم</label><select class="inp" id="sf-rest"><option value="" disabled selected>اختر المطعم</option>${Object.entries(REST).map(([k,r])=>`<option value="${k}">${r.name}</option>`).join('')}<option value="all">مشرف عام (كل المطاعم والطلاب)</option></select></div><div class="field mt16"><label for="sf-name">الاسم الكامل</label><input class="inp" id="sf-name"></div><div class="field mt12"><label for="sf-ident">${IDL()}</label><input class="inp mono" id="sf-ident" ${LTR}></div>${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="staffSave">إضافة</button>`)},
   staffSave:async()=>{const pick=$('#sf-rest').value;if(!pick)return mErr('اختر المطعم.');const rest=pick==='all'?'':pick;const name=$('#sf-name').value.trim(),id=name.length<3?mErr('اكتب الاسم الكامل.'):newIdent('#sf-ident');if(!id)return;if(R.mail&&id.kind==='email')return submit('/staff',{name,rest,ident:id.display},'تمت الإضافة. يدخل بإيميله');const p=tempPw();if(await submit('/staff',{name,rest,ident:id.display,pw:await stretch(id.display,p)}))showTemp(name,id.display,p)},
   staffStatus:(t,id,v)=>act('/staff/status',{id,status:v},v==='active'?'تم التفعيل':'تم الإيقاف')

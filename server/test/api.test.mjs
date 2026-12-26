@@ -347,3 +347,19 @@ test('restaurant accounts do not block the first admin, but an admin does',async
   e.raw.prepare("INSERT INTO users(id,role,name,ident,no,salt,pw,status,prefs,created_at) VALUES('r1','staff','MAPS','box+maps@x.com','STF-1','s','','active','{\"rest\":\"maps\"}',1)").run();
   assert.equal(await go('Admin One','0500000009'),200);assert.equal(await go('Admin Two','0500000008'),409);
 });
+test('restaurant payouts: due, no overpaying, retry once, undo, admin only',async()=>{
+  const pay=(b,t=admin)=>call('/payouts',b,t),of=async()=>(await call('/payouts',null,admin)).rests.subway,ins=(id,date,status,total)=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,'subway','[]',?,?,?,'daily','wallet',?,?,0,'[]')").run(id,id,sid,total,total,date,status,id);
+  env.raw.exec("DELETE FROM payouts");env.raw.exec("DELETE FROM orders WHERE rest='subway'");
+  ins('PO-1','2020-01-05','delivered',2050);ins('PO-2','2020-01-06','pending',1000);ins('PO-3','2020-01-07','cancelled',700);ins('PO-4','2099-01-04','pending',500);
+  assert.deepEqual(await of(),{earned:30.5,paid:0,due:30.5,next:5});
+  assert.equal((await pay({rest:'subway',amount:30.51,ref:'payout0001'})).s,409);
+  for(const amount of [0,-5,'x'])assert.equal((await pay({rest:'subway',amount,ref:'payout0001'})).s,400);
+  assert.equal((await pay({rest:'nope',amount:1,ref:'payout0001'})).s,400);
+  const two=await Promise.all(['payout0002','payout0003'].map(ref=>pay({rest:'subway',amount:20.5,ref})));assert.deepEqual(two.map(x=>x.s).sort(),[200,409]);
+  const id=two[0].s===200?'payout0002':'payout0003';assert.equal((await pay({rest:'subway',amount:20.5,ref:id})).s,200);assert.equal((await of()).due,10);
+  assert.equal((await call('/payouts/undo',{id},admin)).s,200);assert.equal((await call('/payouts/undo',{id},admin)).s,404);assert.equal((await of()).due,30.5);
+  assert.equal((await pay({rest:'subway',amount:20.5,ref:id})).s,409);
+  const r=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;assert.ok(r);
+  for(const t of [stu,r]){assert.notEqual((await call('/payouts',null,t)).s,200);assert.equal((await pay({rest:'subway',amount:1,ref:'payout0009'},t)).s,403);assert.equal((await call('/payouts/undo',{id},t)).s,403)}
+  env.raw.exec("DELETE FROM orders WHERE id LIKE 'PO-%'");
+});

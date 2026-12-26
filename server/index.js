@@ -498,6 +498,32 @@ async function route(req,env){
   }
   /* ---------- admin ---------- */
   if(!me.admin)bad('غير مصرّح.',403);
+  // مستحقات المطاعم: كل طلب تسلّم أو فات يومه (المطعم جهّزه)، ناقص اللي انحوّل. الملغي ما ينحسب
+  const EARNED="(status='delivered' OR (status<>'cancelled' AND date<?))",today=isoKSA(now);
+  if(at('GET','/payouts')){
+    const [o,p,l]=await Promise.all([
+      q(`SELECT rest,SUM(CASE WHEN ${EARNED} THEN total ELSE 0 END) earned,SUM(total) t FROM orders WHERE status<>'cancelled' GROUP BY rest`,today).all(),
+      q('SELECT rest,SUM(amount) t FROM payouts WHERE void_at IS NULL GROUP BY rest').all(),
+      q('SELECT id,rest,amount,by_name,at FROM payouts WHERE void_at IS NULL ORDER BY at DESC LIMIT 100').all()]);
+    const rests=Object.fromEntries(Object.keys(REST).map(k=>{const x=o.results.find(r=>r.rest===k)||{earned:0,t:0},paid=(p.results.find(r=>r.rest===k)||{t:0}).t;return [k,{earned:sar(x.earned),paid:sar(paid),due:sar(x.earned-paid),next:sar(x.t-x.earned)}]}));
+    return {rests,list:l.results.map(x=>({id:x.id,rest:x.rest,amount:sar(x.amount),by:x.by_name,at:x.at}))};
+  }
+  if(at('POST','/payouts')){
+    const rest=String(body.rest||''),h=Math.round(Number(body.amount)*100),ref=String(body.ref||'');
+    if(!Object.hasOwn(REST,rest))bad('اختر المطعم.');
+    if(!/^[a-z0-9]{8,40}$/.test(ref))bad('طلب غير صالح.');
+    if(!Number.isInteger(h)||h<=0)bad('المبلغ غير صحيح.');
+    // الشرط داخل نفس الأمر: ما يتسجل أكثر من الباقي حتى لو انضغط من جهازين
+    const r=await q(`INSERT OR IGNORE INTO payouts(id,rest,amount,by_id,by_name,at) SELECT ?,?,?,?,?,? WHERE ?<=(SELECT COALESCE(SUM(total),0) FROM orders WHERE rest=? AND ${EARNED})-(SELECT COALESCE(SUM(amount),0) FROM payouts WHERE rest=? AND void_at IS NULL)`,ref,rest,h,me.id,me.name,now,h,rest,today,rest).run();
+    if(!r.meta.changes&&!await q('SELECT 1 x FROM payouts WHERE id=? AND rest=? AND amount=? AND void_at IS NULL',ref,rest,h).first())bad('المبلغ أكثر من الباقي للمطعم.',409);
+    if(r.meta.changes)await db.batch([log(me.id,'payout',ref),staffVer()]);
+    return {ok:true};
+  }
+  if(at('POST','/payouts/undo')){
+    const id=String(body.id||''),r=await q('UPDATE payouts SET void_at=?,void_by=? WHERE id=? AND void_at IS NULL',now,me.id,id).run();
+    if(!r.meta.changes)bad('التحويل غير موجود.',404);
+    await db.batch([log(me.id,'payout-undo',id),staffVer()]);return {ok:true};
+  }
   if(at('POST','/staff')){const rest=String(body.rest||'');if(rest&&!Object.hasOwn(REST,rest))bad('اختر المطعم.');const u=await makeUser({role:'staff',name:str(body.name,3,60,'اكتب الاسم الكامل.'),id:ident(body.ident),status:'active',...firstPw(ident(body.ident))});await db.batch([...(rest?[q('UPDATE users SET prefs=? WHERE id=?',JSON.stringify({rest}),u.id)]:[]),log(me.id,'add-staff',u.id),staffVer()]);return {ok:true}}
   if(at('POST','/staff/status')){
     if(body.id===me.id||!['active','blocked'].includes(body.status))bad('غير مصرّح.',403);
