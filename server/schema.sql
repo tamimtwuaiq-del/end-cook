@@ -35,7 +35,10 @@ CREATE INDEX IF NOT EXISTS payments_open ON payments(state,checked_at);
 -- اللي حوّله المشرف لكل مطعم. التراجع يعبّي void_at وما ينحذف السطر.
 CREATE TABLE IF NOT EXISTS payouts(
   id TEXT PRIMARY KEY, rest TEXT NOT NULL, amount INTEGER NOT NULL CHECK(amount>0), by_id TEXT NOT NULL, by_name TEXT NOT NULL,
-  at INTEGER NOT NULL, void_at INTEGER, void_by TEXT);
+  at INTEGER NOT NULL, void_at INTEGER, void_by TEXT, cut INTEGER NOT NULL DEFAULT 0);
+-- cut: وقت قفل الحساب (1:30 ظهراً) اللي يغطيه التحويل. تحويل واحد لكل حساب
+CREATE UNIQUE INDEX IF NOT EXISTS payouts_cut ON payouts(rest,cut) WHERE void_at IS NULL;
+CREATE INDEX IF NOT EXISTS orders_rest ON orders(rest,created_at);
 -- رمز الدخول بالإيميل: محفوظ كبصمة، ولمرة واحدة.
 CREATE TABLE IF NOT EXISTS codes(ident TEXT PRIMARY KEY, hash TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS throttle(k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);

@@ -16,6 +16,7 @@ const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
 const MAX_DAYS = {daily:1,weekly:6,monthly:23}, SPAN = {daily:16,weekly:14,monthly:31};
 const HOUR = 3600e3, DAY = 24*HOUR, KSA = 3*HOUR;
 const BREAK = {h:8,m:30}, CUTOFF = 90*60000; // الفسحة 8:30، والطلب يقفل 7:00
+const cutAt=t=>Math.floor((t-378e5)/864e5)*864e5+378e5; // آخر 1:30 ظهراً بتوقيت السعودية (10:30 UTC): قفل حساب المطاعم
 const r2 = n=>Math.round(n*100)/100;
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = b=>btoa(String.fromCharCode(...new Uint8Array(b))), unb64 = s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -346,7 +347,7 @@ async function route(req,env){
   const target=!isStaff?me.id:mine?'staff:'+mine:'staff',tgt=isStaff&&!mine?"(target='staff' OR target LIKE 'staff:%')":'target=?',tArg=isStaff&&!mine?[]:[target];
 
   if(at('GET','/state')){
-    const sv=isStaff?(await q("SELECT v FROM meta WHERE k='staff_ver'").first()).v:0,ver=`${me.id}.${me.ver}.${sv}.${isoKSA(now)}.${+zeroOn(env)}`;
+    const sv=isStaff?(await q("SELECT v FROM meta WHERE k='staff_ver'").first()).v:0,ver=`${me.id}.${me.ver}.${sv}.${isoKSA(now)}.${isStaff?cutAt(now)/6e4:0}.${+zeroOn(env)}`;
     if(url.searchParams.get('v')===ver)return {ver,same:true};
     const [orders,notifs,ledger,sessions,users,stats,pays]=await Promise.all([
       isStaff?q(ORDER_SQL+"WHERE o.date>=? AND (?='' OR o.rest=?) ORDER BY o.created_at LIMIT 3000",isoKSA(now-7*DAY),mine,mine).all():q(ORDER_SQL+'WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 200',me.id).all(),
@@ -500,46 +501,47 @@ async function route(req,env){
   }
   /* ---------- admin ---------- */
   if(!me.admin)bad('غير مصرّح.',403);
-  // مستحقات المطاعم: كل طلب تسلّم أو فات يومه (المطعم جهّزه)، ناقص اللي انحوّل. الملغي ما ينحسب
-  const EARNED="(status='delivered' OR (status<>'cancelled' AND date<?))",today=isoKSA(now);
-  // وقت الفاتورة: لحظة التسليم، وبحد أقصى نهاية يومها (توقيت السعودية). فالجديدة دايم بعد القديمة
-  const DAY_END="(CAST(strftime('%s',date) AS INTEGER)+75600)*1000",EARNED_AT=`CASE WHEN status='delivered' THEN MIN(json_extract(history,'$[#-1].at'),${DAY_END}) ELSE ${DAY_END} END`;
-  // التحويلات تغطي الفواتير بالترتيب، الأقدم أول. id = تحويل قديم، وبدونه الفواتير الباقية
+  // مستحقات المطاعم: الفاتورة تنحسب بوقت الدفع، والملغي ينخصم بوقت إلغائه. الحساب يقفل كل يوم 1:30 الظهر،
+  // فالمبلغ المقفول ثابت ما يتغيّر، واللي بعده يدخل في حساب بكرة
+  const cut=cutAt(now),CAN="status='cancelled' AND json_extract(history,'$[#-1].at')";
+  const net=(a,b)=>`(CASE WHEN created_at>=${a} AND created_at<${b} THEN total ELSE 0 END-CASE WHEN ${CAN}>=${a} AND ${CAN}<${b} THEN total ELSE 0 END)`;
+  const lastCut=async(rest,before=9e15)=>(await q('SELECT COALESCE(MAX(cut),0) c FROM payouts WHERE rest=? AND void_at IS NULL AND cut<?',rest,before).first()).c;
   if(at('GET','/payouts/orders')){
-    let rest=url.searchParams.get('rest')||'',from=0,to=Number.MAX_SAFE_INTEGER;const id=url.searchParams.get('id');
-    if(id){
-      const p=await q('SELECT * FROM payouts WHERE id=? AND void_at IS NULL',id).first()||bad('التحويل غير موجود.',404);
-      rest=p.rest;from=(await q('SELECT COALESCE(SUM(amount),0) t FROM payouts WHERE rest=? AND void_at IS NULL AND (at<? OR (at=? AND id<?))',rest,p.at,p.at,id).first()).t;to=from+p.amount;
-    }else{
-      if(!Object.hasOwn(REST,rest))bad('اختر المطعم.');
-      from=(await q('SELECT COALESCE(SUM(amount),0) t FROM payouts WHERE rest=? AND void_at IS NULL',rest).first()).t;
-    }
-    const r=await q(`WITH e AS(SELECT id,user_id,status,total,${EARNED_AT} t FROM orders WHERE rest=? AND total>0 AND ${EARNED}),c AS(SELECT *,SUM(total) OVER(ORDER BY t,id ROWS UNBOUNDED PRECEDING) cum FROM e)
-      SELECT c.id,c.status,c.total,c.t,MIN(c.cum,?)-MAX(c.cum-c.total,?) part,COUNT(*) OVER() n,u.name FROM c JOIN users u ON u.id=c.user_id WHERE c.cum>? AND c.cum-c.total<? ORDER BY c.t DESC,c.id DESC LIMIT 300`,rest,today,to,from,from,to).all();
-    return {rest,n:r.results.length?r.results[0].n:0,list:r.results.map(x=>({id:x.id,name:x.name,at:x.t,total:sar(x.total),part:sar(x.part),missed:x.status!=='delivered'}))};
+    let rest=url.searchParams.get('rest')||'',from,to=cut;const id=url.searchParams.get('id');
+    if(id){const p=await q('SELECT * FROM payouts WHERE id=? AND void_at IS NULL',id).first()||bad('التحويل غير موجود.',404);rest=p.rest;to=p.cut;from=await lastCut(rest,to)}
+    else{if(!Object.hasOwn(REST,rest))bad('اختر المطعم.');from=await lastCut(rest);if(url.searchParams.has('next')){from=Math.max(from,cut);to=cut+DAY}}
+    // فاتورة وحدة لكل دفعة حتى لو كانت لكذا يوم
+    const r=await q(`SELECT g.*,u.name,COUNT(*) OVER() n FROM (SELECT MIN(id) id,user_id,created_at,MAX(CASE WHEN ${CAN}<${to} THEN json_extract(history,'$[#-1].at') END) gone,SUM(${net(from,to)}<>0) days,SUM(${net(from,to)}) t FROM orders WHERE rest=? GROUP BY group_id HAVING SUM(${net(from,to)})<>0) g JOIN users u ON u.id=g.user_id ORDER BY MAX(g.created_at,CASE WHEN g.created_at<${from} THEN g.gone ELSE 0 END) DESC LIMIT 300`,rest).all();
+    return {rest,to,n:r.results.length?r.results[0].n:0,list:r.results.map(x=>({id:x.id,name:x.name,at:x.t<0?x.gone:x.created_at,days:x.days,total:sar(x.t)}))};
   }
   if(at('GET','/payouts')){
-    const [o,p,l]=await Promise.all([
-      q(`SELECT rest,SUM(CASE WHEN ${EARNED} THEN total ELSE 0 END) earned,SUM(total) t,MAX(CASE WHEN ${EARNED} THEN ${EARNED_AT} END) last FROM orders WHERE status<>'cancelled' GROUP BY rest`,today,today).all(),
-      q('SELECT rest,SUM(amount) t FROM payouts WHERE void_at IS NULL GROUP BY rest').all(),
-      q('SELECT id,rest,amount,by_name,at FROM payouts WHERE void_at IS NULL ORDER BY at DESC LIMIT 100').all()]);
-    const rests=Object.fromEntries(Object.keys(REST).map(k=>{const x=o.results.find(r=>r.rest===k)||{earned:0,t:0},paid=(p.results.find(r=>r.rest===k)||{t:0}).t;return [k,{earned:sar(x.earned),paid:sar(paid),due:sar(x.earned-paid),next:sar(x.t-x.earned),last:x.last||0}]}));
-    return {rests,list:l.results.map(x=>({id:x.id,rest:x.rest,amount:sar(x.amount),by:x.by_name,at:x.at}))};
+    const rests={};
+    await Promise.all(Object.keys(REST).map(async k=>{
+      const from=await lastCut(k),x=await q(`SELECT COALESCE(SUM(${net(from,cut)}),0) due,COALESCE(SUM(${net(Math.max(from,cut),9e15)}),0) next,MAX(CASE WHEN created_at>=${from} AND created_at<${cut} THEN created_at END) last FROM orders WHERE rest=?`,k).first();
+      const paid=await q('SELECT COALESCE(SUM(amount),0) t FROM payouts WHERE rest=? AND void_at IS NULL',k).first();
+      rests[k]={due:sar(x.due),next:sar(x.next),last:x.last||0,done:from===cut,paid:sar(paid.t)};
+    }));
+    const l=await q('SELECT id,rest,amount,by_name,at,cut FROM payouts WHERE void_at IS NULL ORDER BY at DESC LIMIT 100').all();
+    return {cut,nextCut:cut+DAY,rests,list:l.results.map(x=>({id:x.id,rest:x.rest,amount:sar(x.amount),by:x.by_name,at:x.at,cut:x.cut,last:!l.results.some(y=>y.rest===x.rest&&y.cut>x.cut)}))};
   }
   if(at('POST','/payouts')){
-    const rest=String(body.rest||''),h=Math.round(Number(body.amount)*100),ref=String(body.ref||'');
+    const rest=String(body.rest||''),h=Math.round(Number(body.amount)*100),ref=String(body.ref||''),to=body.cut;
     if(!Object.hasOwn(REST,rest))bad('اختر المطعم.');
     if(!/^[a-z0-9]{8,40}$/.test(ref))bad('طلب غير صالح.');
     if(!Number.isInteger(h)||h<=0)bad('المبلغ غير صحيح.');
-    // الشرط داخل نفس الأمر: ما يتسجل أكثر من الباقي حتى لو انضغط من جهازين
-    const r=await q(`INSERT OR IGNORE INTO payouts(id,rest,amount,by_id,by_name,at) SELECT ?,?,?,?,?,? WHERE ?<=(SELECT COALESCE(SUM(total),0) FROM orders WHERE rest=? AND ${EARNED})-(SELECT COALESCE(SUM(amount),0) FROM payouts WHERE rest=? AND void_at IS NULL)`,ref,rest,h,me.id,me.name,now,h,rest,today,rest).run();
-    if(!r.meta.changes&&!await q('SELECT 1 x FROM payouts WHERE id=? AND rest=? AND amount=? AND void_at IS NULL',ref,rest,h).first())bad('المبلغ أكثر من الباقي للمطعم.',409);
-    if(r.meta.changes)await db.batch([log(me.id,'payout',ref),staffVer()]);
-    return {ok:true};
+    // الحساب اللي شافه المشرف، حتى لو ضغط الزر بعد ما قفل حساب جديد
+    if(!Number.isInteger(to)||to>cut||cutAt(to)!==to)bad('هذا الحساب ما قفل للحين.');
+    if(await q('SELECT 1 x FROM payouts WHERE id=? AND rest=? AND cut=? AND void_at IS NULL',ref,rest,to).first())return {ok:true};
+    const from=await lastCut(rest);if(from>=to)bad('هذا الحساب محوّل من قبل.',409);
+    if((await q(`SELECT COALESCE(SUM(${net(from,to)}),0) t FROM orders WHERE rest=?`,rest).first()).t!==h)bad('المبلغ تغيّر. حدّث الصفحة.',409);
+    const r=await q('INSERT OR IGNORE INTO payouts(id,rest,amount,by_id,by_name,at,cut) SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM payouts WHERE rest=? AND void_at IS NULL AND cut>?)',ref,rest,h,me.id,me.name,now,to,rest,from).run();
+    if(!r.meta.changes)bad('هذا الحساب محوّل من قبل.',409);
+    await db.batch([log(me.id,'payout',ref),staffVer()]);return {ok:true};
   }
+  // آخر تحويل للمطعم فقط، عشان حسابات التحويلات اللي بعده ما تتغيّر
   if(at('POST','/payouts/undo')){
-    const id=String(body.id||''),r=await q('UPDATE payouts SET void_at=?,void_by=? WHERE id=? AND void_at IS NULL',now,me.id,id).run();
-    if(!r.meta.changes)bad('التحويل غير موجود.',404);
+    const id=String(body.id||''),r=await q('UPDATE payouts SET void_at=?,void_by=? WHERE id=? AND void_at IS NULL AND NOT EXISTS(SELECT 1 FROM payouts p WHERE p.rest=payouts.rest AND p.void_at IS NULL AND p.cut>payouts.cut)',now,me.id,id).run();
+    if(!r.meta.changes)bad('ما ينحذف إلا آخر تحويل للمطعم.',409);
     await db.batch([log(me.id,'payout-undo',id),staffVer()]);return {ok:true};
   }
   if(at('POST','/staff')){const rest=String(body.rest||'');if(rest&&!Object.hasOwn(REST,rest))bad('اختر المطعم.');const u=await makeUser({role:'staff',name:str(body.name,3,60,'اكتب الاسم الكامل.'),id:ident(body.ident),status:'active',...firstPw(ident(body.ident))});await db.batch([...(rest?[q('UPDATE users SET prefs=? WHERE id=?',JSON.stringify({rest}),u.id)]:[]),log(me.id,'add-staff',u.id),staffVer()]);return {ok:true}}

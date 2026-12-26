@@ -347,37 +347,33 @@ test('restaurant accounts do not block the first admin, but an admin does',async
   e.raw.prepare("INSERT INTO users(id,role,name,ident,no,salt,pw,status,prefs,created_at) VALUES('r1','staff','MAPS','box+maps@x.com','STF-1','s','','active','{\"rest\":\"maps\"}',1)").run();
   assert.equal(await go('Admin One','0500000009'),200);assert.equal(await go('Admin Two','0500000008'),409);
 });
-test('restaurant payouts: due, no overpaying, retry once, undo, admin only',async()=>{
-  const pay=(b,t=admin)=>call('/payouts',b,t),of=async()=>(await call('/payouts',null,admin)).rests.subway,ins=(id,date,status,total)=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,'subway','[]',?,?,?,'daily','wallet',?,?,0,'[]')").run(id,id,sid,total,total,date,status,id);
-  env.raw.exec("DELETE FROM payouts");env.raw.exec("DELETE FROM orders WHERE rest='subway'");
-  ins('PO-1','2020-01-05','delivered',2050);ins('PO-2','2020-01-06','pending',1000);ins('PO-3','2020-01-07','cancelled',700);ins('PO-4','2099-01-04','pending',500);
-  assert.deepEqual(await of(),{earned:30.5,paid:0,due:30.5,next:5,last:Date.parse('2020-01-07T00:00:00+03:00')});
-  assert.equal((await pay({rest:'subway',amount:30.51,ref:'payout0001'})).s,409);
-  for(const amount of [0,-5,'x'])assert.equal((await pay({rest:'subway',amount,ref:'payout0001'})).s,400);
-  assert.equal((await pay({rest:'nope',amount:1,ref:'payout0001'})).s,400);
-  const two=await Promise.all(['payout0002','payout0003'].map(ref=>pay({rest:'subway',amount:20.5,ref})));assert.deepEqual(two.map(x=>x.s).sort(),[200,409]);
-  const id=two[0].s===200?'payout0002':'payout0003';assert.equal((await pay({rest:'subway',amount:20.5,ref:id})).s,200);assert.equal((await of()).due,10);
-  assert.equal((await call('/payouts/undo',{id},admin)).s,200);assert.equal((await call('/payouts/undo',{id},admin)).s,404);assert.equal((await of()).due,30.5);
-  assert.equal((await pay({rest:'subway',amount:20.5,ref:id})).s,409);
-  const r=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;assert.ok(r);
-  for(const t of [stu,r]){assert.notEqual((await call('/payouts',null,t)).s,200);assert.equal((await pay({rest:'subway',amount:1,ref:'payout0009'},t)).s,403);assert.equal((await call('/payouts/undo',{id},t)).s,403)}
-  env.raw.exec("DELETE FROM orders WHERE id LIKE 'PO-%'");
-});
-test('payout invoices: oldest first, exact time, partial, later ones wait for the next payout',async()=>{
-  const at=(d,h)=>Date.parse(`${d}T${h}:00+03:00`),ins=(id,date,status,total,t)=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,'subway','[]',?,?,?,'daily','wallet',?,?,0,?)").run(id,id,sid,total,total,date,status,id,JSON.stringify([{s:'pending',at:1},{s:status,at:t}]));
-  const get=async p=>(await call('/payouts/orders?'+p,null,admin)),pay=(amount,ref)=>call('/payouts',{rest:'subway',amount,ref},admin),ids=r=>r.list.map(x=>[x.id,x.part]);
-  env.raw.exec("DELETE FROM payouts");env.raw.exec("DELETE FROM orders WHERE rest='subway'");
-  ins('PI-1','2020-01-05','delivered',1000,at('2020-01-05','08:40'));ins('PI-2','2020-01-05','delivered',2000,at('2020-01-05','13:30'));ins('PI-3','2020-01-05','cancelled',900,5);
-  let r=await get('rest=subway');assert.deepEqual(ids(r),[['PI-2',20],['PI-1',10]]);assert.equal(r.list[0].at,at('2020-01-05','13:30'));assert.equal((await call('/payouts',null,admin)).rests.subway.last,at('2020-01-05','13:30'));
-  assert.equal((await pay(30,'payinv0001')).s,200);assert.deepEqual(ids(await get('rest=subway')),[]);
-  ins('PI-4','2020-01-06','pending',800,1);ins('PI-5','2020-01-07','delivered',1200,at('2020-01-09','10:00')); // تسلّم متأخر: ينحسب بنهاية يومه
-  r=await get('rest=subway');assert.deepEqual(ids(r),[['PI-5',12],['PI-4',8]]);assert.deepEqual(r.list.map(x=>x.missed),[false,true]);assert.equal(r.list[0].at,at('2020-01-08','00:00'));
-  await new Promise(f=>setTimeout(f,3));assert.equal((await pay(10,'payinv0002')).s,200);
-  assert.deepEqual(ids(await get('id=payinv0001')),[['PI-2',20],['PI-1',10]]);assert.deepEqual(ids(await get('id=payinv0002')),[['PI-5',2],['PI-4',8]]);assert.deepEqual(ids(await get('rest=subway')),[['PI-5',10]]);
-  await call('/payouts/undo',{id:'payinv0002'},admin);assert.equal((await get('id=payinv0002')).s,404);assert.deepEqual(ids(await get('rest=subway')),[['PI-5',12],['PI-4',8]]);
-  assert.equal((await get('rest=nope')).s,400);
-  for(const t of [stu,(await call('/login',{ident:'0500000021',pw:pw('8')})).token])assert.equal((await call('/payouts/orders?rest=subway',null,t)).s,403);
-  env.raw.exec("DELETE FROM orders WHERE id LIKE 'PI-%'");env.raw.exec("DELETE FROM payouts");
+test('restaurant payouts: by payment time, locked daily at 1:30 pm, paid in full once',async()=>{
+  const real=Date.now,at=(d,h)=>Date.parse(`2031-03-0${d}T${h}:00+03:00`),clock=(d,h)=>Date.now=()=>at(d,h);
+  const ins=(id,g,total,t,gone)=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,'subway','[]',?,?,?,'daily','wallet',?,?,?,?)").run(id,g,sid,total,total,'2031-04-0'+id.slice(-1),gone?'cancelled':'pending',id,t,JSON.stringify([{s:'pending',at:t},...(gone?[{s:'cancelled',at:gone}]:[])]));
+  const cancel=(id,t)=>env.raw.prepare("UPDATE orders SET status='cancelled',history=json_insert(history,'$[#]',json_object('s','cancelled','at',?)) WHERE id=?").run(t,id);
+  const get=(p='')=>call('/payouts'+p,null,admin),of=async()=>{const {due,next,last,done,paid}=(await get()).rests.subway;return [due,next,last,done,paid]},pay=(amount,d,ref,t=admin)=>call('/payouts',{rest:'subway',amount,cut:at(d,'13:30'),ref},t),inv=async p=>(await get('/orders?'+p)).list.map(x=>[x.id,x.total]);
+  env.raw.exec("DELETE FROM payouts");env.raw.exec("DELETE FROM orders WHERE rest='subway'");env.raw.exec('UPDATE sessions SET expires_at=9000000000000000');
+  try{
+    ins('PO-1','pg1',1000,at(3,'09:00'));ins('PO-2','pg2',2050,at(3,'13:29'));ins('PO-3','pg3',500,at(3,'13:30'));ins('PO-4','pg4',700,at(3,'10:00'),at(3,'11:00'));
+    clock(3,'13:29');assert.deepEqual((await of()).slice(0,2),[0,35.5]);assert.equal((await pay(30.5,3,'payout0001')).s,400);
+    clock(3,'13:31');assert.deepEqual(await of(),[30.5,5,at(3,'13:29'),false,0]);assert.deepEqual(await inv('rest=subway'),[['PO-2',20.5],['PO-1',10]]);assert.deepEqual(await inv('rest=subway&next=1'),[['PO-3',5]]);
+    assert.equal((await pay(20,3,'payout0001')).s,409);for(const a of [0,-5,'x'])assert.equal((await pay(a,3,'payout0001')).s,400);
+    assert.equal((await call('/payouts',{rest:'subway',amount:30.5,cut:at(3,'12:00'),ref:'payout0001'},admin)).s,400);
+    // انلغى بعد القفل: المبلغ المقفول ثابت، والخصم من الحساب الجاي
+    cancel('PO-1',at(3,'14:00'));clock(3,'15:00');assert.deepEqual((await of()).slice(0,2),[30.5,-5]);
+    const two=await Promise.all(['payout0002','payout0003'].map(r=>pay(30.5,3,r)));assert.deepEqual(two.map(x=>x.s).sort(),[200,409]);const id=two[0].s===200?'payout0002':'payout0003';
+    assert.equal((await pay(30.5,3,id)).s,200);assert.deepEqual(await of(),[0,-5,0,true,30.5]);
+    ins('PO-5','pg5',900,at(4,'08:00'));ins('PO-6','pg5',900,at(4,'08:00')); // دفعة وحدة ليومين
+    clock(4,'13:30');assert.deepEqual((await of()).slice(0,2),[13,0]);
+    const l=(await get('/orders?rest=subway')).list;assert.deepEqual(l.map(x=>[x.id,x.total,x.days,x.at]),[['PO-5',18,2,at(4,'08:00')],['PO-1',-10,1,at(3,'14:00')],['PO-3',5,1,at(3,'13:30')]]);
+    // ضغط الزر بعد ما قفل حساب جديد: يتسجل على الحساب اللي شافه
+    ins('PO-7','pg7',400,at(4,'20:00'));clock(5,'13:31');assert.deepEqual((await of()).slice(0,2),[17,0]);assert.equal((await pay(13,4,'payout0004')).s,200);assert.deepEqual((await of()).slice(0,2),[4,0]);
+    assert.deepEqual(await inv('id='+id),[['PO-2',20.5],['PO-1',10]]);assert.equal((await inv('id=payout0004')).length,3);
+    assert.equal((await call('/payouts/undo',{id},admin)).s,409);assert.equal((await call('/payouts/undo',{id:'payout0004'},admin)).s,200);assert.deepEqual((await of()).slice(0,2),[17,0]);
+    const r=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;assert.ok(r);
+    for(const t of [stu,r]){for(const p of ['/payouts','/payouts/orders?rest=subway'])assert.notEqual((await call(p,null,t)).s,200);assert.notEqual((await pay(17,5,'payout0009',t)).s,200);assert.notEqual((await call('/payouts/undo',{id},t)).s,200)}
+  }finally{Date.now=real}
+  env.raw.exec("DELETE FROM orders WHERE id LIKE 'PO-%'");env.raw.exec("DELETE FROM payouts");
 });
 test('cancelling closes at 7:00 on the pickup day, and refunds nothing after it',async()=>{
   const real=Date.now,date=new Date(real()+3*36e5).toISOString().slice(0,10),at=(h,m)=>Date.parse(`${date}T${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00+03:00`);
