@@ -153,8 +153,7 @@ const FORMS={
    ${goBtn('أرسل الرمز')}`,
   code:()=>`<h2>اكتب الرمز</h2><p class="lead">أرسلناه إلى <bdi class="mono" dir="ltr">${esc(R.mailTo)}</bdi></p>
    <div class="mt16">${codeField('r-otp')}</div>${goBtn('تأكيد')}
-   <div class="row between mt16"><button class="link small" id="r-again" data-a="rAgain">إعادة الإرسال</button>${lnk('mail','تغيير البريد')}</div>
-   <p class="tiny muted mt12" style="text-align:center">لم يصلك الرمز؟ تحقق من البريد غير المرغوب فيه.</p>`,
+   <div class="row between mt16"><button class="link small" id="r-again" data-a="rAgain">إعادة الإرسال</button>${lnk('mail','تغيير البريد')}</div>`,
   fresh:()=>`<h2>أكمل حسابك</h2>${fld('r-name','الاسم الكامل','autocomplete="name"')}${NIDF()}${goBtn('إنشاء الحساب')}<div class="mt16">${lnk('mail','رجوع')}</div>`,
   // كلمة المرور: فقط إذا الإيميل غير مفعّل، أو للحسابات القديمة عبر ‎#old
   login:()=>`<h2>تسجيل الدخول</h2>${IDF()}${PWF('current-password')}${goBtn('دخول')}
