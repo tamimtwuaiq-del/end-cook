@@ -387,6 +387,21 @@ async function route(req,env){
   }
   if(me.must_change)bad('غيّر كلمة المرور المؤقتة أول.',403);
 
+  // تقرير فترة يحددها المطعم أو المشرف. by=made: بوقت الطلب (من وإلى بالملي ثانية)، by=pickup: بيوم الاستلام
+  if(isStaff&&at('GET','/report')){
+    const g=k=>url.searchParams.get(k)||'',day=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v)),made=g('by')==='made',rest=mine||g('rest');
+    let from=g('from'),to=g('to');
+    if(made){from=/^\d{13}$/.test(from)?+from:0;to=/^\d{13}$/.test(to)?+to:0;if(!from||!to)bad('حدد الفترة.')}else if(!day(from)||!day(to))bad('حدد الفترة.');
+    if(from>to)bad('البداية لازم تكون قبل النهاية.');
+    if(rest&&!Object.hasOwn(REST,rest))bad('اختر المطعم.');
+    const W=`WHERE o.${made?'created_at':'date'} BETWEEN ? AND ? AND o.status<>'cancelled' AND (?='' OR o.rest=?)`,a=[from,to,rest,rest];
+    const [sums,top,list]=await Promise.all([
+      q(`SELECT ${made?`date(o.created_at/1000+${KSA/1000},'unixepoch')`:'o.date'} d,o.status s,COUNT(*) n,SUM(o.total) t FROM orders o ${W} GROUP BY 1,2`,...a).all(),
+      q(`SELECT json_extract(i.value,'$.id') id,SUM(json_extract(i.value,'$.qty')) q FROM orders o,json_each(o.items) i ${W} GROUP BY 1 ORDER BY 2 DESC LIMIT 5`,...a).all(),
+      q(ORDER_SQL+W+` ORDER BY ${made?'o.created_at DESC':'o.date,o.created_at'} LIMIT 500`,...a).all()]);
+    return {sums:sums.results.map(x=>({...x,t:sar(x.t)})),top:top.results,list:list.results.map(orderOut)};
+  }
+
   /* ---------- student ---------- */
   if(!isStaff){
     if(at('POST','/orders'))bad('حدّث الصفحة، والدفع صار إلكتروني فقط.',409);

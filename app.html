@@ -353,6 +353,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .rpick button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 .dash-top{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding:26px 28px;margin-bottom:14px}
 .dash-top>div:first-child>span{display:block;font-size:14.5px;color:#D6D1CB}.dash-top .big{font-size:clamp(42px,7vw,64px);line-height:1.15;letter-spacing:-.04em;font-weight:800}
+.rng{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}.rng-in{display:flex;gap:12px;flex-wrap:wrap}.rng-f{display:flex;gap:8px;align-items:center}.rng-f label{font-size:13.5px;font-weight:600;color:var(--muted);min-width:26px}.rng-f .inp{width:auto;padding:9px 11px;min-width:0}.rng .err{flex-basis:100%}@media (max-width:760px){.rng,.rng-in{width:100%}.rng-in{flex-direction:column}.rng-f .inp[type=date]{flex:1.4}.rng-f .inp[type=time]{flex:1}.rng .btn{width:100%}}
 .dash-top small{margin-inline-start:8px;font-size:16px}
 .dash-pay{display:flex;gap:8px;flex-wrap:wrap}.dash-pay span{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 13px;font-size:13px}.dash-pay b{margin-inline-start:6px;font-size:14.5px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
@@ -570,9 +571,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=27"></script>
-<script src="menu.js?v=27"></script>
-<script src="logo.js?v=27"></script>
+<script src="config.js?v=28"></script>
+<script src="menu.js?v=28"></script>
+<script src="logo.js?v=28"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1240,6 +1241,34 @@ function dayBars(days,by){
   const max=Math.max(...days.map(d=>by[d]||0),1),top=days.reduce((a,d)=>(by[d]||0)>(by[a]||0)?d:a,days[0]),few=days.length<=7;
   return `<div class="bars ${few?'':'many'}" role="img" aria-label="الدخل لكل يوم">${days.map((d,i)=>{const v=by[d]||0,x=parseISO(d);return `<div class="bcol" tabindex="0"><span class="tip">${fmtShort(d)}<b class="mono">${v.toFixed(2)}</b></span><em>${v&&(few||d===top)?Math.round(v):''}</em><i style="height:${v?Math.max(3,v/max*100):0}%"></i><small>${few?(d===todayISO()?'اليوم':DAY_AR[x.getDay()]):(days.length-1-i)%7===0?x.getDate()+'/'+(x.getMonth()+1):''}</small></div>`}).join('')}</div>`;
 }
+// فترة يحددها المستخدم. اللوحة بوقت الطلب (تاريخ وساعة)، وصفحة الطلبات بيوم الاستلام
+let getReport=()=>null;
+function rngOf(k){return (UI.rng=UI.rng||{})[k]=UI.rng[k]||{d1:todayISO(),t1:'00:00',d2:todayISO(),t2:'23:59'}}
+function rngForm(k){
+  const r=rngOf(k),f=(n,l,d,t)=>`<div class="rng-f"><label for="rng-${k}-${d}">${l}</label><input class="inp mono" type="date" id="rng-${k}-${d}" data-rng="${k}" data-f="${d}" value="${r[d]}">${t?`<input class="inp mono" type="time" id="rng-${k}-${t}" data-rng="${k}" data-f="${t}" value="${r[t]}" aria-label="${l} الساعة">`:''}</div>`,h=k==='dash';
+  return `<div class="rng"><div class="rng-in">${f(0,'من','d1',h&&'t1')}${f(1,'إلى','d2',h&&'t2')}</div><button class="btn btn-pri" data-a="rngGo" data-v="${k}">عرض</button>${r.err?`<div class="err" role="alert">${r.err}</div>`:''}</div>`;
+}
+// آخر فترة انضغط لها «عرض»، ونتيجتها من الخادم
+function rngData(k){
+  const r=rngOf(k),q=r.on;if(!q)return null;
+  const rest=me().rest||UI.dRest||'';
+  return getReport(k,k==='dash'?`by=made&from=${Date.parse(q.d1+'T'+q.t1+':00+03:00')}&to=${Date.parse(q.d2+'T'+q.t2+':59.999+03:00')}&rest=${rest}`:`by=pickup&from=${q.d1}&to=${q.d2}&rest=${rest}`);
+}
+const rngWait=x=>`<div class="card"><div class="empty" style="padding:44px 16px">${x&&x.err?`${esc(x.err)}<br><button class="btn btn-ghost mt16" data-a="rngRetry">جرّب مرة ثانية</button>`:'<span class="spin"></span>'}</div></div>`;
+const rngRow=o=>`<div class="log"><div class="grow"><div>${me().rest?'':`<span class="chip" style="background:${REST[orderRest(o)].color};color:#fff"><bdi>${REST[orderRest(o)].name}</bdi></span> `}<b>${esc(o.userName)}</b></div><div class="small muted">${o.items.map(i=>`${esc(i.name)} ×${i.qty}`).join('، ')}</div><div class="tiny muted">انطلب ${fmtDT(o.createdAt)} · استلام ${fmtDate(o.date)}</div></div><div style="text-align:left"><b class="mono">${o.total.toFixed(2)}</b><div><span class="chip ${STATUS[o.status].cls}">${STATUS[o.status].ar}</span></div></div></div>`;
+function vDashRange(){
+  const q=rngOf('dash').on;if(!q)return '';const x=rngData('dash');if(!x||!x.sums)return rngWait(x);
+  const sum=(l,f)=>l.reduce((a,y)=>a+y[f],0),n=sum(x.sums,'n'),t=r2(sum(x.sums,'t')),done=x.sums.filter(y=>y.s==='delivered'),dn=sum(done,'n'),days=[],by={};
+  for(let d=parseISO(q.d1),e=parseISO(q.d2);d<=e&&days.length<63;d.setDate(d.getDate()+1))days.push(iso(d));
+  x.sums.forEach(y=>by[y.d]=r2((by[y.d]||0)+y.t));
+  const kpi=(l,v,s='')=>`<div class="kpi"><span>${l}</span><b class="mono">${v}</b><small>${s}</small></div>`;
+  return `<section class="panel dash-top"><div><span>المبيعات · حسب وقت الطلب</span><b class="mono big">${t.toFixed(2)}</b><small>ر.س</small></div><div class="dash-pay"><span>${fmtDate(q.d1)} ${fmtTime(new Date(q.d1+'T'+q.t1))} ← ${fmtDate(q.d2)} ${fmtTime(new Date(q.d2+'T'+q.t2))}</span></div></section>
+  <div class="kpis">${kpi('عدد الطلبات',n)}${kpi('تم تسليمها',dn,n?`${n-dn} باقي`:'')}${kpi('الدخل المستلم',sum(done,'t').toFixed(2),'ر.س')}${kpi('متوسط الطلب',n?r2(t/n).toFixed(2):'—',n?'ر.س':'')}</div>
+  <div class="grid-main"><div class="col-main">
+   ${days.length>1&&days.length<63&&n?`<section class="card"><div class="card-head"><h3>المبيعات لكل يوم</h3><span class="small muted">ر.س</span></div>${dayBars(days,by)}</section>`:''}
+   <section class="card"><div class="card-head"><h3>الطلبات</h3>${n>x.list.length?`<span class="small muted">آخر ${x.list.length} من ${n}</span>`:''}</div>${x.list.map(rngRow).join('')||'<div class="empty">ما فيه طلبات بهذي الفترة.</div>'}</section></div>
+   <aside class="col-side"><section class="card"><div class="card-head"><h3>الأكثر طلباً</h3></div>${x.top.map(y=>`<div class="cline"><span class="ce">${mby(y.id).emoji}${fim(mby(y.id))}</span><div class="cn">${mby(y.id).name}</div><b class="mono">${y.q}</b></div>`).join('')||'<p class="small muted">ما فيه طلبات.</p>'}</section></aside></div>`;
+}
 function vDash(u){
   const per=UI.dPer||1,t=todayISO(),back=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return iso(d)};
   const k=u.rest||UI.dRest||'',all=dayStats().filter(x=>(!k||x.rest===k)&&x.date<=t),from=back(per-1),rows=all.filter(x=>x.date>=from);
@@ -1251,8 +1280,9 @@ function vDash(u){
   const agg={};staffOrders().filter(o=>o.status!=='cancelled'&&o.date<=t).forEach(o=>o.items.forEach(i=>agg[i.id]=(agg[i.id]||0)+i.qty));const top=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const lab=per===1?'اليوم':per===7?'آخر 7 أيام':'آخر 30 يوم',kpi=(l,v,sub='')=>`<div class="kpi"><span>${l}</span><b class="mono">${v}</b><small>${sub}</small></div>`;
   return `<div class="page-head"><div class="row" style="gap:14px">${k?rlogo(k,54):''}<div><h1>${k?`<bdi>${REST[k].name}</bdi>`:'كل المطاعم'}</h1><p class="muted small">${fmtDate(t)}</p></div></div>
-    <div class="seg">${[[1,'اليوم'],[7,'7 أيام'],[30,'30 يوم']].map(([v,l])=>`<button class="${per===v?'on':''}" data-a="dPer" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <div class="seg">${[[1,'اليوم'],[7,'7 أيام'],[30,'30 يوم'],['r','تحديد']].map(([v,l])=>`<button class="${per===v?'on':''}" data-a="dPer" data-v="${v}">${l}</button>`).join('')}</div></div>
   ${restPick()}
+  ${per==='r'?rngForm('dash')+vDashRange():`
   <section class="panel dash-top"><div><span>الدخل المستلم · ${lab}</span><b class="mono big">${got.toFixed(2)}</b><small>ر.س</small></div>
     <div class="dash-pay">${left?`<span>باقي ما تسلّم <b class="mono">${left.toFixed(2)}</b></span>`:''}</div></section>
   <div class="kpis">${kpi('عدد الطلبات',n,per===1&&nextN?`${nextN} للفسحة الجاية`:'')}${kpi('تم تسليمها',dn,n?`${n-dn} باقي`:'')}${kpi('نسبة التسليم',n?Math.round(dn/n*100)+'%':'—')}${kpi('متوسط الطلب',n?r2(sum(rows,'t')/n).toFixed(2):'—',n?'ر.س':'')}</div>
@@ -1263,16 +1293,18 @@ function vDash(u){
    <section class="card"><div class="card-head"><h3>الدخل لكل يوم</h3><span class="small muted">ر.س</span></div>${sum(days.map(d=>({v:by[d]||0})),'v')?dayBars(days,by):'<div class="empty">يظهر الدخل هنا بعد أول طلب يتسلّم.</div>'}</section></div>
    <aside class="col-side"><section class="card"><div class="card-head"><h3>${ic('scan',18)} تسليم طلب</h3></div>
      <button class="btn btn-pri w100" data-a="scan">${ic('scan',18)} افحص الباركود</button>${codeRow()}</section>
-    <section class="card"><div class="card-head"><h3>الأكثر طلباً هذا الأسبوع</h3></div>${top.length?top.map(([id,q])=>`<div class="cline"><span class="ce">${mby(id).emoji}${fim(mby(id))}</span><div class="cn">${mby(id).name}</div><b class="mono">${q}</b></div>`).join(''):'<p class="small muted">ما فيه طلبات للحين.</p>'}</section></aside></div>`;
+    <section class="card"><div class="card-head"><h3>الأكثر طلباً هذا الأسبوع</h3></div>${top.length?top.map(([id,q])=>`<div class="cline"><span class="ce">${mby(id).emoji}${fim(mby(id))}</span><div class="cn">${mby(id).name}</div><b class="mono">${q}</b></div>`).join(''):'<p class="small muted">ما فيه طلبات للحين.</p>'}</section></aside></div>`}`;
 }
 /* ================= Staff: queue ================= */
 const inRest=o=>{const k=me().rest||UI.dRest;return !k||orderRest(o)===k};
 const staffOrders=()=>S.orders.filter(inRest);
 function staffDays(){return schoolDays(6,'b1',false)}
 function vQueue(){
-  const days=staffDays();if(UI.sDate!=='all'&&!days.includes(UI.sDate))UI.sDate=days.find(d=>staffOrders().some(o=>o.date===d&&['pending','preparing','ready'].includes(o.status)))||days[0];
+  const rng=UI.sDate==='rng',rep=rng?rngData('queue'):null,days=staffDays();if(UI.sDate!=='all'&&!rng&&!days.includes(UI.sDate))UI.sDate=days.find(d=>staffOrders().some(o=>o.date===d&&['pending','preparing','ready'].includes(o.status)))||days[0];
   const t=todayISO();
-  const scope=staffOrders().filter(o=>o.status!=='cancelled'&&(UI.sDate==='all'?o.date>=t:o.date===UI.sDate));
+  // الطلبات القديمة تجي من التقرير، والقريبة من الحالة الحية عشان أزرارها تشتغل
+  const live=new Map(S.orders.map(o=>[o.id,o])),when=q=>q?q.d1===q.d2?fmtDate(q.d1):fmtDate(q.d1)+' ← '+fmtDate(q.d2):'';
+  const scope=rng?((rep&&rep.list)||[]).map(o=>live.get(o.id)||o).filter(o=>o.status!=='cancelled'):staffOrders().filter(o=>o.status!=='cancelled'&&(UI.sDate==='all'?o.date>=t:o.date===UI.sDate));
   const list=scope.filter(o=>UI.sBrk==='all'||o.brk===UI.sBrk);
   const order={ready:0,preparing:1,pending:2,delivered:3};
   const cnt=s=>scope.filter(o=>o.status===s).length;const w=wasteStats();
@@ -1280,7 +1312,7 @@ function vQueue(){
   const gkeys=Object.keys(groups).sort((a,b)=>{const [da,ba]=a.split('|'),[db,bb]=b.split('|');return breakDT(da,ba)-breakDT(db,bb)});
   return `<div class="page-head"><div><h1>الطلبات</h1></div>${restPick()}</div>
   <div class="stats">
-   <div class="card stat"><div class="sl">${ic('cal',15)} الطلبات المجدولة</div><div class="sv">${scope.length}</div><div class="ss">${UI.sDate==='all'?'كل القادمة':fmtDate(UI.sDate)}</div></div>
+   <div class="card stat"><div class="sl">${ic('cal',15)} الطلبات المجدولة</div><div class="sv">${scope.length}</div><div class="ss">${rng?when(rngOf('queue').on):UI.sDate==='all'?'كل القادمة':fmtDate(UI.sDate)}</div></div>
    <div class="card stat"><div class="sl">${ic('chef',15)} قيد التحضير</div><div class="sv" style="color:var(--amber)">${cnt('preparing')}</div><div class="ss">بانتظار البدء: ${cnt('pending')}</div></div>
    <div class="card stat"><div class="sl">${ic('check',15)} جاهزة للاستلام</div><div class="sv" style="color:var(--green)">${cnt('ready')}</div></div>
    <div class="card stat"><div class="sl">${ic('user',15)} المسلّمة</div><div class="sv">${cnt('delivered')}</div><div class="ss">${scope.length?Math.round(cnt('delivered')/scope.length*100):0}% من المجدول</div></div>
@@ -1289,13 +1321,14 @@ function vQueue(){
    <section class="card">
     <div class="card-head"><h3>${ic('queue',18)} الطابور</h3>
       <span class="chip mono">${BREAKS.b1.name} ${BREAKS.b1.time}</span></div>
-    <div class="dstrip" style="margin-bottom:16px">${days.map(d=>{const x=parseISO(d);const n=staffOrders().filter(o=>o.date===d&&o.status!=='cancelled').length;return `<button class="dcell ${UI.sDate===d?'on':''}" data-a="sDate" data-v="${d}"><small>${d===t?'اليوم':DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small class="mono">${n} طلب</small></button>`}).join('')}
+    <div class="dstrip" style="margin-bottom:16px"><button class="dcell ${rng?'on':''}" data-a="sDate" data-v="rng"><small>فترة</small><b>${ic('cal',19)}</b><small>تحديد</small></button>${days.map(d=>{const x=parseISO(d);const n=staffOrders().filter(o=>o.date===d&&o.status!=='cancelled').length;return `<button class="dcell ${UI.sDate===d?'on':''}" data-a="sDate" data-v="${d}"><small>${d===t?'اليوم':DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small class="mono">${n} طلب</small></button>`}).join('')}
       <button class="dcell ${UI.sDate==='all'?'on':''}" data-a="sDate" data-v="all"><small>القادمة</small><b>∞</b><small>الكل</small></button></div>
-    ${gkeys.length?gkeys.map(k=>{const [d,b]=k.split('|');const g=groups[k].sort((x,y)=>order[x.status]-order[y.status]||x.createdAt-y.createdAt);const pend=g.filter(o=>o.status==='pending').length;
-      return `<div class="qgroup"><div class="qgh"><h4>${BREAKS[b].name} <span class="mono muted small">${BREAKS[b].time}</span> <span class="small muted">· ${fmtDate(d)}</span> <span class="cd small" style="font-size:13px" data-cd="${breakDT(d,b)}">--:--:--</span></h4>
-       ${pend?`<button class="btn btn-amber btn-sm" data-a="batch" data-v="${k}">${ic('chef',14)} بدء تحضير الكل (${pend})</button>`:''}</div>
-       ${g.map((o,i)=>queueRow(o,i)).join('')}</div>`}).join('')
-     :`<div class="empty" style="padding:40px"><div class="ei">👨‍🍳</div>لا توجد طلبات مجدولة ${UI.sDate==='all'?'قادمة':'في '+fmtDate(UI.sDate)} حتى الآن.</div>`}
+    ${rng?rngForm('queue')+(rep&&rep.sums&&rep.sums.reduce((a,x)=>a+x.n,0)>rep.list.length?`<p class="small muted" style="margin-bottom:12px">يظهر أول ${rep.list.length} طلب. قصّر الفترة عشان تشوف الباقي.</p>`:''):''}
+    ${rng&&!(rep&&rep.list)?rngWait(rep):gkeys.length?gkeys.map(k=>{const [d,b]=k.split('|');const g=groups[k].sort((x,y)=>order[x.status]-order[y.status]||x.createdAt-y.createdAt);const pend=g.filter(o=>o.status==='pending').length;
+      return `<div class="qgroup"><div class="qgh"><h4>${BREAKS[b].name} <span class="mono muted small">${BREAKS[b].time}</span> <span class="small muted">· ${fmtDate(d)}</span> ${d<t?'':`<span class="cd small" style="font-size:13px" data-cd="${breakDT(d,b)}">--:--:--</span>`}</h4>
+       ${pend&&d>=t?`<button class="btn btn-amber btn-sm" data-a="batch" data-v="${k}">${ic('chef',14)} بدء تحضير الكل (${pend})</button>`:''}</div>
+       ${g.map((o,i)=>live.has(o.id)?queueRow(o,i):rngRow(o)).join('')}</div>`}).join('')
+     :`<div class="empty" style="padding:40px"><div class="ei">👨‍🍳</div>لا توجد طلبات مجدولة ${rng?'بهذي الفترة':UI.sDate==='all'?'قادمة':'في '+fmtDate(UI.sDate)} حتى الآن.</div>`}
    </section>
    <aside class="col-side">
     <div class="card"><div class="card-head"><h3>${ic('scan',18)} تأكيد الاستلام</h3></div>
@@ -1422,7 +1455,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=27';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=28';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1516,13 +1549,15 @@ const ACT={
     mutate(()=>{if(f.id){S.users[f.id].name=f.name;S.users[f.id].nid=n}else S.users[id.key]={id:id.key,name:f.name,identifier:id.display,kind:id.kind,role:'student',nid:n,studentNo:newUserNo('student'),wallet:0,allergies:[],createdAt:Date.now()}});
     closeModal();rerender();toast(f.id?'تم حفظ التعديل':'تمت إضافة الطالب')},
   dRest:(t,id,v)=>{UI.dRest=v;rerender()},
-  dPer:(t,id,v)=>{UI.dPer=+v;rerender()},
+  dPer:(t,id,v)=>{UI.dPer=v==='r'?v:+v;if(v==='r'&&!rngOf('dash').on)ACT.rngGo(0,0,'dash');else rerender()},
+  rngGo:(t,id,v)=>{const r=rngOf(v),h=v==='dash';r.err=!r.d1||!r.d2||(h&&(!r.t1||!r.t2))?'كمّل التاريخ'+(h?' والساعة.':'.'):r.d1+(h?r.t1:'')>r.d2+(h?r.t2:'')?'البداية لازم تكون قبل النهاية.':'';if(!r.err)r.on={d1:r.d1,t1:r.t1,d2:r.d2,t2:r.t2};rerender()},
+  rngRetry:()=>{getReport(null);rerender()},
   hPer:(t,id,v)=>{UI.hPer=v;rerender()},
   bell:()=>{UI.bell=!UI.bell;rerender()},
   readAll:()=>{mutate(()=>{(S.notifs[target()]||[]).forEach(n=>n.read=true)});rerender()},
   logout:()=>confirmBox('تسجيل الخروج؟','سيتم إنهاء الجلسة على هذا الجهاز وستحتاج إلى رمز تحقق جديد للدخول.','تسجيل الخروج',logout),
   endSession:(t,id)=>{mutate(()=>{delete S.sessions[id]});rerender();toast('تم إنهاء الجلسة')},
-  sDate:(t,id,v)=>{UI.sDate=v;rerender()},
+  sDate:(t,id,v)=>{UI.sDate=v;if(v==='rng'&&!rngOf('queue').on)ACT.rngGo(0,0,'queue');else rerender()},
   sBrk:(t,id,v)=>{UI.sBrk=v;rerender()},
   pDate:(t,id,v)=>{UI.pDate=v;rerender()},
   adv:(t,id,v)=>{if(setStatus(id,v,'staff')){toast({preparing:'بدأ التحضير — تم إشعار الطالب',ready:'الطلب جاهز — تم إشعار الطالب',delivered:'تم تأكيد التسليم ✓'}[v])}else toast('تغيّرت حالة الطلب، تم التحديث','error');rerender()},
@@ -1563,6 +1598,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='f-ident')A.ident=t.value;
+  else if(t.dataset.rng)rngOf(t.dataset.rng)[t.dataset.f]=t.value;
   else if(t.id==='f-name')A.name=t.value;
   else if(t.id==='f-nid')A.nid=t.value;
   else if(t.id==='stq'){UI.stq=t.value;clearTimeout(t._d);t._d=setTimeout(()=>rerender(),200)}
@@ -1671,6 +1707,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=27"></script>
+<script src="remote.js?v=28"></script>
 </body>
 </html>

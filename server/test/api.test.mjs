@@ -387,3 +387,17 @@ test('cancelling closes at 7:00 on the pickup day, and refunds nothing after it'
   }finally{Date.now=real}
   assert.equal(env.raw.prepare("SELECT COUNT(*) n FROM orders WHERE id IN('CX-001','CX-003') AND status='pending'").get().n,2);
 });
+test('report: any period by order time or pickup day, each restaurant sees only its own',async()=>{
+  env.raw.exec('UPDATE sessions SET expires_at=9000000000000000');
+  const at=(d,h)=>Date.parse(`2024-05-0${d}T${h}+03:00`),ins=(id,rest,total,date,t,s='delivered')=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,?,?,?,?,?,'daily','wallet',?,?,?,'[]')").run(id,id,sid,rest,'[{"id":"m44","name":"x","qty":2}]',total,total,date,s,id,t);
+  ins('RP-1','maps',900,'2024-05-06',at(5,'00:30:00'));ins('RP-2','maps',1100,'2024-05-06',at(5,'14:00:59'),'pending');ins('RP-3','subway',500,'2024-05-07',at(5,'14:01:00'));ins('RP-4','maps',700,'2024-05-07',at(6,'09:00:00'),'cancelled');
+  const go=(p,t=admin)=>call('/report?'+p,null,t),made=(a,b,x='')=>`by=made&from=${a}&to=${b}${x}`,ids=r=>r.list.map(o=>o.id).sort();
+  const r=await go(made(at(5,'00:00:00'),at(5,'14:00:59')+999));assert.equal(r.s,200,r.error);assert.deepEqual(ids(r),['RP-1','RP-2']);
+  assert.deepEqual(r.sums.map(x=>[x.d,x.s,x.n,x.t]).sort((a,b)=>a[3]-b[3]),[['2024-05-05','delivered',1,9],['2024-05-05','pending',1,11]]);assert.deepEqual(r.top.map(x=>[x.id,x.q]),[['m44',4]]);
+  assert.deepEqual(ids(await go(made(at(5,'14:00:00'),at(5,'15:00:00')))),['RP-2','RP-3']);
+  assert.deepEqual(ids(await go('by=pickup&from=2024-05-06&to=2024-05-07')),['RP-1','RP-2','RP-3']);assert.deepEqual(ids(await go('by=pickup&from=2024-05-07&to=2024-05-07&rest=maps')),[]);
+  const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;assert.ok(m);assert.deepEqual(ids(await go('by=pickup&from=2024-05-06&to=2024-05-07&rest=subway',m)),['RP-1','RP-2']);
+  for(const p of ['','by=made&from=1&to=2','by=pickup&from=2024-05-07&to=2024-05-06','by=pickup&from=x&to=2024-05-06','by=pickup&from=2024-05-06&to=2024-05-07&rest=constructor'])assert.equal((await go(p)).s,400,p);
+  assert.notEqual((await go('by=pickup&from=2024-05-06&to=2024-05-07',stu)).s,200);
+  env.raw.exec("DELETE FROM orders WHERE id LIKE 'RP-%'");
+});

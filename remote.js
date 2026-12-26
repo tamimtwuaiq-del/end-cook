@@ -15,7 +15,7 @@ async function api(path,body){
   return d;
 }
 function signedOut(msg='انتهت الجلسة، سجّل الدخول من جديد'){UI.auth=!!msg;UI.after='';R.stats=null;
-  R.tok='';R.ver='';R.ledger=[];R.pay=null;SID='';R.mode=R.mail?'mail':'login';R.err='';localStorage.removeItem(TOK);S.users={};S.orders=[];S.sessions={};S.notifs={};Object.assign(UI,{view:'',nidShow:'',nidFull:'',stq:'',pick:null,cartErr:''});closeModal();render();if(msg)toast(msg,'error');
+  R.tok='';R.ver='';R.ledger=[];R.pay=null;R.rep={};SID='';R.mode=R.mail?'mail':'login';R.err='';localStorage.removeItem(TOK);S.users={};S.orders=[];S.sessions={};S.notifs={};Object.assign(UI,{view:'',nidShow:'',nidFull:'',stq:'',pick:null,cartErr:''});closeModal();render();if(msg)toast(msg,'error');
 }
 let pulling=null;
 function pull(force){
@@ -198,6 +198,16 @@ const authErr=m=>{R.err=m;R.busy=false;renderAuth()};
 /* ---------- views ---------- */
 popularity=function(){return R.pop};
 {const local=dayStats;dayStats=()=>R.stats||local()}
+// تقرير الفترة: نتيجة لكل صفحة، وتتجدد إذا تغيّرت الطلبات أو الفترة
+getReport=(k,q)=>{
+  R.rep=R.rep||{};if(!k){R.rep={};return null}
+  const c=R.rep[k],same=c&&c.q===q&&c.tok===R.tok;
+  if(!same||(c.ver!==R.ver&&!c.busy)){
+    const n={q,tok:R.tok,ver:R.ver,busy:true,data:same?c.data:null};R.rep[k]=n;
+    api('/report?'+q).then(d=>d,e=>({err:e.message})).then(d=>{if(R.rep[k]!==n||n.tok!==R.tok)return;n.busy=false;n.data=d;if(UI.view===k&&!$('#modal').innerHTML)rerender()});
+  }
+  return R.rep[k].data;
+};
 restRating=function(k){const x=R.ratings[k];return x?{avg:x.sum/x.n,n:x.n}:null};
 accountExtra=function(u){
   const staff=u.admin?Object.values(S.users).filter(x=>x.role==='staff'):[];
