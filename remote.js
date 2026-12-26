@@ -240,11 +240,11 @@ function vPayouts(){
   if(!p||!p.rests)return top(0)+`<div class="card"><div class="empty" style="padding:44px 16px">${p?`${esc(p.err)}<button class="btn btn-ghost mt16" data-a="payLoad">جرّب مرة ثانية</button>`:'<span class="spin"></span>'}</div></div>`;
   const row=(l,v)=>`<div class="sumrow"><span>${l}</span><b class="mono">${money(v)}</b></div>`;
   return `${top(r2(Object.values(p.rests).reduce((a,x)=>a+Math.max(0,x.due),0)))}
-  <p class="small muted" style="margin-bottom:12px">مقفول لين <b>${fmtDT(p.cut)}</b>. المدفوع بعدها يدخل في الحساب الجاي.</p>
+  <p class="small muted" style="margin-bottom:12px">مقفول لين <b>${fmtDT(p.cut)}</b>. المدفوع بعدها ينضاف <b>${fmtDT(p.nextCut)}</b>.</p>
   <div class="po-grid">${Object.entries(p.rests).map(([k,x])=>`<section class="card"><div class="row" style="gap:12px">${rlogo(k,44)}<b class="grow"><bdi>${REST[k].name}</bdi></b>${x.due>0?'<span class="chip danger">لازم تتحول</span>':x.done?'<span class="chip good">تم التحويل</span>':''}</div>
    <div class="mt12"><div class="sumrow total" style="border-top:0"><span>${x.due<0?'ينخصم من الجاي':'المطلوب الآن'}</span><b class="mono">${money(Math.abs(x.due))}</b></div>${x.due>0&&x.last?`<p class="tiny muted">آخر فاتورة: ${fmtDT(x.last)}</p>`:''}</div>
    ${x.due>0?`<div class="row mt12" style="gap:8px;margin-bottom:12px"><button class="btn btn-pri grow" data-a="payout" data-v="${k}">تم التحويل</button><button class="btn btn-ghost" data-a="payInv" data-v="${k}">الفواتير</button></div>`:''}
-   ${row('الحساب الجاي',x.next)}${row('حوّلت له من قبل',x.paid)}${x.next?`<button class="link small mt8" data-a="payInv" data-v="${k}|next">فواتير الحساب الجاي</button>`:''}</section>`).join('')}</div>
+   ${row('ينضاف '+fmtDT(p.nextCut),x.next)}${row('حوّلت له من قبل',x.paid)}${x.next?`<button class="link small mt8" data-a="payInv" data-v="${k}|next">فواتير المبلغ اللي بينضاف</button>`:''}</section>`).join('')}</div>
   ${p.list.length?`<div class="card mt16"><div class="card-head"><h3>التحويلات</h3></div>${p.list.map(x=>`<div class="sess"><div class="grow"><b class="small"><bdi>${REST[x.rest]?REST[x.rest].name:''}</bdi></b><div class="tiny muted">حساب ${fmtDT(x.cut)}</div><div class="tiny muted">تحوّل ${fmtDT(x.at)}</div><button class="link small" data-a="payInv" data-id="${x.id}">الفواتير</button></div><b class="mono">${money(x.amount)}</b>${x.last?`<button class="btn btn-ghost btn-sm" data-a="payoutUndo" data-id="${x.id}">حذف</button>`:''}</div>`).join('')}</div>`:''}`;
 }
 // صفحة المشرف: حسابات المنصة. المطاعم تبقى على لوحتها
@@ -265,7 +265,7 @@ VIEWS.dash=u=>{
   const kpi=(l,v,s)=>`<div class="kpi"><span>${l}</span><b class="mono">${v}</b><small>${s}</small></div>`,row=(l,v,s='',c='')=>`<div class="sumrow ${c}"><span>${l}${s?` <small class="muted">${s}</small>`:''}</span><b>${v}</b></div>`,less=v=>'− '+money(v);
   return `${top}
   <section class="panel dash-top"><div><span>دخلك من رسوم الخدمة</span><b class="mono big">${x.mine.toFixed(2)}</b><small>ر.س</small></div></section>
-  <div class="kpis">${kpi('عمليات الدفع',x.n,'')}${kpi('دفع الطلاب',x.paid.toFixed(2),'ر.س')}${kpi('المستحق للمطاعم الآن',ready?due.toFixed(2):'—',next?`والحساب الجاي ${next.toFixed(2)}`:'ر.س')}${kpi('المدفوع للمطاعم',ready?tot(y=>y.paid).toFixed(2):'—','من البداية')}</div>
+  <div class="kpis k5">${kpi('عمليات الدفع',x.n,'')}${kpi('دفع الطلاب',x.paid.toFixed(2),'ر.س')}${kpi('المستحق للمطاعم الآن',ready?due.toFixed(2):'—',next>0?`و${next.toFixed(2)} تنضاف ${fmtDT(R.pay.nextCut)}`:'ر.س')}${kpi('المستحق لزيرو',x.zero.toFixed(2),'دفعها الطالب مع طلبه')}${kpi('المدفوع للمطاعم',ready?tot(y=>y.paid).toFixed(2):'—','من البداية')}</div>
   <div class="grid-main"><div class="col-main"><section class="card"><div class="card-head"><h3>المطاعم</h3><button class="link small" data-a="nav" data-v="ledger">المستحقات</button></div>${Object.keys(REST).map(k=>{const y=x.rests[k];return `<button class="sess inv-row" data-a="invRest" data-v="${k}">${rlogo(k,40)}<span class="grow"><b class="small"><bdi>${REST[k].name}</bdi></b><span class="tiny muted">${y?invN(y.n):'ما فيه فواتير'}</span></span><b class="mono">${money(y?y.t:0)}</b>${ic('chevL',16)}</button>`}).join('')}</section></div>
    <aside class="col-side"><section class="card"><div class="card-head"><h3>تقسيم الفلوس</h3></div>${row('دفع الطلاب',money(x.paid))}${row('للمطاعم',less(x.food),'سعر الأكل كامل')}${row('لزيرو',less(x.zero))}${x.back?row('يرجع للطلاب',less(x.back),'طلبات ملغية'):''}${row('لك',money(x.mine),'','total')}</section></aside></div>`;
 };
@@ -443,7 +443,7 @@ Object.assign(ACT,{
     if(R.inv!==mark||!$('#modal').innerHTML)return;
     if(d.err)return modal(`${top}<div class="err mt16">${ic('alert',16)}${esc(d.err)}</div>`);
     const l=d.list;
-    modal(`${top}<p class="small muted mt8">${nx?'الحساب الجاي، يقفل':'مقفول لين'} ${fmtDT(d.to)}</p>
+    modal(`${top}<p class="small muted mt8">${nx?'ينضاف':'مقفول لين'} ${fmtDT(d.to)}</p>
      ${l.length?`<div class="row between mt12"><b>${plural(d.n,'فاتورة واحدة','فاتورتان',d.n>10?'فاتورة':'فواتير')}</b><b class="mono">${money(l.length<d.n&&old?old.amount:l.length<d.n&&!nx?R.pay.rests[k].due:l.length<d.n?R.pay.rests[k].next:l.reduce((a,x)=>a+x.total,0))}</b></div>
      <div class="mt8">${l.map(x=>`<div class="sess"><div class="grow"><b class="small">${esc(x.name)}</b><div class="tiny muted"><bdi class="mono" dir="ltr">${x.id}</bdi> · ${fmtDT(x.at)}${x.days>1?` · ${plural(x.days,'يوم','يومان',x.days>10?'يوم':'أيام')}`:''}</div>${x.total<0?'<div class="tiny muted">انلغى بعد القفل، ينخصم</div>':''}</div><b class="mono">${x.total<0?'− ':''}${money(Math.abs(x.total))}</b></div>`).join('')}</div>${d.n>l.length?`<p class="tiny muted mt8">أحدث ${l.length} فاتورة.</p>`:''}`:'<div class="empty" style="padding:44px 16px">ما فيه فواتير.</div>'}`);
   },
