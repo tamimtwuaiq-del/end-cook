@@ -500,12 +500,28 @@ async function route(req,env){
   if(!me.admin)bad('غير مصرّح.',403);
   // مستحقات المطاعم: كل طلب تسلّم أو فات يومه (المطعم جهّزه)، ناقص اللي انحوّل. الملغي ما ينحسب
   const EARNED="(status='delivered' OR (status<>'cancelled' AND date<?))",today=isoKSA(now);
+  // وقت الفاتورة: لحظة التسليم، وبحد أقصى نهاية يومها (توقيت السعودية). فالجديدة دايم بعد القديمة
+  const DAY_END="(CAST(strftime('%s',date) AS INTEGER)+75600)*1000",EARNED_AT=`CASE WHEN status='delivered' THEN MIN(json_extract(history,'$[#-1].at'),${DAY_END}) ELSE ${DAY_END} END`;
+  // التحويلات تغطي الفواتير بالترتيب، الأقدم أول. id = تحويل قديم، وبدونه الفواتير الباقية
+  if(at('GET','/payouts/orders')){
+    let rest=url.searchParams.get('rest')||'',from=0,to=Number.MAX_SAFE_INTEGER;const id=url.searchParams.get('id');
+    if(id){
+      const p=await q('SELECT * FROM payouts WHERE id=? AND void_at IS NULL',id).first()||bad('التحويل غير موجود.',404);
+      rest=p.rest;from=(await q('SELECT COALESCE(SUM(amount),0) t FROM payouts WHERE rest=? AND void_at IS NULL AND (at<? OR (at=? AND id<?))',rest,p.at,p.at,id).first()).t;to=from+p.amount;
+    }else{
+      if(!Object.hasOwn(REST,rest))bad('اختر المطعم.');
+      from=(await q('SELECT COALESCE(SUM(amount),0) t FROM payouts WHERE rest=? AND void_at IS NULL',rest).first()).t;
+    }
+    const r=await q(`WITH e AS(SELECT id,user_id,status,total,${EARNED_AT} t FROM orders WHERE rest=? AND total>0 AND ${EARNED}),c AS(SELECT *,SUM(total) OVER(ORDER BY t,id ROWS UNBOUNDED PRECEDING) cum FROM e)
+      SELECT c.id,c.status,c.total,c.t,MIN(c.cum,?)-MAX(c.cum-c.total,?) part,COUNT(*) OVER() n,u.name FROM c JOIN users u ON u.id=c.user_id WHERE c.cum>? AND c.cum-c.total<? ORDER BY c.t DESC,c.id DESC LIMIT 300`,rest,today,to,from,from,to).all();
+    return {rest,n:r.results.length?r.results[0].n:0,list:r.results.map(x=>({id:x.id,name:x.name,at:x.t,total:sar(x.total),part:sar(x.part),missed:x.status!=='delivered'}))};
+  }
   if(at('GET','/payouts')){
     const [o,p,l]=await Promise.all([
-      q(`SELECT rest,SUM(CASE WHEN ${EARNED} THEN total ELSE 0 END) earned,SUM(total) t FROM orders WHERE status<>'cancelled' GROUP BY rest`,today).all(),
+      q(`SELECT rest,SUM(CASE WHEN ${EARNED} THEN total ELSE 0 END) earned,SUM(total) t,MAX(CASE WHEN ${EARNED} THEN ${EARNED_AT} END) last FROM orders WHERE status<>'cancelled' GROUP BY rest`,today,today).all(),
       q('SELECT rest,SUM(amount) t FROM payouts WHERE void_at IS NULL GROUP BY rest').all(),
       q('SELECT id,rest,amount,by_name,at FROM payouts WHERE void_at IS NULL ORDER BY at DESC LIMIT 100').all()]);
-    const rests=Object.fromEntries(Object.keys(REST).map(k=>{const x=o.results.find(r=>r.rest===k)||{earned:0,t:0},paid=(p.results.find(r=>r.rest===k)||{t:0}).t;return [k,{earned:sar(x.earned),paid:sar(paid),due:sar(x.earned-paid),next:sar(x.t-x.earned)}]}));
+    const rests=Object.fromEntries(Object.keys(REST).map(k=>{const x=o.results.find(r=>r.rest===k)||{earned:0,t:0},paid=(p.results.find(r=>r.rest===k)||{t:0}).t;return [k,{earned:sar(x.earned),paid:sar(paid),due:sar(x.earned-paid),next:sar(x.t-x.earned),last:x.last||0}]}));
     return {rests,list:l.results.map(x=>({id:x.id,rest:x.rest,amount:sar(x.amount),by:x.by_name,at:x.at}))};
   }
   if(at('POST','/payouts')){

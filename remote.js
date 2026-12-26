@@ -230,9 +230,9 @@ function vPayouts(){
   const row=(l,v)=>`<div class="sumrow"><span>${l}</span><b class="mono">${money(v)}</b></div>`;
   return `${top(r2(Object.values(p.rests).reduce((a,x)=>a+Math.max(0,x.due),0)))}
   <div class="po-grid">${Object.entries(p.rests).map(([k,x])=>`<section class="card"><div class="row" style="gap:12px">${rlogo(k,44)}<b class="grow"><bdi>${REST[k].name}</bdi></b></div>
-   <div class="mt12">${row('له',x.earned)}${row('حوّلت له',x.paid)}<div class="sumrow total"><span>${x.due<0?'زايد عنده':'الباقي'}</span><b class="mono">${money(Math.abs(x.due))}</b></div>${x.next?`<p class="tiny muted mt8">طلبات ما تسلّمت: ${money(x.next)}</p>`:''}</div>
-   ${x.due>0?`<button class="btn btn-pri w100 mt12" data-a="payout" data-v="${k}">حوّلت له</button>`:''}</section>`).join('')}</div>
-  ${p.list.length?`<div class="card mt16"><div class="card-head"><h3>التحويلات</h3></div>${p.list.map(x=>`<div class="sess"><div class="grow"><b class="small"><bdi>${REST[x.rest]?REST[x.rest].name:''}</bdi></b><div class="tiny muted">${fmtDT(x.at)} · ${esc(x.by)}</div></div><b class="mono">${money(x.amount)}</b><button class="btn btn-ghost btn-sm" data-a="payoutUndo" data-id="${x.id}">حذف</button></div>`).join('')}</div>`:''}`;
+   <div class="mt12">${row('له',x.earned)}${row('حوّلت له',x.paid)}<div class="sumrow total"><span>${x.due<0?'زايد عنده':'الباقي'}</span><b class="mono">${money(Math.abs(x.due))}</b></div>${x.last?`<p class="tiny muted mt8">آخر فاتورة: ${fmtDT(x.last)}</p>`:''}${x.next?`<p class="tiny muted mt8">طلبات ما تسلّمت: ${money(x.next)}</p>`:''}</div>
+   ${x.due>0?`<div class="row mt12" style="gap:8px"><button class="btn btn-pri grow" data-a="payout" data-v="${k}">حوّلت له</button><button class="btn btn-ghost" data-a="payInv" data-v="${k}">الفواتير</button></div>`:''}</section>`).join('')}</div>
+  ${p.list.length?`<div class="card mt16"><div class="card-head"><h3>التحويلات</h3></div>${p.list.map(x=>`<div class="sess"><div class="grow"><b class="small"><bdi>${REST[x.rest]?REST[x.rest].name:''}</bdi></b><div class="tiny muted">${fmtDT(x.at)} · ${esc(x.by)}</div><button class="link small" data-a="payInv" data-id="${x.id}">الفواتير</button></div><b class="mono">${money(x.amount)}</b><button class="btn btn-ghost btn-sm" data-a="payoutUndo" data-id="${x.id}">حذف</button></div>`).join('')}</div>`:''}`;
 }
 VIEWS.ledger=function(){
   if(me().admin&&!UI.money)return vPayouts();
@@ -379,6 +379,17 @@ Object.assign(ACT,{
   moneyTab:(t,id,v)=>{UI.money=v;rerender()},
   payLoad:()=>{R.pay=null;rerender()},
   payout:(t,id,v)=>{const x=R.pay.rests[v];R.po={rest:v,ref:ref()};modal(`${head(`حوّلت إلى <bdi>${REST[v].name}</bdi>`)}<p class="small muted mt8">سجّلها بعد ما تحوّل المبلغ من بنكك.</p><div class="field mt16"><label for="po-amt">المبلغ (ر.س)</label><input class="inp mono" id="po-amt" inputmode="decimal" autocomplete="off" ${LTR} value="${x.due.toFixed(2)}"></div>${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="payoutSave">تسجيل</button>`)},
+  payInv:async(t,id,v)=>{
+    const old=id&&R.pay.list.find(y=>y.id===id),k=old?old.rest:v,top=head(`فواتير <bdi>${REST[k].name}</bdi>`),mark=R.inv={};
+    modal(`${top}<div class="empty" style="padding:44px 16px"><span class="spin"></span></div>`);let d;
+    try{d=await api('/payouts/orders?'+(old?'id='+encodeURIComponent(id):'rest='+k))}catch(e){d={err:e.message}}
+    if(R.inv!==mark||!$('#modal').innerHTML)return;
+    if(d.err)return modal(`${top}<div class="err mt16">${ic('alert',16)}${esc(d.err)}</div>`);
+    const l=d.list;
+    modal(`${top}<p class="small muted mt8">${old?`تحويل ${fmtDT(old.at)} · ${money(old.amount)}`:'من آخر تحويل'}</p>
+     ${l.length?`<div class="row between mt12"><b>${plural(d.n,'فاتورة واحدة','فاتورتان',d.n>10?'فاتورة':'فواتير')}</b><span class="small muted">لين ${fmtDT(l[0].at)}</span></div>
+     <div class="mt8">${l.map(x=>`<div class="sess"><div class="grow"><b class="small">${esc(x.name)}</b><div class="tiny muted"><bdi class="mono" dir="ltr">${x.id}</bdi> · ${fmtDT(x.at)}${x.missed?' · ما استلمه':''}</div>${x.part<x.total?`<div class="tiny muted">جزء من ${money(x.total)}</div>`:''}</div><b class="mono">${money(x.part)}</b></div>`).join('')}</div>${d.n>l.length?`<p class="tiny muted mt8">أحدث ${l.length} فاتورة.</p>`:''}`:'<div class="empty" style="padding:44px 16px">ما فيه فواتير.</div>'}`);
+  },
   payoutSave:()=>{const s=toEn($('#po-amt').value).trim().replace(/[٫,]/g,'.'),n=Number(s);if(!/^\d+(\.\d{1,2})?$/.test(s)||n<=0)return mErr('اكتب مبلغ صحيح.');if(n>R.pay.rests[R.po.rest].due)return mErr(`الباقي له ${money(R.pay.rests[R.po.rest].due)} فقط.`);submit('/payouts',{...R.po,amount:n},'تم التسجيل')},
   payoutUndo:(t,id)=>{const x=R.pay.list.find(y=>y.id===id);confirmBox('حذف التحويل؟',`يرجع ${money(x.amount)} إلى الباقي لـ <bdi>${REST[x.rest].name}</bdi>.`,'نعم، احذفه',()=>act('/payouts/undo',{id},'تم الحذف'))},
   staffForm:()=>{modal(`${head('إضافة حساب مطعم')}<div class="field mt16"><label for="sf-rest">المطعم</label><select class="inp" id="sf-rest"><option value="" disabled selected>اختر المطعم</option>${Object.entries(REST).map(([k,r])=>`<option value="${k}">${r.name}</option>`).join('')}<option value="all">مشرف عام (كل المطاعم والطلاب)</option></select></div><div class="field mt16"><label for="sf-name">الاسم الكامل</label><input class="inp" id="sf-name"></div><div class="field mt12"><label for="sf-ident">${IDL()}</label><input class="inp mono" id="sf-ident" ${LTR}></div>${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="staffSave">إضافة</button>`)},
