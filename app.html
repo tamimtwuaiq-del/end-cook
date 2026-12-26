@@ -577,9 +577,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=36"></script>
-<script src="menu.js?v=36"></script>
-<script src="logo.js?v=36"></script>
+<script src="config.js?v=37"></script>
+<script src="menu.js?v=37"></script>
+<script src="logo.js?v=37"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1159,12 +1159,8 @@ function vCart(u){
    </section>
    <aside style="position:sticky;top:76px;display:flex;flex-direction:column;gap:16px">
     <div class="card"><div class="card-head"><h3>${ic('cart',18)} ملخص الطلب</h3></div>
-     <div class="sumrow"><span>المجموع لليوم</span><b>${money(P.per)}</b></div>
-     <div class="sumrow"><span>السعرات لليوم</span><b class="mono">${P.kcalPart?(P.kcal?`أكثر من ${P.kcal}`:'غير مذكورة'):P.kcal+' kcal'}</b></div>
-     ${multi?`<div class="sumrow"><span>عدد الأيام</span><b>${P.dates.length}</b></div>`:''}
-     ${due?`<div class="sumrow"><span>رسوم الخدمة</span><b>${money(r2(paySend(P.per)-P.per))}</b></div><div class="sumrow"><span>رسوم بوابة الدفع</span><b>${money(r2(due-paySend(P.per)))}</b></div>`:''}
-     <div class="sumrow total"><span>${multi?'تدفع كل يوم':'الإجمالي'}</span><b>${money(due)}</b></div>
-     ${multi?`<p class="tiny muted mt8">كل يوم تدفعه لحاله قبل 6:00 صباحه، واليوم اللي ما تدفعه ينلغي.</p>`:''}${many?`<p class="tiny muted mt8">لكل مطعم رمز استلام.</p>`:''}
+     <div class="sumrow total" style="border-top:0"><span>${multi?'تدفع كل يوم':'المبلغ'}<small class="tiny muted" style="display:block;font-weight:400">شامل الرسوم</small></span><b>${money(due)}</b></div>
+     ${multi?`<p class="tiny muted mt8">كل يوم تدفعه لحاله قبل 6:00 صباحه، واليوم اللي ما تدفعه ينلغي.</p>`:''}
      ${UI.cartErr?`<div class="err mt8">${ic('alert',15)}${UI.cartErr}</div>`:''}
      <button class="btn btn-pri btn-lg w100 mt12" data-a="confirm" ${P.dates.length&&!UI.busy&&!shut?'':'disabled'}>${UI.busy?'<span class="spin"></span> جارٍ إرسال الطلب…':u.guest?'سجّل الدخول وأكّد الطلب':shut?'الدفع متوقف حالياً':multi?`احجز ${plural(P.dates.length,'يوم','يومين',P.dates.length>10?'يوم':'أيام')}`:`${ic('check',18,2.4)} ادفع · ${money(due)}`}</button>
      <p class="tiny muted mt8" style="text-align:center">مدى · Apple Pay · فيزا</p>
@@ -1473,7 +1469,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=36';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=37';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1725,6 +1721,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=36"></script>
+<script src="remote.js?v=37"></script>
 </body>
 </html>

@@ -69,7 +69,7 @@ function payReview(bk){
    <div>${P.lines.map(l=>`<div class="pay-l"><span class="ce">${l.emoji}${fim(MENU_BY[l.id])}</span><span class="grow">${l.name}</span><b class="mono">×${l.qty}</b></div>`).join('')}</div>
    <div style="margin-top:auto"><div class="small muted" style="margin-bottom:8px">المبلغ</div><div class="pay-amt">${due.toFixed(2)}<small>ر.س</small></div></div></section>
   <section class="pay-do"><h1 style="font-size:22px">الدفع</h1>${PAYMARKS}
-   <div class="pay-row"><span class="muted">الطلب</span><b>${P.total.toFixed(2)}</b></div><div class="pay-row"><span class="muted">رسوم الخدمة</span><b>${(paySend(P.total)-P.total).toFixed(2)}</b></div><div class="pay-row"><span class="muted">رسوم بوابة الدفع</span><b>${(due-paySend(P.total)).toFixed(2)}</b></div><div class="pay-row t"><span>الإجمالي</span><b>${due.toFixed(2)}</b></div>
+   <div class="pay-row t"><span>المبلغ <small class="tiny muted" style="font-weight:400">شامل الرسوم</small></span><b>${due.toFixed(2)}</b></div>
    <p class="tiny muted mt12">تقدر تلغي لين 6:00 صباح يوم الاستلام، ويرجع لك مبلغ الطلب بدون الرسوم.</p>
    <div class="pay-foot fix"><div id="m-err" style="margin-bottom:10px"></div><button class="btn btn-pri btn-lg w100" id="m-ok" data-a="payGo">ادفع ${money(due)}</button></div></section></div>`);
 }
