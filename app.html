@@ -354,6 +354,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .dash-top{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding:26px 28px;margin-bottom:14px}
 .dash-top>div:first-child>span{display:block;font-size:14.5px;color:#D6D1CB}.dash-top .big{font-size:clamp(42px,7vw,64px);line-height:1.15;letter-spacing:-.04em;font-weight:800}
 .rng{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}.rng-in{display:flex;gap:12px;flex-wrap:wrap}.rng-f{display:flex;gap:8px;align-items:center}.rng-f label{font-size:13.5px;font-weight:600;color:var(--muted);min-width:26px}.rng-f .inp{width:auto;padding:9px 11px;min-width:0}.rng .err{flex-basis:100%}@media (max-width:760px){.rng,.rng-in{width:100%}.rng-in{flex-direction:column}.rng-f .inp[type=date]{flex:1.4}.rng-f .inp[type=time]{flex:1}.rng .btn{width:100%}}
+.inv-row{width:100%;text-align:start;color:var(--text)}.inv-row .grow{display:flex;flex-direction:column;gap:3px;min-width:0}.inv-row>.ic,.inv-card .ic{color:var(--muted);flex:none}.inv-card{display:flex;flex-direction:column;gap:12px;text-align:start;color:var(--text);transition:border-color .2s}.inv-card:hover{border-color:var(--pri)}.inv-n{font-size:15px;color:var(--muted)}.inv-n b{font-size:38px;line-height:1.1;color:var(--text);letter-spacing:-.03em}.inv-who{display:flex;flex-direction:column;gap:2px;background:var(--soft);border-radius:12px;padding:11px 14px}
 .dash-top small{margin-inline-start:8px;font-size:16px}
 .dash-pay{display:flex;gap:8px;flex-wrap:wrap}.dash-pay span{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 13px;font-size:13px}.dash-pay b{margin-inline-start:6px;font-size:14.5px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
@@ -571,9 +572,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=29"></script>
-<script src="menu.js?v=29"></script>
-<script src="logo.js?v=29"></script>
+<script src="config.js?v=30"></script>
+<script src="menu.js?v=30"></script>
+<script src="logo.js?v=30"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -649,6 +650,7 @@ const I = {
   heart:'<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/>',
   store:'<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>',
   tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  bill:'<path d="M5 3v18l2.5-1.5L10 21l2-1.5 2 1.5 2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5z"/><path d="M9 9h6M9 13h6"/>',
   chevR:'<path d="M9 6l6 6-6 6"/>',
   chevL:'<path d="M15 6l-6 6 6 6"/>',
   cal:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>',
@@ -1020,7 +1022,7 @@ function renderShell(u){
     <header class="top">
       <button class="top-logo" data-a="nav" data-v="${tabs[0][0]}" aria-label="الرئيسية">${logo('sm')}</button>
       <div class="top-actions">
-        ${u.role==='staff'?`<button class="btn btn-pri btn-sm" data-a="scan">${ic('scan',17)} افحص</button>`:''}
+        ${u.role==='staff'&&!u.admin?`<button class="btn btn-pri btn-sm" data-a="scan">${ic('scan',17)} افحص</button>`:''}
         ${themeToggle()}
         ${u.role==='student'?(()=>{const n=cartLines(getCart(u)).reduce((a,l)=>a+l.qty,0);return `<button class="icon-btn" data-a="nav" data-v="cart" aria-label="السلة" style="position:relative">${ic('cart',19)}${n?`<b class="badge">${n}</b>`:''}</button>`})():''}
         ${u.guest?`<button class="btn btn-pri btn-sm" data-a="login">تسجيل الدخول</button>`:`<div class="bell-wrap"><button class="icon-btn" data-a="bell" aria-label="الإشعارات">${ic('bell',19)}${unread?`<b class="badge">${unread}</b>`:''}</button>${UI.bell?bellPanel(ns):''}</div>
@@ -1331,9 +1333,9 @@ function vQueue(){
      :`<div class="empty" style="padding:40px"><div class="ei">👨‍🍳</div>لا توجد طلبات مجدولة ${rng?'بهذي الفترة':UI.sDate==='all'?'قادمة':'في '+fmtDate(UI.sDate)} حتى الآن.</div>`}
    </section>
    <aside class="col-side">
-    <div class="card"><div class="card-head"><h3>${ic('scan',18)} تأكيد الاستلام</h3></div>
+    ${me().admin?'':`<div class="card"><div class="card-head"><h3>${ic('scan',18)} تأكيد الاستلام</h3></div>
       <button class="btn btn-pri w100" data-a="scan">${ic('scan',18)} افحص الباركود</button>${codeRow()}
-    </div>
+    </div>`}
     ${prepMini(scope)}
    </aside>
   </div>`;
@@ -1455,7 +1457,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=29';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=30';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1501,7 +1503,7 @@ function pickDone(o){modal(`${pickHead('تسليم طلب')}<div class="pk yes">
 
 /* ================= Actions ================= */
 const ACT={
-  nav:(t,id,v)=>{UI.view=v;UI.bell=false;sessionStorage.setItem(K.view,v);if(me().guest&&['orders','history','account'].includes(v))return askLogin(v);rerender();window.scrollTo(0,0)},
+  nav:(t,id,v)=>{UI.view=v;UI.inv='';UI.bell=false;sessionStorage.setItem(K.view,v);if(me().guest&&['orders','history','account'].includes(v))return askLogin(v);rerender();window.scrollTo(0,0)},
   guest:()=>{UI.auth=false;UI.after='';if(location.hash)history.replaceState(null,'',location.pathname);if(['orders','history','account',''].includes(UI.view))UI.view='home';render();window.scrollTo(0,0)},
   login:(t,id,v)=>askLogin(v||''),
   theme:(t,id,v)=>{localStorage.setItem(K.theme,v);applyTheme();rerender()},
@@ -1671,7 +1673,7 @@ setInterval(()=>{
 history.scrollRestoration='manual';
 let navBack=false,navY=0;
 document.addEventListener('click',()=>{navY=Math.round(window.scrollY)},true);
-const navNow=()=>({v:UI.view,r:UI.view==='rest'?UI.rest:'',m:$('#modal').innerHTML||UI.bell?1:0,a:UI.auth?1:0});
+const navNow=()=>({v:UI.view,r:UI.view==='rest'?UI.rest:UI.view==='invoices'?UI.inv||'':'',m:$('#modal').innerHTML||UI.bell?1:0,a:UI.auth?1:0});
 const navPut=(s,push)=>history[push?'pushState':'replaceState'](s,'');
 function navSync(){
   if(navBack||!$('.shell')&&!UI.auth)return;
@@ -1688,7 +1690,7 @@ window.addEventListener('popstate',e=>{
   if(!h||h.d==null)return navSync();
   const n=navNow();
   if(n.m){closeModal();UI.bell=false}
-  if(!n.m){UI.view=h.v;if(h.r){UI.rest=h.r;sessionStorage.setItem('ec.rest',h.r)}}
+  if(!n.m){UI.view=h.v;if(h.v==='invoices')UI.inv=h.r;else if(h.r){UI.rest=h.r;sessionStorage.setItem('ec.rest',h.r)}}
   if(n.a&&!h.a){UI.auth=false;UI.after=''}
   if(me().guest&&['orders','history','account'].includes(UI.view))UI.view='home';
   sessionStorage.setItem(K.view,UI.view);
@@ -1707,6 +1709,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=29"></script>
+<script src="remote.js?v=30"></script>
 </body>
 </html>

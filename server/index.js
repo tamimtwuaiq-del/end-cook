@@ -533,15 +533,21 @@ async function route(req,env){
   if(at('GET','/accounts')){
     const ms=k=>{const v=url.searchParams.get(k)||'';return /^\d{13}$/.test(v)?+v:bad('حدد الفترة.')},from=ms('from'),to=ms('to');if(from>to)bad('البداية لازم تكون قبل النهاية.');
     const W="p.state<>'open' AND p.paid_at BETWEEN ? AND ?",J="JOIN orders o ON o.group_id>=p.id AND o.group_id<p.id||'/' AND o.status<>'cancelled'";
-    const [fees,rests,list]=await Promise.all([
+    const [fees,rests]=await Promise.all([
       q(`SELECT p.charge c,COUNT(*) n,SUM(p.base) b FROM payments p WHERE ${W} GROUP BY 1`,from,to).all(),
-      q(`SELECT o.rest,COUNT(DISTINCT p.id) n,SUM(o.total) t FROM payments p ${J} WHERE ${W} GROUP BY 1`,from,to).all(),
-      q(`SELECT p.id,p.base,p.charge,p.paid_at,u.name,(SELECT json_group_object(rest,t) FROM (SELECT o.rest,SUM(o.total) t FROM orders o WHERE o.group_id>=p.id AND o.group_id<p.id||'/' AND o.status<>'cancelled' GROUP BY 1)) r FROM payments p JOIN users u ON u.id=p.user_id WHERE ${W} ORDER BY p.paid_at DESC LIMIT 300`,from,to).all()]);
-    const row=(n,base,charge,food)=>({n,paid:sar(paidBy(charge)*n),mine:sar(charge*n-base),zero:sar((paidBy(charge)-charge)*n),food:sar(food),back:sar(base-food)});
+      q(`SELECT o.rest,COUNT(DISTINCT p.id) n,SUM(o.total) t FROM payments p ${J} WHERE ${W} GROUP BY 1`,from,to).all()]);
     const sum={n:0,paid:0,mine:0,zero:0,base:0};fees.results.forEach(x=>{sum.n+=x.n;sum.paid+=paidBy(x.c)*x.n;sum.mine+=x.c*x.n-x.b;sum.zero+=(paidBy(x.c)-x.c)*x.n;sum.base+=x.b});
     const food=rests.results.reduce((a,x)=>a+x.t,0);
-    return {n:sum.n,paid:sar(sum.paid),mine:sar(sum.mine),zero:sar(sum.zero),food:sar(food),back:sar(sum.base-food),rests:Object.fromEntries(rests.results.map(x=>[x.rest,{n:x.n,t:sar(x.t)}])),
-      list:list.results.map(p=>{const r=JSON.parse(p.r||'{}'),f=Object.values(r).reduce((a,x)=>a+x,0);return {id:p.id,name:p.name,at:p.paid_at,rests:Object.keys(r),...row(1,p.base,p.charge,f)}})};
+    return {n:sum.n,paid:sar(sum.paid),mine:sar(sum.mine),zero:sar(sum.zero),food:sar(food),back:sar(sum.base-food),rests:Object.fromEntries(rests.results.map(x=>[x.rest,{n:x.n,t:sar(x.t)}]))};
+  }
+  // فواتير مطعم: فاتورة وحدة لكل دفعة حتى لو كانت لكذا يوم، ومعها أصنافها وأيامها وتقسيم المبلغ
+  if(at('GET','/invoices')){
+    const ms=k=>{const v=url.searchParams.get(k)||'';return /^\d{13}$/.test(v)?+v:bad('حدد الفترة.')},from=ms('from'),to=ms('to'),rest=url.searchParams.get('rest')||'';if(from>to)bad('البداية لازم تكون قبل النهاية.');
+    const F="FROM payments p JOIN orders o ON o.group_id>=p.id AND o.group_id<p.id||'/' JOIN users u ON u.id=p.user_id WHERE p.state<>'open' AND p.paid_at BETWEEN ? AND ?";
+    if(!rest){const r=await q(`SELECT rest,SUM(t IS NOT NULL) n,SUM(t IS NULL) gone,COALESCE(SUM(t),0) t FROM (SELECT o.rest,SUM(CASE WHEN o.status<>'cancelled' THEN o.total END) t ${F} GROUP BY p.id,o.rest) GROUP BY rest`,from,to).all();return {rests:Object.fromEntries(r.results.map(x=>[x.rest,{n:x.n,gone:x.gone,t:sar(x.t)}]))}}
+    if(!Object.hasOwn(REST,rest))bad('اختر المطعم.');
+    const r=await q(`SELECT p.base,p.charge,p.paid_at,u.name,u.no,MIN(o.id) id,o.items,SUM(o.total) gross,SUM(CASE WHEN o.status='cancelled' THEN o.total ELSE 0 END) gone,json_group_array(json_object('d',o.date,'s',o.status)) days ${F} AND o.rest=? GROUP BY p.id ORDER BY p.paid_at DESC LIMIT 500`,from,to,rest).all();
+    return {list:r.results.map(x=>({id:x.id,name:x.name,no:x.no,at:x.paid_at,items:JSON.parse(x.items),days:JSON.parse(x.days).sort((a,b)=>a.d<b.d?-1:1),gross:sar(x.gross),gone:sar(x.gone),total:sar(x.gross-x.gone),other:sar(x.base-x.gross),mine:sar(x.charge-x.base),zero:sar(paidBy(x.charge)-x.charge),paid:sar(paidBy(x.charge))}))};
   }
   if(at('GET','/payouts')){
     const rests={};

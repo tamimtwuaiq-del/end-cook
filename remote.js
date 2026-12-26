@@ -35,7 +35,7 @@ function pull(force){
       SID=(d.sessions.find(x=>x.current)||{}).id||'';S.sessions=Object.fromEntries(d.sessions.map(x=>[x.id,{...x,userId:d.me.id}]));
       S.carts=LS.get(K.carts,{});
       if(R.join){R.join=0;if(d.me.role==='student'){adoptCart(d.me.id);if(UI.after)UI.view=UI.after;else if(UI.view==='account')UI.view='home'}UI.after=''}
-      if(first){seen=new Set(d.notifs.map(n=>n.id));if(!UI.view||(d.me.role==='staff')!==['dash','queue','prep','students','ledger'].includes(UI.view)&&UI.view!=='account')UI.view=d.me.role==='staff'?'dash':'home';render()}
+      if(first){seen=new Set(d.notifs.map(n=>n.id));if(!UI.view||(d.me.role==='staff')!==['dash','queue','prep','students','ledger','invoices'].includes(UI.view)&&UI.view!=='account')UI.view=d.me.role==='staff'?'dash':'home';render()}
       else{checkNotifs();if(!$('#modal').innerHTML)rerender()}
       if(d.me.mustChange&&!$('#modal').innerHTML)pwModal(true);
     }catch(e){
@@ -208,6 +208,7 @@ getReport=(k,q)=>{
   }
   return R.rep[k].data;
 };
+const getReportLast=k=>(R.rep&&R.rep[k]||{}).data;
 restRating=function(k){const x=R.ratings[k];return x?{avg:x.sum/x.n,n:x.n}:null};
 accountExtra=function(u){
   const staff=u.admin?Object.values(S.users).filter(x=>x.role==='staff'):[];
@@ -222,7 +223,7 @@ const oldHome=VIEWS.home;
 VIEWS.home=u=>oldHome(u).replace('<div class="home">',`<div class="home">${u.status==='active'?'':`<div class="card" style="border-color:var(--pri);margin-bottom:16px"><b>حسابك ينتظر التفعيل</b><p class="small muted mt8">راجع البوفية ومعك هويتك ورقمك <b class="mono">${u.studentNo}</b>.</p></div>`}`);
 
 const oldTabs=tabsFor;
-tabsFor=u=>{const t=oldTabs(u);if(u.role==='staff')!u.rest&&t.splice(3,0,['ledger','','redo']);return t};
+tabsFor=u=>{const t=oldTabs(u);if(u.role==='staff')!u.rest&&t.splice(3,0,['ledger','','redo']);if(u.admin)t.splice(1,0,['invoices','','bill']);return t};
 NAV_AR.ledger='المستحقات';
 pickFresh=()=>pull(true);
 // فلوس لازم ترجع للطلاب: طلب ملغي أو دفع وصل بعد الإقفال
@@ -248,24 +249,38 @@ function vPayouts(){
 }
 // صفحة المشرف: حسابات المنصة. المطاعم تبقى على لوحتها
 const restDash=VIEWS.dash;
-VIEWS.dash=u=>{
-  if(!u.admin)return restDash(u);
+// الفترة مشتركة بين المالية والفواتير
+function finRange(title,sub=''){
   const per=UI.dPer||30,q=per==='r'?rngOf('dash').on:null,ms=(d,t)=>Date.parse(d+'T'+t+'+03:00'),back=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
   const from=q?ms(q.d1,q.t1+':00'):ms(back(per-1),'00:00:00'),to=q?ms(q.d2,q.t2+':59.999'):ms(todayISO(),'23:59:59.999');
+  return {q:`from=${from}&to=${to}`,top:`<div class="page-head"><div>${title}<p class="muted small">${q?`${fmtDate(q.d1)} ${fmtTime(from)} ← ${fmtDate(q.d2)} ${fmtTime(to)}`:sub}</p></div>
+    <div class="seg">${[[1,'اليوم'],[7,'7 أيام'],[30,'30 يوم'],['r','تحديد']].map(([v,l])=>`<button class="${per===v?'on':''}" data-a="dPer" data-v="${v}">${l}</button>`).join('')}</div></div>${per==='r'?rngForm('dash'):''}`};
+}
+const invN=n=>plural(n,'فاتورة واحدة','فاتورتان',n>10?'فاتورة':'فواتير');
+VIEWS.dash=u=>{
+  if(!u.admin)return restDash(u);
   if(!R.pay||R.pay.ver!==R.ver)loadPay();
-  const top=`<div class="page-head"><div><h1>المالية</h1><p class="muted small">${q?`${fmtDate(q.d1)} ${fmtTime(from)} ← ${fmtDate(q.d2)} ${fmtTime(to)}`:fmtDate(todayISO())}</p></div>
-    <div class="seg">${[[1,'اليوم'],[7,'7 أيام'],[30,'30 يوم'],['r','تحديد']].map(([v,l])=>`<button class="${per===v?'on':''}" data-a="dPer" data-v="${v}">${l}</button>`).join('')}</div></div>${per==='r'?rngForm('dash'):''}`;
-  if(per==='r'&&!q)return top;
-  const x=getReport('dash',`/accounts?from=${from}&to=${to}`);if(!x||!x.list)return top+rngWait(x);
+  const {q,top}=finRange('<h1>المالية</h1>',fmtDate(todayISO())),x=getReport('dash','/accounts?'+q);if(!x||!x.rests)return top+rngWait(x);
   const P=Object.values((R.pay||{}).rests||{}),tot=f=>r2(P.reduce((a,y)=>a+f(y),0)),ready=P.length>0,due=tot(y=>Math.max(0,y.due)),next=tot(y=>y.next+Math.min(0,y.due));
   const kpi=(l,v,s)=>`<div class="kpi"><span>${l}</span><b class="mono">${v}</b><small>${s}</small></div>`,row=(l,v,s='',c='')=>`<div class="sumrow ${c}"><span>${l}${s?` <small class="muted">${s}</small>`:''}</span><b>${v}</b></div>`,less=v=>'− '+money(v);
   return `${top}
   <section class="panel dash-top"><div><span>دخلك من رسوم الخدمة</span><b class="mono big">${x.mine.toFixed(2)}</b><small>ر.س</small></div></section>
-  <div class="kpis">${kpi('الفواتير',x.n,'')}${kpi('دفع الطلاب',x.paid.toFixed(2),'ر.س')}${kpi('المستحق للمطاعم الآن',ready?due.toFixed(2):'—',next?`والحساب الجاي ${next.toFixed(2)}`:'ر.س')}${kpi('المدفوع للمطاعم',ready?tot(y=>y.paid).toFixed(2):'—','من البداية')}</div>
-  <div class="grid-main"><div class="col-main"><section class="card"><div class="card-head"><h3>الفواتير</h3>${x.n>x.list.length?`<span class="small muted">آخر ${x.list.length} من ${x.n}</span>`:''}</div>
-   ${x.list.map(p=>`<div class="sess"><div class="grow"><b class="small">${esc(p.name)}</b><div class="tiny muted">${fmtDT(p.at)}${p.rests.length?' · '+p.rests.map(k=>`<bdi>${REST[k]?REST[k].name:''}</bdi>`).join('، '):''}</div><div class="tiny muted mt8">المطعم <b class="mono">${p.food.toFixed(2)}</b> · لك <b class="mono" style="color:var(--pri)">${p.mine.toFixed(2)}</b> · زيرو <b class="mono">${p.zero.toFixed(2)}</b>${p.back?` · يرجع للطالب <b class="mono">${p.back.toFixed(2)}</b>`:''}</div></div><b class="mono">${money(p.paid)}</b></div>`).join('')||'<div class="empty">ما فيه فواتير بهذي الفترة.</div>'}</section></div>
-   <aside class="col-side"><section class="card"><div class="card-head"><h3>تقسيم الفلوس</h3></div>${row('دفع الطلاب',money(x.paid))}${row('للمطاعم',less(x.food),'سعر الأكل كامل')}${row('لزيرو',less(x.zero))}${x.back?row('يرجع للطلاب',less(x.back),'طلبات ملغية'):''}${row('لك',money(x.mine),'','total')}</section>
-   <section class="card mt16"><div class="card-head"><h3>المطاعم</h3><button class="link small" data-a="nav" data-v="ledger">المستحقات</button></div>${Object.keys(REST).map(k=>{const y=x.rests[k];return `<div class="sess">${rlogo(k,36)}<div class="grow"><b class="small"><bdi>${REST[k].name}</bdi></b><div class="tiny muted">${y?plural(y.n,'فاتورة واحدة','فاتورتان',y.n>10?'فاتورة':'فواتير'):'ما فيه فواتير'}</div></div><b class="mono">${money(y?y.t:0)}</b></div>`}).join('')}</section></aside></div>`;
+  <div class="kpis">${kpi('عمليات الدفع',x.n,'')}${kpi('دفع الطلاب',x.paid.toFixed(2),'ر.س')}${kpi('المستحق للمطاعم الآن',ready?due.toFixed(2):'—',next?`والحساب الجاي ${next.toFixed(2)}`:'ر.س')}${kpi('المدفوع للمطاعم',ready?tot(y=>y.paid).toFixed(2):'—','من البداية')}</div>
+  <div class="grid-main"><div class="col-main"><section class="card"><div class="card-head"><h3>المطاعم</h3><button class="link small" data-a="nav" data-v="ledger">المستحقات</button></div>${Object.keys(REST).map(k=>{const y=x.rests[k];return `<button class="sess inv-row" data-a="invRest" data-v="${k}">${rlogo(k,40)}<span class="grow"><b class="small"><bdi>${REST[k].name}</bdi></b><span class="tiny muted">${y?invN(y.n):'ما فيه فواتير'}</span></span><b class="mono">${money(y?y.t:0)}</b>${ic('chevL',16)}</button>`}).join('')}</section></div>
+   <aside class="col-side"><section class="card"><div class="card-head"><h3>تقسيم الفلوس</h3></div>${row('دفع الطلاب',money(x.paid))}${row('للمطاعم',less(x.food),'سعر الأكل كامل')}${row('لزيرو',less(x.zero))}${x.back?row('يرجع للطلاب',less(x.back),'طلبات ملغية'):''}${row('لك',money(x.mine),'','total')}</section></aside></div>`;
+};
+NAV_AR.invoices='الفواتير';
+const invGone=x=>x.days.every(d=>d.s==='cancelled');
+VIEWS.invoices=()=>{
+  const k=REST[UI.inv]?UI.inv:'';
+  if(!k){
+    const {q,top}=finRange('<h1>الفواتير</h1>',fmtDate(todayISO())),x=getReport('invoices','/invoices?'+q);if(!x||!x.rests)return top+rngWait(x);
+    return `${top}<div class="po-grid">${Object.keys(REST).map(k=>{const y=x.rests[k]||{n:0,t:0,gone:0};return `<button class="card inv-card" data-a="invRest" data-v="${k}"><span class="row" style="gap:12px">${rlogo(k,44)}<b class="grow"><bdi>${REST[k].name}</bdi></b>${ic('chevL',18)}</span><span class="inv-n"><b class="mono">${y.n}</b> ${y.n===1?'فاتورة':y.n===2?'فاتورتان':y.n>2&&y.n<11?'فواتير':'فاتورة'}</span><span class="row between small"><span class="muted">${y.gone?`و${y.gone} ملغية`:'المبلغ'}</span><b class="mono">${money(y.t)}</b></span></button>`}).join('')}</div>`;
+  }
+  const {q,top}=finRange(`<div class="row" style="gap:12px"><button class="icon-btn" data-a="invRest" data-v="" aria-label="رجوع">${ic('chevR',18)}</button>${rlogo(k,44)}<h1><bdi>${REST[k].name}</bdi></h1></div>`),x=getReport('invoices',`/invoices?${q}&rest=${k}`);if(!x||!x.list)return top+rngWait(x);
+  const ok=x.list.filter(p=>!invGone(p));
+  return `${top}<section class="card"><div class="card-head"><h3>${ok.length?invN(ok.length):'الفواتير'}</h3><b class="mono">${money(r2(x.list.reduce((a,p)=>a+p.total,0)))}</b></div>
+   ${x.list.map(p=>`<button class="sess inv-row" data-a="invOpen" data-id="${p.id}"><span class="grow"><b class="small">${esc(p.name)}</b><span class="tiny muted">${p.items.map(i=>`${esc(i.name)} ×${i.qty}`).join('، ')}</span><span class="tiny muted">${fmtDT(p.at)}${p.days.length>1?' · '+plural(p.days.length,'يوم','يومان',p.days.length>10?'يوم':'أيام'):''}</span></span>${invGone(p)?'<span class="chip danger">ملغية</span>':`<b class="mono">${money(p.total)}</b>`}${ic('chevL',16)}</button>`).join('')||'<div class="empty" style="padding:44px 16px">ما فيه فواتير بهذي الفترة.</div>'}${x.list.length===500?'<p class="tiny muted mt8">أحدث 500 فاتورة. قصّر الفترة عشان تشوف الباقي.</p>':''}</section>`;
 };
 VIEWS.ledger=function(){
   if(me().admin&&!UI.money)return vPayouts();
@@ -410,6 +425,15 @@ Object.assign(ACT,{
   stuStatus:(t,id,v)=>{const u=S.users[id],go=()=>act('/students/status',{id,status:v},v==='active'?'تم تفعيل الحساب':'تم إيقاف الحساب');if(v==='active'){closeModal();return go()}confirmBox('إيقاف الحساب؟',`ما يقدر ${esc(u.name)} يدخل أو يطلب.${u.wallet>0?` باقي له ${money(u.wallet)} ما رجعت.`:''}`,'إيقاف',go)},
   refund:(t,id)=>{const u=S.users[id],key=ref();confirmBox('رجّعت المبلغ؟',`أكّد بعد ما ترجّع ${money(u.wallet)} إلى ${esc(u.name)}.`,'نعم، رجّعتها',()=>act('/refund',{id,amount:u.wallet,ref:key},'تم التسجيل'),false)},
   moneyTab:(t,id,v)=>{UI.money=v;rerender()},
+  invRest:(t,id,v)=>{UI.view='invoices';UI.inv=v;sessionStorage.setItem(K.view,'invoices');rerender();window.scrollTo(0,0)},
+  invOpen:(t,id)=>{
+    const p=((getReportLast('invoices')||{}).list||[]).find(x=>x.id===id);if(!p)return;const row=(l,v,c='')=>`<div class="sumrow ${c}"><span>${l}</span><b>${v}</b></div>`,n=p.days.length;
+    modal(`${head(`فاتورة <bdi>${REST[UI.inv].name}</bdi>`)}<p class="tiny muted mt8"><bdi class="mono" dir="ltr">${p.id}</bdi> · ${fmtDT(p.at)}</p>
+     <div class="inv-who mt12"><span class="tiny muted">الطالب</span><b>${esc(p.name)}</b><span class="tiny muted mono">${esc(p.no)}</span></div>
+     <div class="lbl mt16">الطلب${n>1?` <span class="tiny muted">لكل يوم</span>`:''}</div>${p.items.map(i=>`<div class="sumrow"><span>${i.emoji} ${esc(i.name)} ×${i.qty}</span><b>${money(r2(i.price*i.qty))}</b></div>`).join('')}
+     <div class="lbl mt16">الاستلام</div>${p.days.map(d=>`<div class="row between" style="padding:4px 0"><span class="small">${fmtDate(d.d)}</span><span class="chip ${STATUS[d.s].cls}">${STATUS[d.s].ar}</span></div>`).join('')}
+     <div class="lbl mt16">المبلغ</div>${row('للمطعم'+(n>1?` (${plural(n,'يوم','يومان',n>10?'يوم':'أيام')})`:''),money(p.gross))}${p.other?row('مطاعم ثانية بنفس الدفعة',money(p.other)):''}${row('رسومك',money(p.mine))}${row('رسوم زيرو',money(p.zero))}${row('دفع الطالب',money(p.paid),'total')}${p.gone?`<p class="small mt8" style="color:var(--red)">انلغى منها ${money(p.gone)}، ويرجع للطالب.</p>`:''}`);
+  },
   payLoad:()=>{R.pay=null;rerender()},
   payout:(t,id,v)=>{const x=R.pay.rests[v],b={rest:v,amount:x.due,cut:R.pay.cut,ref:ref()};confirmBox('تم التحويل؟',`أكّد بعد ما تحوّل <b>${money(x.due)}</b> إلى <bdi>${REST[v].name}</bdi> من بنكك. يتقفل حساب ${fmtDT(b.cut)} كامل.`,'نعم، تم التحويل',()=>act('/payouts',b,'تم التحويل'),false)},
   payInv:async(t,id,v)=>{

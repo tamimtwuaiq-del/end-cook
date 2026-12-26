@@ -409,9 +409,15 @@ test('accounts: every payment splits exactly into restaurants, ours, zero and re
   pay('accpay0002',2700,T+1000);ins('AC-2','accpay0002','maps',900);ins('AC-3','accpay0002.ruqaq','ruqaq',1800,'cancelled');
   pay('accpay0003',900,T+2000,'wallet');pay('accpay0004',900,T,'open');pay('accpay0005',900,T+36e5);
   const go=(a,b,t=admin)=>call(`/accounts?from=${a}&to=${b}`,null,t),r=await go(T,T+2000);assert.equal(r.s,200,r.error);
-  assert.deepEqual(r.list.map(x=>x.id),['accpay0003','accpay0002','accpay0001']);const big=r.list[2];assert.deepEqual([big.paid,big.food,big.mine,big.zero,big.back],[110.98,100,5,5.98,0]);
+  const one=await go(T,T);assert.deepEqual([one.n,one.paid,one.food,one.mine,one.zero,one.back],[1,110.98,100,5,5.98,0]);
   assert.deepEqual([r.n,r.food,r.back,r.mine],[3,109,27,6.85]);assert.deepEqual(r.rests,{maps:{n:2,t:109}});
-  for(const x of [r,...r.list])assert.equal(h(x.paid),h(x.food)+h(x.mine)+h(x.zero)+h(x.back));for(const k of ['paid','food','mine','zero','back'])assert.equal(h(r[k]),r.list.reduce((a,x)=>a+h(x[k]),0));
+  for(const x of [r,one])assert.equal(h(x.paid),h(x.food)+h(x.mine)+h(x.zero)+h(x.back));
+  // الفواتير: عدد ومبلغ كل مطعم، ثم قائمة المطعم، وكل فاتورة تتقسم بالضبط
+  const inv=(p='',t=admin,b=T+2000)=>call(`/invoices?from=${T}&to=${b}${p}`,null,t);
+  assert.deepEqual((await inv()).rests,{maps:{n:2,gone:0,t:109},ruqaq:{n:0,gone:1,t:0}});
+  const mp=(await inv('&rest=maps')).list,rq=(await inv('&rest=ruqaq')).list;assert.deepEqual(mp.map(x=>[x.id,x.total,x.other,x.mine]),[['AC-2',9,18,1.35],['AC-1',100,0,5]]);assert.deepEqual(rq.map(x=>[x.id,x.total,x.gone,x.days[0].s]),[['AC-3',0,18,'cancelled']]);
+  for(const x of [...mp,...rq]){assert.equal(h(x.paid),h(x.gross)+h(x.other)+h(x.mine)+h(x.zero));assert.ok(x.name&&x.no)}
+  assert.equal((await inv('&rest=constructor')).s,400);for(const t of [stu,(await call('/login',{ident:'0500000021',pw:pw('8')})).token])assert.notEqual((await inv('',t)).s,200);
   const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;assert.ok(m);for(const t of [stu,m])assert.notEqual((await go(T,T+2000,t)).s,200);
   assert.equal((await go(T+1,T)).s,400);assert.equal((await go('x',T)).s,400);
   env.raw.exec("DELETE FROM orders WHERE id LIKE 'AC-%'");env.raw.exec("DELETE FROM payments WHERE id LIKE 'accpay%'");
