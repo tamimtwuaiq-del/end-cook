@@ -529,6 +529,20 @@ async function route(req,env){
     const r=await q(`SELECT g.*,u.name,COUNT(*) OVER() n FROM (SELECT MIN(id) id,user_id,created_at,MAX(CASE WHEN ${CAN}<${to} THEN json_extract(history,'$[#-1].at') END) gone,SUM(${net(from,to)}<>0) days,SUM(${net(from,to)}) t FROM orders WHERE rest=? GROUP BY group_id HAVING SUM(${net(from,to)})<>0) g JOIN users u ON u.id=g.user_id ORDER BY MAX(g.created_at,CASE WHEN g.created_at<${from} THEN g.gone ELSE 0 END) DESC LIMIT 300`,rest).all();
     return {rest,to,n:r.results.length?r.results[0].n:0,list:r.results.map(x=>({id:x.id,name:x.name,at:x.t<0?x.gone:x.created_at,days:x.days,total:sar(x.t)}))};
   }
+  // حسبة فترة بوقت الدفع: دفع الطلاب = للمطاعم + رسومنا + رسوم زيرو + اللي يرجع للطلاب. محسوبة من كل دفعة لحالها
+  if(at('GET','/accounts')){
+    const ms=k=>{const v=url.searchParams.get(k)||'';return /^\d{13}$/.test(v)?+v:bad('حدد الفترة.')},from=ms('from'),to=ms('to');if(from>to)bad('البداية لازم تكون قبل النهاية.');
+    const W="p.state<>'open' AND p.paid_at BETWEEN ? AND ?",J="JOIN orders o ON o.group_id>=p.id AND o.group_id<p.id||'/' AND o.status<>'cancelled'";
+    const [fees,rests,list]=await Promise.all([
+      q(`SELECT p.charge c,COUNT(*) n,SUM(p.base) b FROM payments p WHERE ${W} GROUP BY 1`,from,to).all(),
+      q(`SELECT o.rest,COUNT(DISTINCT p.id) n,SUM(o.total) t FROM payments p ${J} WHERE ${W} GROUP BY 1`,from,to).all(),
+      q(`SELECT p.id,p.base,p.charge,p.paid_at,u.name,(SELECT json_group_object(rest,t) FROM (SELECT o.rest,SUM(o.total) t FROM orders o WHERE o.group_id>=p.id AND o.group_id<p.id||'/' AND o.status<>'cancelled' GROUP BY 1)) r FROM payments p JOIN users u ON u.id=p.user_id WHERE ${W} ORDER BY p.paid_at DESC LIMIT 300`,from,to).all()]);
+    const row=(n,base,charge,food)=>({n,paid:sar(paidBy(charge)*n),mine:sar(charge*n-base),zero:sar((paidBy(charge)-charge)*n),food:sar(food),back:sar(base-food)});
+    const sum={n:0,paid:0,mine:0,zero:0,base:0};fees.results.forEach(x=>{sum.n+=x.n;sum.paid+=paidBy(x.c)*x.n;sum.mine+=x.c*x.n-x.b;sum.zero+=(paidBy(x.c)-x.c)*x.n;sum.base+=x.b});
+    const food=rests.results.reduce((a,x)=>a+x.t,0);
+    return {n:sum.n,paid:sar(sum.paid),mine:sar(sum.mine),zero:sar(sum.zero),food:sar(food),back:sar(sum.base-food),rests:Object.fromEntries(rests.results.map(x=>[x.rest,{n:x.n,t:sar(x.t)}])),
+      list:list.results.map(p=>{const r=JSON.parse(p.r||'{}'),f=Object.values(r).reduce((a,x)=>a+x,0);return {id:p.id,name:p.name,at:p.paid_at,rests:Object.keys(r),...row(1,p.base,p.charge,f)}})};
+  }
   if(at('GET','/payouts')){
     const rests={};
     await Promise.all(Object.keys(REST).map(async k=>{

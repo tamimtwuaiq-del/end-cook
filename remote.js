@@ -204,7 +204,7 @@ getReport=(k,q)=>{
   const c=R.rep[k],same=c&&c.q===q&&c.tok===R.tok;
   if(!same||(c.ver!==R.ver&&!c.busy)){
     const n={q,tok:R.tok,ver:R.ver,busy:true,data:same?c.data:null};R.rep[k]=n;
-    api('/report?'+q).then(d=>d,e=>({err:e.message})).then(d=>{if(R.rep[k]!==n||n.tok!==R.tok)return;n.busy=false;n.data=d;if(UI.view===k&&!$('#modal').innerHTML)rerender()});
+    api(q[0]==='/'?q:'/report?'+q).then(d=>d,e=>({err:e.message})).then(d=>{if(R.rep[k]!==n||n.tok!==R.tok)return;n.busy=false;n.data=d;if(UI.view===k&&!$('#modal').innerHTML)rerender()});
   }
   return R.rep[k].data;
 };
@@ -231,7 +231,7 @@ const moneySeg=()=>me().admin?`<div class="seg full" style="margin-bottom:16px">
 async function loadPay(){
   if(R.payBusy)return;R.payBusy=true;const ver=R.ver,tok=R.tok;let p;
   try{p={...await api('/payouts'),ver}}catch(e){p={...(R.pay||{}),ver,err:e.message}}
-  R.payBusy=false;if(tok!==R.tok)return;R.pay=p;if(UI.view==='ledger'&&!$('#modal').innerHTML)rerender();
+  R.payBusy=false;if(tok!==R.tok)return;R.pay=p;if(['ledger','dash'].includes(UI.view)&&!$('#modal').innerHTML)rerender();
 }
 function vPayouts(){
   if(!R.pay||R.pay.ver!==R.ver)loadPay();
@@ -246,6 +246,27 @@ function vPayouts(){
    ${row('الحساب الجاي',x.next)}${row('حوّلت له من قبل',x.paid)}${x.next?`<button class="link small mt8" data-a="payInv" data-v="${k}|next">فواتير الحساب الجاي</button>`:''}</section>`).join('')}</div>
   ${p.list.length?`<div class="card mt16"><div class="card-head"><h3>التحويلات</h3></div>${p.list.map(x=>`<div class="sess"><div class="grow"><b class="small"><bdi>${REST[x.rest]?REST[x.rest].name:''}</bdi></b><div class="tiny muted">حساب ${fmtDT(x.cut)}</div><div class="tiny muted">تحوّل ${fmtDT(x.at)}</div><button class="link small" data-a="payInv" data-id="${x.id}">الفواتير</button></div><b class="mono">${money(x.amount)}</b>${x.last?`<button class="btn btn-ghost btn-sm" data-a="payoutUndo" data-id="${x.id}">حذف</button>`:''}</div>`).join('')}</div>`:''}`;
 }
+// صفحة المشرف: حسابات المنصة. المطاعم تبقى على لوحتها
+const restDash=VIEWS.dash;
+VIEWS.dash=u=>{
+  if(!u.admin)return restDash(u);
+  const per=UI.dPer||30,q=per==='r'?rngOf('dash').on:null,ms=(d,t)=>Date.parse(d+'T'+t+'+03:00'),back=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
+  const from=q?ms(q.d1,q.t1+':00'):ms(back(per-1),'00:00:00'),to=q?ms(q.d2,q.t2+':59.999'):ms(todayISO(),'23:59:59.999');
+  if(!R.pay||R.pay.ver!==R.ver)loadPay();
+  const top=`<div class="page-head"><div><h1>المالية</h1><p class="muted small">${q?`${fmtDate(q.d1)} ${fmtTime(from)} ← ${fmtDate(q.d2)} ${fmtTime(to)}`:fmtDate(todayISO())}</p></div>
+    <div class="seg">${[[1,'اليوم'],[7,'7 أيام'],[30,'30 يوم'],['r','تحديد']].map(([v,l])=>`<button class="${per===v?'on':''}" data-a="dPer" data-v="${v}">${l}</button>`).join('')}</div></div>${per==='r'?rngForm('dash'):''}`;
+  if(per==='r'&&!q)return top;
+  const x=getReport('dash',`/accounts?from=${from}&to=${to}`);if(!x||!x.list)return top+rngWait(x);
+  const P=Object.values((R.pay||{}).rests||{}),tot=f=>r2(P.reduce((a,y)=>a+f(y),0)),ready=P.length>0,due=tot(y=>Math.max(0,y.due)),next=tot(y=>y.next+Math.min(0,y.due));
+  const kpi=(l,v,s)=>`<div class="kpi"><span>${l}</span><b class="mono">${v}</b><small>${s}</small></div>`,row=(l,v,s='',c='')=>`<div class="sumrow ${c}"><span>${l}${s?` <small class="muted">${s}</small>`:''}</span><b>${v}</b></div>`,less=v=>'− '+money(v);
+  return `${top}
+  <section class="panel dash-top"><div><span>دخلك من رسوم الخدمة</span><b class="mono big">${x.mine.toFixed(2)}</b><small>ر.س</small></div></section>
+  <div class="kpis">${kpi('الفواتير',x.n,'')}${kpi('دفع الطلاب',x.paid.toFixed(2),'ر.س')}${kpi('المستحق للمطاعم الآن',ready?due.toFixed(2):'—',next?`والحساب الجاي ${next.toFixed(2)}`:'ر.س')}${kpi('المدفوع للمطاعم',ready?tot(y=>y.paid).toFixed(2):'—','من البداية')}</div>
+  <div class="grid-main"><div class="col-main"><section class="card"><div class="card-head"><h3>الفواتير</h3>${x.n>x.list.length?`<span class="small muted">آخر ${x.list.length} من ${x.n}</span>`:''}</div>
+   ${x.list.map(p=>`<div class="sess"><div class="grow"><b class="small">${esc(p.name)}</b><div class="tiny muted">${fmtDT(p.at)}${p.rests.length?' · '+p.rests.map(k=>`<bdi>${REST[k]?REST[k].name:''}</bdi>`).join('، '):''}</div><div class="tiny muted mt8">المطعم <b class="mono">${p.food.toFixed(2)}</b> · لك <b class="mono" style="color:var(--pri)">${p.mine.toFixed(2)}</b> · زيرو <b class="mono">${p.zero.toFixed(2)}</b>${p.back?` · يرجع للطالب <b class="mono">${p.back.toFixed(2)}</b>`:''}</div></div><b class="mono">${money(p.paid)}</b></div>`).join('')||'<div class="empty">ما فيه فواتير بهذي الفترة.</div>'}</section></div>
+   <aside class="col-side"><section class="card"><div class="card-head"><h3>تقسيم الفلوس</h3></div>${row('دفع الطلاب',money(x.paid))}${row('للمطاعم',less(x.food),'سعر الأكل كامل')}${row('لزيرو',less(x.zero))}${x.back?row('يرجع للطلاب',less(x.back),'طلبات ملغية'):''}${row('لك',money(x.mine),'','total')}</section>
+   <section class="card mt16"><div class="card-head"><h3>المطاعم</h3><button class="link small" data-a="nav" data-v="ledger">المستحقات</button></div>${Object.keys(REST).map(k=>{const y=x.rests[k];return `<div class="sess">${rlogo(k,36)}<div class="grow"><b class="small"><bdi>${REST[k].name}</bdi></b><div class="tiny muted">${y?plural(y.n,'فاتورة واحدة','فاتورتان',y.n>10?'فاتورة':'فواتير'):'ما فيه فواتير'}</div></div><b class="mono">${money(y?y.t:0)}</b></div>`}).join('')}</section></aside></div>`;
+};
 VIEWS.ledger=function(){
   if(me().admin&&!UI.money)return vPayouts();
   const due=Object.values(S.users).filter(x=>x.role==='student'&&x.wallet>0).sort((a,b)=>b.wallet-a.wallet),l=R.ledger;

@@ -401,3 +401,18 @@ test('report: any period by order time or pickup day, each restaurant sees only 
   assert.notEqual((await go('by=pickup&from=2024-05-06&to=2024-05-07',stu)).s,200);
   env.raw.exec("DELETE FROM orders WHERE id LIKE 'RP-%'");
 });
+test('accounts: every payment splits exactly into restaurants, ours, zero and refunds',async()=>{
+  env.raw.exec('UPDATE sessions SET expires_at=9000000000000000');const E=globalThis.EC_MENU,T=Date.parse('2023-05-07T10:00:00+03:00'),h=x=>Math.round(x*100);
+  const pay=(id,base,at,state='ordered')=>env.raw.prepare("INSERT INTO payments(id,user_id,link,url,body,base,charge,state,created_at,paid_at) VALUES(?,?,?,'u','{}',?,?,?,?,?)").run(id,sid,id,base,h(E.paySend(base/100)),state,at,state==='open'?null:at);
+  const ins=(id,g,rest,total,s='delivered')=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,?,'[]',?,?,?,'daily','wallet',?,?,?,'[]')").run(id,g,sid,rest,total,total,'2023-05-1'+id.slice(-1),s,id,T);
+  pay('accpay0001',10000,T);ins('AC-1','accpay0001','maps',10000);
+  pay('accpay0002',2700,T+1000);ins('AC-2','accpay0002','maps',900);ins('AC-3','accpay0002.ruqaq','ruqaq',1800,'cancelled');
+  pay('accpay0003',900,T+2000,'wallet');pay('accpay0004',900,T,'open');pay('accpay0005',900,T+36e5);
+  const go=(a,b,t=admin)=>call(`/accounts?from=${a}&to=${b}`,null,t),r=await go(T,T+2000);assert.equal(r.s,200,r.error);
+  assert.deepEqual(r.list.map(x=>x.id),['accpay0003','accpay0002','accpay0001']);const big=r.list[2];assert.deepEqual([big.paid,big.food,big.mine,big.zero,big.back],[110.98,100,5,5.98,0]);
+  assert.deepEqual([r.n,r.food,r.back,r.mine],[3,109,27,6.85]);assert.deepEqual(r.rests,{maps:{n:2,t:109}});
+  for(const x of [r,...r.list])assert.equal(h(x.paid),h(x.food)+h(x.mine)+h(x.zero)+h(x.back));for(const k of ['paid','food','mine','zero','back'])assert.equal(h(r[k]),r.list.reduce((a,x)=>a+h(x[k]),0));
+  const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;assert.ok(m);for(const t of [stu,m])assert.notEqual((await go(T,T+2000,t)).s,200);
+  assert.equal((await go(T+1,T)).s,400);assert.equal((await go('x',T)).s,400);
+  env.raw.exec("DELETE FROM orders WHERE id LIKE 'AC-%'");env.raw.exec("DELETE FROM payments WHERE id LIKE 'accpay%'");
+});
