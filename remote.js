@@ -234,13 +234,15 @@ async function loadPay(){
   try{p={...await api('/payouts'),ver}}catch(e){p={...(R.pay||{}),ver,err:e.message}}
   R.payBusy=false;if(tok!==R.tok)return;R.pay=p;if(['ledger','dash'].includes(UI.view)&&!$('#modal').innerHTML)rerender();
 }
+// مؤقت قفل حساب المطاعم: كل يوم 1:30 الظهر بتوقيت السعودية (10:30 UTC)
+function lockCd(){const at=Math.floor((Date.now()-378e5)/864e5)*864e5+378e5+864e5,today=new Date(at).toDateString()===new Date().toDateString();return `<div class="lock-cd"><span>إغلاق حساب ${today?'اليوم':'بكرة'} · 1:30 الظهر</span><b class="mono" data-cd="${at}" data-end="تم الإغلاق">${fmtCD(at-Date.now())}</b></div>`}
 function vPayouts(){
   if(!R.pay||R.pay.ver!==R.ver)loadPay();
   const p=R.pay,top=t=>`<div class="page-head"><div><h1>مستحقات المطاعم</h1></div>${t>0?`<b class="mono" style="font-size:22px;color:var(--pri)">${money(t)}</b>`:''}</div>${moneySeg()}`;
   if(!p||!p.rests)return top(0)+`<div class="card"><div class="empty" style="padding:44px 16px">${p?`${esc(p.err)}<button class="btn btn-ghost mt16" data-a="payLoad">جرّب مرة ثانية</button>`:'<span class="spin"></span>'}</div></div>`;
   const row=(l,v)=>`<div class="sumrow"><span>${l}</span><b class="mono">${money(v)}</b></div>`;
   return `${top(r2(Object.values(p.rests).reduce((a,x)=>a+Math.max(0,x.due),0)))}
-  <p class="small muted" style="margin-bottom:12px">مقفول لين <b>${fmtDT(p.cut)}</b>. المدفوع بعدها ينضاف <b>${fmtDT(p.nextCut)}</b>.</p>
+  <p class="small muted" style="margin-bottom:12px">مقفول لين <b>${fmtDT(p.cut)}</b>. المدفوع بعدها ينضاف <b>${fmtDT(p.nextCut)}</b>.</p><section class="panel lock-p">${lockCd()}</section>
   <div class="po-grid">${Object.entries(p.rests).map(([k,x])=>`<section class="card"><div class="row" style="gap:12px">${rlogo(k,44)}<b class="grow"><bdi>${REST[k].name}</bdi></b>${x.due>0?'<span class="chip danger">لازم تتحول</span>':x.done?'<span class="chip good">تم التحويل</span>':''}</div>
    <div class="mt12"><div class="sumrow total" style="border-top:0"><span>${x.due<0?'ينخصم من الجاي':'المطلوب الآن'}</span><b class="mono">${money(Math.abs(x.due))}</b></div>${x.due>0&&x.last?`<p class="tiny muted">آخر فاتورة: ${fmtDT(x.last)}</p>`:''}</div>
    ${x.due>0?`<div class="row mt12" style="gap:8px;margin-bottom:12px"><button class="btn btn-pri grow" data-a="payout" data-v="${k}">تم التحويل</button><button class="btn btn-ghost" data-a="payInv" data-v="${k}">الفواتير</button></div>`:''}
@@ -264,7 +266,7 @@ VIEWS.dash=u=>{
   const P=Object.values((R.pay||{}).rests||{}),tot=f=>r2(P.reduce((a,y)=>a+f(y),0)),ready=P.length>0,due=tot(y=>Math.max(0,y.due)),next=tot(y=>y.next+Math.min(0,y.due));
   const kpi=(l,v,s)=>`<div class="kpi"><span>${l}</span><b class="mono">${v}</b><small>${s}</small></div>`,row=(l,v,s='',c='')=>`<div class="sumrow ${c}"><span>${l}${s?` <small class="muted">${s}</small>`:''}</span><b>${v}</b></div>`,less=v=>'− '+money(v);
   return `${top}
-  <section class="panel dash-top"><div><span>دخلك من رسوم الخدمة</span><b class="mono big">${x.mine.toFixed(2)}</b><small>ر.س</small></div></section>
+  <section class="panel dash-top"><div><span>دخلك من رسوم الخدمة</span><b class="mono big">${x.mine.toFixed(2)}</b><small>ر.س</small></div>${lockCd()}</section>
   <div class="kpis k5">${kpi('عمليات الدفع',x.n,'')}${kpi('دفع الطلاب',x.paid.toFixed(2),'ر.س')}${kpi('المستحق للمطاعم الآن',ready?due.toFixed(2):'—',next>0?`و${next.toFixed(2)} تنضاف ${fmtDT(R.pay.nextCut)}`:'ر.س')}${kpi('المستحق لزيرو',x.zero.toFixed(2),'دفعها الطالب مع طلبه')}${kpi('المدفوع للمطاعم',ready?tot(y=>y.paid).toFixed(2):'—','من البداية')}</div>
   <div class="grid-main"><div class="col-main"><section class="card"><div class="card-head"><h3>المطاعم</h3><button class="link small" data-a="nav" data-v="ledger">المستحقات</button></div>${Object.keys(REST).map(k=>{const y=x.rests[k];return `<button class="sess inv-row" data-a="invRest" data-v="${k}">${rlogo(k,40)}<span class="grow"><b class="small"><bdi>${REST[k].name}</bdi></b><span class="tiny muted">${y?invN(y.n):'ما فيه فواتير'}</span></span><b class="mono">${money(y?y.t:0)}</b>${ic('chevL',16)}</button>`}).join('')}</section></div>
    <aside class="col-side"><section class="card"><div class="card-head"><h3>تقسيم الفلوس</h3></div>${row('دفع الطلاب',money(x.paid))}${row('للمطاعم',less(x.food),'سعر الأكل كامل')}${row('لزيرو',less(x.zero))}${x.back?row('يرجع للطلاب',less(x.back),'طلبات ملغية'):''}${row('لك',money(x.mine),'','total')}</section></aside></div>`;

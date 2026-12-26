@@ -358,6 +358,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .dash-top small{margin-inline-start:8px;font-size:16px}
 .dash-pay{display:flex;gap:8px;flex-wrap:wrap}.dash-pay span{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 13px;font-size:13px}.dash-pay b{margin-inline-start:6px;font-size:14.5px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.lock-cd{position:relative;z-index:1}.lock-cd span{display:block;font-size:13.5px;color:#D6D1CB}.lock-cd b{display:block;font-size:30px;line-height:1.3;letter-spacing:-.02em;direction:ltr;text-align:right}.lock-p{padding:16px 20px;margin-bottom:14px}
 .kpis.k5{grid-template-columns:repeat(5,1fr)}@media (max-width:1100px){.kpis.k5{grid-template-columns:1fr 1fr}.kpis.k5 .kpi:first-child{grid-column:1/-1}}
 .kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px 17px}
 .kpi span{font-size:13px;color:var(--muted);font-weight:600}.kpi b{display:block;font-size:29px;font-weight:800;line-height:1.3;text-align:right}.kpi small{font-size:12px;color:var(--muted);display:block;min-height:18px}
@@ -573,9 +574,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=31"></script>
-<script src="menu.js?v=31"></script>
-<script src="logo.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="menu.js?v=32"></script>
+<script src="logo.js?v=32"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1458,7 +1459,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=31';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=32';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1639,7 +1640,7 @@ document.addEventListener('paste',e=>{
 });
 
 /* ================= Live sync & timers ================= */
-function tickCd(){const now=Date.now();$$('[data-cd]').forEach(el=>{const ms=+el.dataset.cd-now;el.textContent=ms>0?fmtCD(ms):'حان وقت الفسحة'})}
+function tickCd(){const now=Date.now();$$('[data-cd]').forEach(el=>{const ms=+el.dataset.cd-now;el.textContent=ms>0?fmtCD(ms):el.dataset.end||'حان وقت الفسحة'})}
 function checkNotifs(){
   const u=me();if(u.guest)return;const ns=S.notifs[target(u)]||[];
   ns.slice().reverse().forEach(n=>{if(!seen.has(n.id)){seen.add(n.id);if(!n.read)toast(esc(n.text),'info',5000)}});
@@ -1710,6 +1711,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=31"></script>
+<script src="remote.js?v=32"></script>
 </body>
 </html>
