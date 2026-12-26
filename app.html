@@ -577,9 +577,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=34"></script>
-<script src="menu.js?v=34"></script>
-<script src="logo.js?v=34"></script>
+<script src="config.js?v=35"></script>
+<script src="menu.js?v=35"></script>
+<script src="logo.js?v=35"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1206,7 +1206,7 @@ function unpaidCard(l){return l.length?`<section class="card unp"><div class="ca
   <p class="small muted">ادفع كل يوم قبل 6:00 صباحه، وإلا ينلغي.</p>
   ${l.map((b,i)=>`<div class="unp-r"><div class="row between"><b>${fmtDate(b.date)}</b>${i===0||b.date===l[0].date?`<b class="mono" style="color:var(--pri)" data-cd="${breakDT(b.date,'b1')-CUTOFF_MIN*60000}" data-end="انتهى الوقت">--:--:--</b>`:''}</div>
    <div class="small muted mt8">${bkLines(b).map(x=>`${esc(MENU_BY[x.id].name)} ×${x.qty}`).join('، ')}</div>
-   <div class="row mt12" style="gap:8px"><button class="btn ${i?'btn-ghost':'btn-pri'} btn-sm grow" data-a="bkPay" data-id="${b.id}">ادفع ${money(payTotal(bkSum(b)))}</button><button class="btn btn-ghost btn-sm" data-a="bkEdit" data-id="${b.id}">تعديل</button><button class="btn btn-danger btn-sm" data-a="bkDel" data-id="${b.id}">إلغاء</button></div></div>`).join('')}</section>`:''}
+   <div class="row mt12" style="gap:8px"><button class="btn ${i?'btn-ghost':'btn-pri'} btn-sm grow" data-a="bkPay" data-id="${b.id}">ادفع ${money(payTotal(bkSum(b)))}</button><button class="btn btn-danger btn-sm" data-a="bkDel" data-id="${b.id}">إلغاء الطلب</button></div></div>`).join('')}</section>`:''}
 function unpaidBar(){const b=unpaid()[0];return b?`<div class="livebar" data-a="nav" data-v="orders" role="button" tabindex="0"><span class="lp">${ic('clock',22)}</span><div class="grow"><b>ادفع طلب ${fmtDate(b.date)}</b><div class="small" style="opacity:.92">ينلغي بعد <span class="mono" data-cd="${breakDT(b.date,'b1')-CUTOFF_MIN*60000}" data-end="انتهى الوقت">--:--:--</span></div></div>${ic('chevL',20,2.4)}</div>`:''}
 function orderCard(o){
   const idx=FLOW.indexOf(o.status);
@@ -1222,7 +1222,7 @@ function orderCard(o){
    </div>
    <div class="qrbox" data-a="qr" data-id="${o.id}" title="تكبير رمز الاستلام">${qrSvg(qrPayload(o),140)}<span class="pcode">${o.code}</span></div></div>
    <div class="ofoot"><span class="row small"><span class="muted">الوقت المتبقي للفسحة</span><b class="mono" style="color:var(--pri)" data-cd="${breakDT(o.date,o.brk)}">--:--:--</b></span>
-     ${o.status==='pending'?!orderable(o.date,o.brk)?'<span class="tiny muted">انتهى وقت الإلغاء</span>':`<span class="row" style="gap:8px"><button class="btn btn-ghost btn-sm" data-a="edit" data-id="${o.id}">تعديل</button><button class="btn btn-danger btn-sm" data-a="cancel" data-id="${o.id}">إلغاء</button></span>`:`<span class="tiny muted">آخر تحديث ${fmtTime(o.history[o.history.length-1].at)}</span>`}</div>
+     ${o.status==='pending'?!orderable(o.date,o.brk)?'<span class="tiny muted">انتهى وقت الإلغاء</span>':`<button class="btn btn-danger btn-sm" data-a="cancel" data-id="${o.id}">إلغاء الطلب</button>`:`<span class="tiny muted">آخر تحديث ${fmtTime(o.history[o.history.length-1].at)}</span>`}</div>
   </div>`;
 }
 
@@ -1473,7 +1473,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=34';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=35';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1725,6 +1725,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=34"></script>
+<script src="remote.js?v=35"></script>
 </body>
 </html>

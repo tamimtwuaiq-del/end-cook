@@ -73,7 +73,6 @@ function payReview(bk){
    <p class="tiny muted mt12">تقدر تلغي لين 6:00 صباح يوم الاستلام، ويرجع لك مبلغ الطلب بدون الرسوم.</p>
    <div class="pay-foot fix"><div id="m-err" style="margin-bottom:10px"></div><button class="btn btn-pri btn-lg w100" id="m-ok" data-a="payGo">ادفع ${money(due)}</button></div></section></div>`);
 }
-function toCart(items,date){mutate(()=>{const c=getCart(me());c.items={};Object.entries(items).forEach(([k,n])=>{if(MENU_BY[k.split('|')[0]])c.items[k]=n});c.mode=date===dayAt(0)?'today':date===dayAt(1)?'tomorrow':'monthly';c.picks=[date]});UI.view='cart';sessionStorage.setItem(K.view,'cart');rerender();window.scrollTo({top:0});toast('رجع طلبك للسلة، عدّله وأكّد')}
 // 2) الانتظار
 function payWait(){payPage(`<div class="pay-mid"><div class="pay-ring w"></div><h1 style="font-size:24px">بانتظار الدفع</h1><p class="muted mt8">أكمل الدفع، ويتأكد طلبك هنا تلقائياً.</p><div class="pay-amt mt24" style="font-size:44px">${R.paying.charge.toFixed(2)}<small>ر.س</small></div>
   <button class="btn btn-pri btn-lg w100 mt24" data-a="payCheck">دفعت، تأكد الآن</button><a class="btn btn-ghost w100 mt8" style="text-decoration:none;color:var(--text)" href="${esc(R.paying.url)}">افتح صفحة الدفع</a><i id="paying" hidden></i></div>`)}
@@ -425,10 +424,7 @@ Object.assign(ACT,{
     R.payReq={group:R.pend.group,...b};UI.cartErr='';payReview();
   },
   bkPay:(t,id)=>{const b=UI.plan.find(x=>x.id===id);if(!b||!orderable(b.date,'b1'))return toast('انتهى وقت الدفع لهذا اليوم.','error');if(!UI.online)return toast('الدفع متوقف حالياً.','error');R.payReq={booking:id,total:bkSum(b)};payReview(b)},
-  bkDel:(t,id)=>{const b=UI.plan.find(x=>x.id===id);confirmBox('إلغاء هذا اليوم؟',`بينلغي حجز ${fmtDate(b.date)}. ما دفعت عليه شيء.`,'نعم، إلغاء',()=>act('/plan/cancel',{id},'انلغى الحجز'))},
-  bkEdit:async(t,id)=>{const b=UI.plan.find(x=>x.id===id);if(b&&await act('/plan/cancel',{id}))toCart(b.items,b.date)},
-  // تعديل طلب مدفوع = إلغاؤه ثم طلب جديد
-  edit:(t,id)=>{const o=S.orders.find(x=>x.id===id);confirmBox('تعديل الطلب؟',`ينلغي طلبك ويرجع للسلة، تعدّله وتدفع من جديد. يرجع لك <b>${money(o.total)}</b> عن الطلب القديم، والرسوم ما ترجع.`,'نعم، عدّله',async()=>{if(await act('/orders/cancel',{id}))toCart(Object.fromEntries(o.items.map(i=>[i.key||i.id,i.qty])),o.date)},false)},
+  bkDel:(t,id)=>{const b=UI.plan.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`بينلغي طلب ${fmtDate(b.date)}. ما دفعت عليه شيء.`,'نعم، إلغاء الطلب',()=>act('/plan/cancel',{id},'تم إلغاء الطلب'))},
   cancel:(t,id)=>{const o=S.orders.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`سيتم إلغاء الطلب ${id} (${fmtDate(o.date)}) ويرجع لك ${money(o.total)}.`,'نعم، إلغاء الطلب',()=>act('/orders/cancel',{id},'تم إلغاء الطلب'))},
   rateSend:async()=>{const r=UI.rate;r.text=($('#rate-text')||{}).value||'';if(!r.stars)return;closeModal();act('/orders/rate',{id:r.id,stars:r.stars,text:r.text},'شكراً على تقييمك')},
   adv:async(t,id,v)=>{const d=await act('/orders/status',{ids:[id],to:v});if(d)toast(d.done?{preparing:'بدأ التحضير',ready:'الطلب جاهز، ووصل الطالب إشعار',delivered:'تم تأكيد التسليم ✓'}[v]:'تغيّرت حالة الطلب، تم التحديث',d.done?'success':'error')},
