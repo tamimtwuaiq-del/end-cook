@@ -32,6 +32,12 @@ CREATE TABLE IF NOT EXISTS payments(
   base INTEGER NOT NULL CHECK(base>0), charge INTEGER NOT NULL CHECK(charge>base), state TEXT NOT NULL DEFAULT 'open' CHECK(state IN('open','paid','ordered','wallet')),
   created_at INTEGER NOT NULL, checked_at INTEGER NOT NULL DEFAULT 0, paid_at INTEGER);
 CREATE INDEX IF NOT EXISTS payments_open ON payments(state,checked_at);
+-- أيام محجوزة ما اندفعت. كل يوم يندفع لحاله قبل 6:00 صباحه، ومعرّفه هو معرّف دفعته وطلبه. ما يشوفها المطعم
+CREATE TABLE IF NOT EXISTS bookings(
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), date TEXT NOT NULL, items TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'open' CHECK(state IN('open','paid','cancelled','expired')), reminded INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS bookings_open ON bookings(state,date);
+CREATE INDEX IF NOT EXISTS bookings_user ON bookings(user_id,state,date);
 -- اللي حوّله المشرف لكل مطعم. التراجع يعبّي void_at وما ينحذف السطر.
 CREATE TABLE IF NOT EXISTS payouts(
   id TEXT PRIMARY KEY, rest TEXT NOT NULL, amount INTEGER NOT NULL CHECK(amount>0), by_id TEXT NOT NULL, by_name TEXT NOT NULL,

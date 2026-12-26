@@ -15,7 +15,7 @@ async function api(path,body){
   return d;
 }
 function signedOut(msg='انتهت الجلسة، سجّل الدخول من جديد'){UI.auth=!!msg;UI.after='';R.stats=null;
-  R.tok='';R.ver='';R.ledger=[];R.tix=[];UI.tix=0;R.pay=null;R.rep={};SID='';R.mode=R.mail?'mail':'login';R.err='';localStorage.removeItem(TOK);S.users={};S.orders=[];S.sessions={};S.notifs={};Object.assign(UI,{view:'',nidShow:'',nidFull:'',stq:'',pick:null,cartErr:''});closeModal();render();if(msg)toast(msg,'error');
+  R.tok='';R.ver='';R.ledger=[];R.tix=[];UI.plan=[];UI.tix=0;R.pay=null;R.rep={};SID='';R.mode=R.mail?'mail':'login';R.err='';localStorage.removeItem(TOK);S.users={};S.orders=[];S.sessions={};S.notifs={};Object.assign(UI,{view:'',nidShow:'',nidFull:'',stq:'',pick:null,cartErr:''});closeModal();render();if(msg)toast(msg,'error');
 }
 let pulling=null;
 function pull(force){
@@ -28,7 +28,7 @@ function pull(force){
       if(tok!==R.tok)return;
       if(R.off){R.off=false;toast('رجع الاتصال','info')}
       if(d.same)return;
-      const first=!S.sessions[SID],was=me();R.ver=d.ver;R.mail=!!d.email;UI.online=!!d.online;UI.pays=d.pays||{};if(was&&(was.status!==d.me.status||was.wallet!==d.me.wallet))UI.cartErr='';R.ledger=d.ledger;R.tix=d.tickets||[];UI.tix=d.me.admin?R.tix.filter(x=>x.status==='open').length:0;R.pop=d.pop;R.ratings=d.ratings;R.stats=d.stats||null;UI.auth=false;
+      const first=!S.sessions[SID],was=me();R.ver=d.ver;R.mail=!!d.email;UI.online=!!d.online;UI.pays=d.pays||{};UI.plan=d.plan||[];if(was&&(was.status!==d.me.status||was.wallet!==d.me.wallet))UI.cartErr='';R.ledger=d.ledger;R.tix=d.tickets||[];UI.tix=d.me.admin?R.tix.filter(x=>x.status==='open').length:0;R.pop=d.pop;R.ratings=d.ratings;R.stats=d.stats||null;UI.auth=false;
       S.users=Object.fromEntries([...d.users,d.me].map(u=>[u.id,u]));
       S.orders=d.me.role==='staff'?d.orders:d.orders.reverse();
       S.notifs={[target(d.me)]:d.notifs};
@@ -63,16 +63,17 @@ function setPaying(p){R.paying=p;p?LS.set(PAYING,p):localStorage.removeItem(PAYI
 const PAYMARKS=`<div class="pay-marks" dir="ltr"><span role="img" aria-label="مدى"><svg width="54" height="21" viewBox="0 0 60 22"><path fill="#259BD6" d="M0 3h19v6H0z"/><path fill="#84B740" d="M0 12h19v6H0z"/><text x="22" y="15.5" font-family="Arial" font-weight="700" font-size="13" fill="#231F20">mada</text></svg></span><span role="img" aria-label="Apple Pay"><svg width="56" height="22" viewBox="0 0 56 22"><path d="M12.6 3.4c.7-.9 1.2-2 1.1-3.200-1 .1-2.200.7-2.900 1.500-.6.7-1.200 1.900-1 3 1.100.1 2.200-.5 2.800-1.300zM13.700 5c-1.600-.1-2.900.9-3.700.9s-1.900-.9-3.200-.8c-1.600 0-3.100 1-4 2.400-1.700 3-.4 7.300 1.200 9.700.8 1.200 1.800 2.500 3.100 2.400 1.200 0 1.700-.8 3.200-.8s1.900.8 3.200.8c1.300 0 2.200-1.200 3-2.400.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.600-3.800 0-2.400 2-3.500 2-3.600-1.100-1.600-2.800-1.800-3.500-2.100z" fill="#000"/><text x="22" y="16.500" font-family="Arial" font-size="15" fill="#000">Pay</text></svg></span><span role="img" aria-label="Visa"><svg width="48" height="20" viewBox="0 0 48 20"><text x="24" y="16" text-anchor="middle" font-family="Arial" font-weight="900" font-style="italic" font-size="18" fill="#1434CB">VISA</text></svg></span><span role="img" aria-label="Mastercard"><svg width="40" height="24" viewBox="0 0 40 24"><circle cx="14" cy="12" r="11" fill="#EB001B"/><circle cx="26" cy="12" r="11" fill="#F79E1B"/><path d="M20 2.800a11 11 0 0 1 0 18.400 11 11 0 0 1 0-18.400z" fill="#FF5F00"/></svg></span></div>`;
 const payPage=(html,back=true)=>{$('#modal').innerHTML=`<div class="payp" role="dialog" aria-modal="true" aria-label="الدفع"><div class="pay-top">${EC_LOGO('sm')}${back?`<button class="icon-btn" data-a="closeModal" aria-label="رجوع">${ic('x',19)}</button>`:''}</div>${html}</div>`};
 // 1) المراجعة
-function payReview(){
-  const u=me(),c=getCart(u),P=priceCart(u,c),ks=cartRests(c),due=payTotal(P.total),n=P.dates.length;
+function payReview(bk){
+  const u=me(),c=bk||getCart(u),P=bk?{lines:bkLines(bk),dates:[bk.date],total:bkSum(bk)}:priceCart(u,c),ks=cartRests(c),due=payTotal(P.total),n=P.dates.length;
   payPage(`<div class="pay-in"><section class="pay-sum"><div class="pay-rest">${ks.map(k=>rlogo(k,ks.length>2?36:46)).join('')}<div><b><bdi>${restsName(ks)}</bdi></b><div class="small muted">${n===1?fmtDate(P.dates[0]):plural(n,'يوم واحد','يومان',n>10?'يوم':'أيام')} · <span class="mono">08:30</span></div></div></div>
    <div>${P.lines.map(l=>`<div class="pay-l"><span class="ce">${l.emoji}${fim(MENU_BY[l.id])}</span><span class="grow">${l.name}</span><b class="mono">×${l.qty}</b></div>`).join('')}</div>
    <div style="margin-top:auto"><div class="small muted" style="margin-bottom:8px">المبلغ</div><div class="pay-amt">${due.toFixed(2)}<small>ر.س</small></div></div></section>
   <section class="pay-do"><h1 style="font-size:22px">الدفع</h1>${PAYMARKS}
    <div class="pay-row"><span class="muted">الطلب</span><b>${P.total.toFixed(2)}</b></div><div class="pay-row"><span class="muted">رسوم الخدمة</span><b>${(paySend(P.total)-P.total).toFixed(2)}</b></div><div class="pay-row"><span class="muted">رسوم بوابة الدفع</span><b>${(due-paySend(P.total)).toFixed(2)}</b></div><div class="pay-row t"><span>الإجمالي</span><b>${due.toFixed(2)}</b></div>
-   <p class="tiny muted mt12">تقدر تلغي لين 7:00 صباح يوم الاستلام، ويرجع لك مبلغ الطلب بدون الرسوم.</p>
+   <p class="tiny muted mt12">تقدر تلغي لين 6:00 صباح يوم الاستلام، ويرجع لك مبلغ الطلب بدون الرسوم.</p>
    <div class="pay-foot fix"><div id="m-err" style="margin-bottom:10px"></div><button class="btn btn-pri btn-lg w100" id="m-ok" data-a="payGo">ادفع ${money(due)}</button></div></section></div>`);
 }
+function toCart(items,date){mutate(()=>{const c=getCart(me());c.items={};Object.entries(items).forEach(([k,n])=>{if(MENU_BY[k.split('|')[0]])c.items[k]=n});c.mode=date===dayAt(0)?'today':date===dayAt(1)?'tomorrow':'monthly';c.picks=[date]});UI.view='cart';sessionStorage.setItem(K.view,'cart');rerender();window.scrollTo({top:0});toast('رجع طلبك للسلة، عدّله وأكّد')}
 // 2) الانتظار
 function payWait(){payPage(`<div class="pay-mid"><div class="pay-ring w"></div><h1 style="font-size:24px">بانتظار الدفع</h1><p class="muted mt8">أكمل الدفع، ويتأكد طلبك هنا تلقائياً.</p><div class="pay-amt mt24" style="font-size:44px">${R.paying.charge.toFixed(2)}<small>ر.س</small></div>
   <button class="btn btn-pri btn-lg w100 mt24" data-a="payCheck">دفعت، تأكد الآن</button><a class="btn btn-ghost w100 mt8" style="text-decoration:none;color:var(--text)" href="${esc(R.paying.url)}">افتح صفحة الدفع</a><i id="paying" hidden></i></div>`)}
@@ -112,7 +113,7 @@ async function payCheck(loud){
     if(R.paying!==p)return;
     if(d.state!=='ordered'&&d.state!=='wallet'){if(loud)toast('ما وصل الدفع إلى الآن. انتظر ثواني وجرّب.','info');return}
     const open=!!$('#paying');setPaying(null);R.pend=null;if(open)closeModal();
-    if(d.state==='ordered'){mutate(()=>{getCart(me()).items={}});UI.view='orders';sessionStorage.setItem(K.view,'orders')}
+    if(d.state==='ordered'){if(!p.bk)mutate(()=>{getCart(me()).items={}});UI.view='orders';sessionStorage.setItem(K.view,'orders')}
     await pull(true);rerender();window.scrollTo({top:0});
     if(open)payDone(p.group,d.state==='ordered');else toast(d.state==='ordered'?'تم الدفع وتأكد طلبك':'وصل الدفع بعد إقفال الطلب، وبيرجع لك المبلغ',d.state==='ordered'?'success':'info',6000);
   }catch(e){if(e.status===404)setPaying(null);else if(loud)toast(esc(e.message),'error')}
@@ -405,7 +406,7 @@ Object.assign(ACT,{
   invSave:()=>window.print(),
   payGo:async()=>{
     if(UI.busy||!R.payReq)return;UI.busy=true;const btn=$('#m-ok');btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
-    try{const q=R.payReq,d=await api('/pay',q);setPaying({group:q.group,url:d.url,charge:d.charge,user:me().id,at:Date.now()});payWait();location.assign(d.url)}
+    try{const q=R.payReq,d=await api('/pay',q);setPaying({group:q.group||q.booking,bk:!!q.booking,url:d.url,charge:d.charge,user:me().id,at:Date.now()});payWait();location.assign(d.url)}
     catch(e){mErr(e.message);btn.disabled=false;btn.textContent='جرّب مرة ثانية'}
     finally{UI.busy=false}
   },
@@ -417,8 +418,17 @@ Object.assign(ACT,{
     const b={items:Object.fromEntries(P.lines.map(l=>[l.key,l.qty])),mode:orderMode(c),dates:P.dates,total:P.total};
     // نفس الطلب يحتفظ بنفس المعرّف عند إعادة المحاولة، فما يتكرر لو انقطع النت
     const sig=JSON.stringify(b);if(!R.pend||R.pend.sig!==sig)R.pend={sig,group:ref()};
+    if(P.dates.length>1)return confirmBox(`تحجز ${plural(P.dates.length,'يوم','يومين',P.dates.length>10?'يوم':'أيام')}؟`,`كل يوم تدفعه لحاله من «طلباتي»: <b>${money(payTotal(P.per))}</b>. آخر وقت للدفع 6:00 صباح نفس اليوم، واليوم اللي ما تدفعه ينلغي.`,'احجز',async()=>{
+      const {ok}=await act('/plan',{ref:R.pend.group,...b},'انحجزت أيامك. ادفع أول يوم')||{};if(!ok)return;
+      R.pend=null;mutate(()=>{const k=getCart(me());k.items={};k.picks=[]});UI.view='orders';sessionStorage.setItem(K.view,'orders');rerender();window.scrollTo({top:0});
+    },false);
     R.payReq={group:R.pend.group,...b};UI.cartErr='';payReview();
   },
+  bkPay:(t,id)=>{const b=UI.plan.find(x=>x.id===id);if(!b||!orderable(b.date,'b1'))return toast('انتهى وقت الدفع لهذا اليوم.','error');if(!UI.online)return toast('الدفع متوقف حالياً.','error');R.payReq={booking:id,total:bkSum(b)};payReview(b)},
+  bkDel:(t,id)=>{const b=UI.plan.find(x=>x.id===id);confirmBox('إلغاء هذا اليوم؟',`بينلغي حجز ${fmtDate(b.date)}. ما دفعت عليه شيء.`,'نعم، إلغاء',()=>act('/plan/cancel',{id},'انلغى الحجز'))},
+  bkEdit:async(t,id)=>{const b=UI.plan.find(x=>x.id===id);if(b&&await act('/plan/cancel',{id}))toCart(b.items,b.date)},
+  // تعديل طلب مدفوع = إلغاؤه ثم طلب جديد
+  edit:(t,id)=>{const o=S.orders.find(x=>x.id===id);confirmBox('تعديل الطلب؟',`ينلغي طلبك ويرجع للسلة، تعدّله وتدفع من جديد. يرجع لك <b>${money(o.total)}</b> عن الطلب القديم، والرسوم ما ترجع.`,'نعم، عدّله',async()=>{if(await act('/orders/cancel',{id}))toCart(Object.fromEntries(o.items.map(i=>[i.key||i.id,i.qty])),o.date)},false)},
   cancel:(t,id)=>{const o=S.orders.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`سيتم إلغاء الطلب ${id} (${fmtDate(o.date)}) ويرجع لك ${money(o.total)}.`,'نعم، إلغاء الطلب',()=>act('/orders/cancel',{id},'تم إلغاء الطلب'))},
   rateSend:async()=>{const r=UI.rate;r.text=($('#rate-text')||{}).value||'';if(!r.stars)return;closeModal();act('/orders/rate',{id:r.id,stars:r.stars,text:r.text},'شكراً على تقييمك')},
   adv:async(t,id,v)=>{const d=await act('/orders/status',{ids:[id],to:v});if(d)toast(d.done?{preparing:'بدأ التحضير',ready:'الطلب جاهز، ووصل الطالب إشعار',delivered:'تم تأكيد التسليم ✓'}[v]:'تغيّرت حالة الطلب، تم التحديث',d.done?'success':'error')},
