@@ -68,7 +68,7 @@ test('money owed is marked returned once, never more than owed',async()=>{
   for(const a of [0,-5,'x',null,0.001])assert.equal((await back(a,'badamount1')).s,400);
   assert.equal((await back(18.01,'refund0001')).s,409);
   assert.equal((await back(18,'refund0002')).s,200);assert.equal((await back(18,'refund0002')).s,200);assert.equal((await back(18,'refund0003')).s,409);
-  const s=await st(stu);assert.equal(s.me.wallet,0);assert.equal(s.notifs.filter(n=>n.text.includes('رجّعنا لك 18.00')).length,1);assert.deepEqual((await st(admin)).ledger.map(l=>l.amount),[-18]);
+  const s=await st(stu);assert.equal(s.me.wallet,0);assert.equal(s.notifs.filter(n=>n.text.includes('أُعيد إليك 18.00')).length,1);assert.deepEqual((await st(admin)).ledger.map(l=>l.amount),[-18]);
 });
 test('no restaurant discount: full price, and none for many days',async()=>{
   assert.equal((await order({items:{q01:2},total:13.5})).s,409);assert.equal((await order({items:{q01:2},total:18})).s,200);
@@ -264,7 +264,7 @@ test('paid after closing time: money is owed back once',()=>withZero(async()=>{
   const g=gid(),w=(await st(stu)).me.wallet,n=(await st(stu)).orders.length;await buy(g);Z.paid[Z.made.at(-1).id]=1;
   env.raw.prepare("UPDATE payments SET body=json_set(body,'$.dates',json('[\"2020-01-01\"]')) WHERE id=?").run(g);again();
   assert.equal((await call('/pay/check',{group:g},stu)).state,'wallet');await worker.scheduled({},env);
-  const s=await st(stu);assert.equal(s.me.wallet,w+18);assert.equal(s.orders.length,n);assert.equal(s.notifs.filter(x=>x.text.includes('بعد إقفال')).length,1);assert.ok((await st(admin)).notifs.some(x=>/للإرجاع.*18\.00/.test(x.text)));
+  const s=await st(stu);assert.equal(s.me.wallet,w+18);assert.equal(s.orders.length,n);assert.equal(s.notifs.filter(x=>x.text.includes('بعد إغلاق')).length,1);assert.ok((await st(admin)).notifs.some(x=>/للإرجاع.*18\.00/.test(x.text)));
   env.raw.prepare('SELECT u.wallet w,(SELECT COALESCE(SUM(amount),0) FROM ledger WHERE user_id=u.id) l FROM users u').all().forEach(x=>assert.equal(x.w,x.l));
 }));
 test('only our own sites may call the server',async()=>{
@@ -450,10 +450,10 @@ test('several days: each day is paid alone before 6:00, and an unpaid day never 
   const w=(await st(t)).me.wallet,l=await pay(p[1].id);assert.equal((await call('/plan/cancel',{id:p[1].id},other)).s,409);assert.equal((await call('/plan/cancel',{id:p[1].id},t)).s,200);Z.paid[l]=1;
   assert.equal((await check(p[1].id)).state,'wallet');assert.equal((await st(t)).me.wallet,w+18);assert.equal((await st(m)).orders.length,before+1);assert.equal((await call('/pay',{booking:p[1].id,total:18},t)).s,409);
   const real=Date.now,at=(d,h,n)=>Date.parse(d+'T00:00:00Z')+(h-3)*36e5+n*6e4,state=i=>env.raw.prepare('SELECT state s,reminded r FROM bookings WHERE id=?').get(p[i].id),texts=async re=>(await st(t)).notifs.filter(n=>re.test(n.text)).length;
-  const r0=await texts(/ادفع طلبك/),e0=await texts(/ما اندفع/);
+  const r0=await texts(/ادفع طلبك/),e0=await texts(/لعدم الدفع/);
   try{
     Date.now=()=>at(dates[2],5,59);await worker.scheduled({},env);await worker.scheduled({},env);assert.equal(state(2).s,'open');assert.equal(state(2).r,1);assert.equal(await texts(/ادفع طلبك/),r0+1);
     Date.now=()=>at(dates[2],6,0);assert.equal((await call('/pay',{booking:p[2].id,total:18},t)).s,409);assert.ok(!(await st(t)).plan.some(x=>x.id===p[2].id));
-    await worker.scheduled({},env);await worker.scheduled({},env);assert.equal(state(2).s,'expired');assert.equal(await texts(/ما اندفع/),e0+1);assert.equal(state(3).s,'open');
+    await worker.scheduled({},env);await worker.scheduled({},env);assert.equal(state(2).s,'expired');assert.equal(await texts(/لعدم الدفع/),e0+1);assert.equal(state(3).s,'open');
   }finally{Date.now=real}
 }));

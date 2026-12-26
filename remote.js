@@ -9,12 +9,12 @@ const R={tok:localStorage.getItem(TOK)||'',ver:'',ledger:[],pop:{},ratings:{},st
 async function api(path,body){
   let r;
   try{r=await fetch(API+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(R.tok?{Authorization:'Bearer '+R.tok}:{})},body:body?JSON.stringify(body):undefined})}
-  catch(e){const x=new Error('ما فيه اتصال. تأكد من الإنترنت وجرّب مرة ثانية.');x.net=true;throw x}
+  catch(e){const x=new Error('لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى.');x.net=true;throw x}
   const d=await r.json().catch(()=>({}));
-  if(!r.ok){if(r.status===401&&R.tok&&!['/login','/verify'].includes(path)){signedOut();}const x=new Error(d.error||'صار خطأ. جرّب بعد شوي.');x.status=r.status;throw x}
+  if(!r.ok){if(r.status===401&&R.tok&&!['/login','/verify'].includes(path)){signedOut();}const x=new Error(d.error||'حدث خطأ. حاول مرة أخرى بعد قليل.');x.status=r.status;throw x}
   return d;
 }
-function signedOut(msg='انتهت الجلسة، سجّل الدخول من جديد'){UI.auth=!!msg;UI.after='';R.stats=null;
+function signedOut(msg='انتهت الجلسة، يرجى تسجيل الدخول مجدداً'){UI.auth=!!msg;UI.after='';R.stats=null;
   R.tok='';R.ver='';R.ledger=[];R.tix=[];UI.plan=[];UI.tix=0;R.pay=null;R.rep={};SID='';R.mode=R.mail?'mail':'login';R.err='';localStorage.removeItem(TOK);S.users={};S.orders=[];S.sessions={};S.notifs={};Object.assign(UI,{view:'',nidShow:'',nidFull:'',stq:'',pick:null,cartErr:''});closeModal();render();if(msg)toast(msg,'error');
 }
 let pulling=null;
@@ -26,7 +26,7 @@ function pull(force){
     try{
       const d=await api('/state'+(R.ver&&S.sessions[SID]?'?v='+encodeURIComponent(R.ver):''));
       if(tok!==R.tok)return;
-      if(R.off){R.off=false;toast('رجع الاتصال','info')}
+      if(R.off){R.off=false;toast('عاد الاتصال','info')}
       if(d.same)return;
       const first=!S.sessions[SID],was=me();R.ver=d.ver;R.mail=!!d.email;UI.online=!!d.online;UI.pays=d.pays||{};UI.plan=d.plan||[];if(was&&(was.status!==d.me.status||was.wallet!==d.me.wallet))UI.cartErr='';R.ledger=d.ledger;R.tix=d.tickets||[];UI.tix=d.me.admin?R.tix.filter(x=>x.status==='open').length:0;R.pop=d.pop;R.ratings=d.ratings;R.stats=d.stats||null;UI.auth=false;
       S.users=Object.fromEntries([...d.users,d.me].map(u=>[u.id,u]));
@@ -39,7 +39,7 @@ function pull(force){
       else{checkNotifs();if(!$('#modal').innerHTML)rerender()}
       if(d.me.mustChange&&!$('#modal').innerHTML)pwModal(true);
     }catch(e){
-      if(e.net){if(!R.off){R.off=true;toast('انقطع الاتصال. اللي تشوفه آخر نسخة محفوظة.','error',4500)}if(!S.sessions[SID])renderBoot(true)}
+      if(e.net){if(!R.off){R.off=true;toast('انقطع الاتصال. المعروض هو آخر نسخة محفوظة.','error',4500)}if(!S.sessions[SID])renderBoot(true)}
       else if(e.status!==401&&!S.sessions[SID])renderBoot(true);
     }finally{pulling=null}
   })();
@@ -70,16 +70,16 @@ function payReview(bk){
    <div style="margin-top:auto"><div class="small muted" style="margin-bottom:8px">المبلغ</div><div class="pay-amt">${due.toFixed(2)}<small>ر.س</small></div></div></section>
   <section class="pay-do"><h1 style="font-size:22px">الدفع</h1>${PAYMARKS}
    <div class="pay-row t"><span>المبلغ <small class="tiny muted" style="font-weight:400">شامل الرسوم</small></span><b>${due.toFixed(2)}</b></div>
-   <p class="tiny muted mt12">تقدر تلغي لين 6:00 صباح يوم الاستلام، ويرجع لك مبلغ الطلب بدون الرسوم.</p>
+   <p class="tiny muted mt12">يمكنك الإلغاء حتى الساعة 6:00 من صباح يوم الاستلام، ويُسترد مبلغ الطلب دون الرسوم.</p>
    <div class="pay-foot fix"><div id="m-err" style="margin-bottom:10px"></div><button class="btn btn-pri btn-lg w100" id="m-ok" data-a="payGo">ادفع ${money(due)}</button></div></section></div>`);
 }
 // 2) الانتظار
-function payWait(){payPage(`<div class="pay-mid"><div class="pay-ring w"></div><h1 style="font-size:24px">بانتظار الدفع</h1><p class="muted mt8">أكمل الدفع، ويتأكد طلبك هنا تلقائياً.</p><div class="pay-amt mt24" style="font-size:44px">${R.paying.charge.toFixed(2)}<small>ر.س</small></div>
-  <button class="btn btn-pri btn-lg w100 mt24" data-a="payCheck">دفعت، تأكد الآن</button><a class="btn btn-ghost w100 mt8" style="text-decoration:none;color:var(--text)" href="${esc(R.paying.url)}">افتح صفحة الدفع</a><i id="paying" hidden></i></div>`)}
+function payWait(){payPage(`<div class="pay-mid"><div class="pay-ring w"></div><h1 style="font-size:24px">بانتظار الدفع</h1><p class="muted mt8">أكمل الدفع، وسيتم تأكيد طلبك هنا تلقائياً.</p><div class="pay-amt mt24" style="font-size:44px">${R.paying.charge.toFixed(2)}<small>ر.س</small></div>
+  <button class="btn btn-pri btn-lg w100 mt24" data-a="payCheck">تم الدفع، تحقق الآن</button><a class="btn btn-ghost w100 mt8" style="text-decoration:none;color:var(--text)" href="${esc(R.paying.url)}">افتح صفحة الدفع</a><i id="paying" hidden></i></div>`)}
 // 3) النجاح
 function payDone(group,ok){
   const l=S.orders.filter(o=>o.groupId===group).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0),many=new Set(l.map(orderRest)).size>1;
-  payPage(`<div class="pay-mid"><div class="pay-ring ok">${ic('check',46,3)}</div><h1 style="font-size:26px">${ok?'تم الدفع':'بيرجع لك المبلغ'}</h1><p class="muted mt8">${ok?'اعرض الباركود أو قل الرمز عند الاستلام':'وصل الدفع بعد إقفال الطلب، فما انرسل للمطعم.'}</p>
+  payPage(`<div class="pay-mid"><div class="pay-ring ok">${ic('check',46,3)}</div><h1 style="font-size:26px">${ok?'تم الدفع':'سيُعاد المبلغ إليك'}</h1><p class="muted mt8">${ok?'اعرض الباركود أو اذكر الرمز عند الاستلام':'وصل الدفع بعد إغلاق الطلب، فلم يُرسل إلى المطعم.'}</p>
   <div class="mt24">${ok?l.slice(0,5).map(o=>`<div class="pay-code"><span data-a="qr" data-id="${o.id}">${qrSvg(qrPayload(o),104)}</span><span class="grow small" style="text-align:start">${many?`<b style="font:inherit;font-weight:700;letter-spacing:0;color:var(--text)"><bdi>${REST[orderRest(o)].name}</bdi></b><br>`:''}${fmtDate(o.date)}<b style="display:block;margin-top:6px">${o.code}</b></span></div>`).join('')+(l.length>5?`<p class="small muted mt12">و${plural(l.length-5,'طلب واحد','طلبان',l.length>15?'طلب':'طلبات')} في طلباتي</p>`:''):''}</div>
   <button class="btn btn-pri btn-lg w100 mt24" data-a="closeModal">${ok?'طلباتي':'تمام'}</button>${ok?`<button class="btn btn-ghost w100 mt8" data-a="invoice" data-id="${group}">الفاتورة</button>`:''}</div>`,false);
 }
@@ -91,7 +91,7 @@ function invoice(group){
   payPage(`<div class="inv"><div class="inv-c"><div class="inv-h"><div><h1 style="font-size:22px">فاتورة</h1><div class="small muted mt8">${esc(u.name)} · <span class="mono">${u.studentNo}</span></div></div>
     <div class="small muted" style="text-align:end"><b class="mono" style="color:var(--text)">EC-${esc(group.slice(-8).toUpperCase())}</b><br>${fmtDate(iso(d))}<br><span class="mono">${d.getFullYear()} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span></div></div>
    ${Object.entries(by).map(([k,os])=>`<div class="inv-r"><b><bdi>${REST[k].name}</bdi></b>${os[0].items.map(i=>row(`${esc(i.name)} <span class="muted">×${i.qty}${os.length>1?' × '+plural(os.length,'يوم','يومين',os.length>10?'يوم':'أيام'):''}</span>`,(i.price*i.qty*os.length).toFixed(2))).join('')}<p class="tiny muted mt8">الاستلام: ${os.map(o=>o.date).sort().map(fmtShort).join('، ')}</p></div>`).join('')}
-   <div class="inv-r">${off>0?row('الخصم','− '+off.toFixed(2),'disc'):''}${fee?row('الرسوم',fee.toFixed(2)):''}${row('<b>الإجمالي</b>',`<b>${r2(total+fee).toFixed(2)} SAR</b>`)}${row('طريقة الدفع','إلكتروني')}${back.length?row('ملغي، يرجع لك',r2(back.reduce((a,o)=>a+o.total,0)).toFixed(2)):''}</div>
+   <div class="inv-r">${off>0?row('الخصم','− '+off.toFixed(2),'disc'):''}${fee?row('الرسوم',fee.toFixed(2)):''}${row('<b>الإجمالي</b>',`<b>${r2(total+fee).toFixed(2)} SAR</b>`)}${row('طريقة الدفع','إلكتروني')}${back.length?row('ملغي، يُعاد إليك',r2(back.reduce((a,o)=>a+o.total,0)).toFixed(2)):''}</div>
    <button class="btn btn-pri btn-lg w100 mt16" data-a="invSave">حفظ أو طباعة</button></div></div>`);
 }
 // راجع من صفحة زيرو: app.html?paylink_id=..&status=..
@@ -99,7 +99,7 @@ const backQ=new URLSearchParams(location.search);
 if(backQ.has('paylink_id')){R.back=backQ.get('status')||'paid';history.replaceState(null,'',location.pathname)}
 function payBack(){
   const s=R.back;if(!s||!R.paying||(me()||{}).id!==R.paying.user)return;R.back='';
-  if(s!=='paid')return toast('ما اكتمل الدفع. تقدر تجرّب مرة ثانية.','info',6000);
+  if(s!=='paid')return toast('لم يكتمل الدفع. يمكنك المحاولة مرة أخرى.','info',6000);
   payWait();payCheck();setTimeout(payCheck,3000);
 }
 let checking=false;
@@ -110,11 +110,11 @@ async function payCheck(loud){
   try{
     const d=await api('/pay/check',{group:p.group});
     if(R.paying!==p)return;
-    if(d.state!=='ordered'&&d.state!=='wallet'){if(loud)toast('ما وصل الدفع إلى الآن. انتظر ثواني وجرّب.','info');return}
+    if(d.state!=='ordered'&&d.state!=='wallet'){if(loud)toast('لم يصل الدفع بعد. انتظر ثواني ثم حاول مرة أخرى.','info');return}
     const open=!!$('#paying');setPaying(null);R.pend=null;if(open)closeModal();
     if(d.state==='ordered'){if(!p.bk)mutate(()=>{getCart(me()).items={}});UI.view='orders';sessionStorage.setItem(K.view,'orders')}
     await pull(true);rerender();window.scrollTo({top:0});
-    if(open)payDone(p.group,d.state==='ordered');else toast(d.state==='ordered'?'تم الدفع وتأكد طلبك':'وصل الدفع بعد إقفال الطلب، وبيرجع لك المبلغ',d.state==='ordered'?'success':'info',6000);
+    if(open)payDone(p.group,d.state==='ordered');else toast(d.state==='ordered'?'تم الدفع وتأكيد طلبك':'وصل الدفع بعد إغلاق الطلب، وسيُعاد المبلغ إليك',d.state==='ordered'?'success':'info',6000);
   }catch(e){if(e.status===404)setPaying(null);else if(loud)toast(esc(e.message),'error')}
   finally{checking=false}
 }
@@ -128,11 +128,11 @@ async function stretch(ident,pw){
 }
 const tempPw=()=>{const A='abcdefghjkmnpqrstuvwxyz23456789';return Array.from({length:8},()=>A[rnd(A.length)]).join('')};
 const ref=()=>(uid()+uid()).toLowerCase().replace(/[^a-z0-9]/g,'');
-const PW_ERR='كلمة المرور لازم تكون 8 خانات أو أكثر.';
+const PW_ERR='يجب أن تتكون كلمة المرور من 8 خانات أو أكثر.';
 
 /* ---------- sign in ---------- */
 function renderBoot(fail){
-  $('#app').innerHTML=`<div class="auth"><div style="min-height:80vh;display:grid;place-items:center;text-align:center"><div>${logo('xl')}<p class="mt16 muted">${fail?'ما قدرنا نوصل للخادم.':'<span class="spin"></span> لحظة…'}</p>${fail?'<button class="btn btn-pri mt16" data-a="rRetry">جرّب مرة ثانية</button>':''}</div></div></div>`;
+  $('#app').innerHTML=`<div class="auth"><div style="min-height:80vh;display:grid;place-items:center;text-align:center"><div>${logo('xl')}<p class="mt16 muted">${fail?'تعذّر الاتصال بالخادم.':'<span class="spin"></span> لحظة…'}</p>${fail?'<button class="btn btn-pri mt16" data-a="rRetry">حاول مرة أخرى</button>':''}</div></div></div>`;
 }
 const fld=(id,label,attrs='',cls='')=>`<div class="field mt12"><label for="${id}">${label}</label><input class="inp ${cls}" id="${id}" value="${esc(R.f[id]||'')}" ${attrs}></div>`;
 const LTR='dir="ltr" style="text-align:right"';
@@ -140,7 +140,7 @@ const errLine=()=>R.err?`<div class="err mt12">${ic('alert',16)}${esc(R.err)}</d
 const goBtn=(label,a='rAuth')=>`${errLine()}<button class="btn btn-pri btn-lg w100 mt16" data-a="${a}" ${R.busy?'disabled':''}>${R.busy?'<span class="spin"></span> لحظة…':label}</button>`;
 const lnk=(v,label)=>`<button class="link small" data-a="rMode" data-v="${v}">${label}</button>`;
 const PWF=t=>fld('r-pw','كلمة المرور',`${LTR} type="password" autocomplete="${t}"`);
-const IDF=()=>fld('r-ident','رقم الجوال أو الإيميل',`${LTR} autocomplete="username" autocapitalize="off"`,'mono');
+const IDF=()=>fld('r-ident','رقم الجوال أو البريد الإلكتروني',`${LTR} autocomplete="username" autocapitalize="off"`,'mono');
 const codeField=id=>`<input class="inp mono" id="${id}" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="رمز التحقق" placeholder="••••••" style="text-align:center;font-size:28px;letter-spacing:.3em;padding:14px 0" value="${esc(R.f[id]||'')}">`;
 const NIDF=()=>fld('r-nid','رقم الهوية أو الإقامة',`${LTR} inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1XXXXXXXXX"`,'mono');
 const segs=(a,on,l)=>`<div class="seg full mt12">${l.map(([k,n])=>`<button class="${on===k?'on':''}" data-a="${a}" data-v="${k}" aria-pressed="${on===k}">${n}</button>`).join('')}</div>`;
@@ -148,23 +148,23 @@ const FORMS={
   // tab: new = إنشاء حساب، in = تسجيل الدخول، setup = المشرف الأول. كلها تنتهي برمز
   mail:()=>`${R.tab==='setup'?'<h2>إعداد المشرف الأول</h2>':segs('rTab',R.tab,[['new','إنشاء حساب'],['in','تسجيل الدخول']])}
    ${R.tab==='in'?segs('rRole',R.role,[['student','طالب'],['staff','مطعم']]):fld('r-name','الاسم الكامل','autocomplete="name"')}
-   ${fld('r-mail','الإيميل',`${LTR} type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@example.com"`,'mono')}
+   ${fld('r-mail','البريد الإلكتروني',`${LTR} type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@example.com"`,'mono')}
    ${R.tab==='new'?NIDF():R.tab==='setup'?fld('r-code','رمز الإعداد',`${LTR} type="password" autocomplete="off"`,'mono'):''}
    ${goBtn('أرسل الرمز')}`,
   code:()=>`<h2>اكتب الرمز</h2><p class="lead">أرسلناه إلى <bdi class="mono" dir="ltr">${esc(R.mailTo)}</bdi></p>
    <div class="mt16">${codeField('r-otp')}</div>${goBtn('تأكيد')}
-   <div class="row between mt16"><button class="link small" id="r-again" data-a="rAgain">إعادة الإرسال</button>${lnk('mail','تغيير الإيميل')}</div>
-   <p class="tiny muted mt12" style="text-align:center">ما وصلك؟ شوف البريد غير المرغوب.</p>`,
-  fresh:()=>`<h2>كمّل حسابك</h2>${fld('r-name','الاسم الكامل','autocomplete="name"')}${NIDF()}${goBtn('إنشاء الحساب')}<div class="mt16">${lnk('mail','رجوع')}</div>`,
+   <div class="row between mt16"><button class="link small" id="r-again" data-a="rAgain">إعادة الإرسال</button>${lnk('mail','تغيير البريد')}</div>
+   <p class="tiny muted mt12" style="text-align:center">لم يصلك الرمز؟ تحقق من البريد غير المرغوب فيه.</p>`,
+  fresh:()=>`<h2>أكمل حسابك</h2>${fld('r-name','الاسم الكامل','autocomplete="name"')}${NIDF()}${goBtn('إنشاء الحساب')}<div class="mt16">${lnk('mail','رجوع')}</div>`,
   // كلمة المرور: فقط إذا الإيميل غير مفعّل، أو للحسابات القديمة عبر ‎#old
   login:()=>`<h2>تسجيل الدخول</h2>${IDF()}${PWF('current-password')}${goBtn('دخول')}
-   <div class="row between mt16">${R.mail?lnk('mail','الدخول بالإيميل'):`${lnk('register','حساب طالب جديد')}<span class="tiny muted">نسيت كلمة المرور؟ راجع البوفية.</span>`}</div>`,
+   <div class="row between mt16">${R.mail?lnk('mail','الدخول بالبريد الإلكتروني'):`${lnk('register','حساب طالب جديد')}<span class="tiny muted">نسيت كلمة المرور؟ راجع البوفية.</span>`}</div>`,
   register:()=>`<h2>حساب طالب جديد</h2>${fld('r-name','الاسم الكامل','autocomplete="name"')}${IDF()}
    ${fld('r-nid','رقم الهوية أو الإقامة',`${LTR} inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1XXXXXXXXX"`,'mono')}${PWF('new-password')}${goBtn('إنشاء الحساب')}
-   <div class="mt16">${lnk('login','عندي حساب')}</div>`,
+   <div class="mt16">${lnk('login','لدي حساب')}</div>`,
   setup:()=>`<h2>إعداد المشرف الأول</h2>${fld('r-name','الاسم الكامل','autocomplete="name"')}${IDF()}
    ${fld('r-code','رمز الإعداد',`${LTR} type="password" autocomplete="off"`,'mono')}${PWF('new-password')}${goBtn('إنشاء الحساب')}
-   <div class="mt16">${lnk('login','عندي حساب')}</div>`};
+   <div class="mt16">${lnk('login','لدي حساب')}</div>`};
 authForm=()=>FORMS[R.mode]();
 // أول مرة نسأل الخادم: هل إرسال الإيميل مفعّل؟
 let asking=false;
@@ -212,7 +212,7 @@ const getReportLast=k=>(R.rep&&R.rep[k]||{}).data;
 restRating=function(k){const x=R.ratings[k];return x?{avg:x.sum/x.n,n:x.n}:null};
 accountExtra=function(u){
   const staff=u.admin?Object.values(S.users).filter(x=>x.role==='staff'):[];
-  return `${R.mail&&u.kind!=='phone'?'':`<div class="card"><div class="card-head"><h3>${ic('shield',18)} الدخول</h3></div>${R.mail?'<button class="btn btn-ghost w100" data-a="emForm">الدخول بالإيميل</button>':'<button class="btn btn-ghost w100" data-a="pwForm">تغيير كلمة المرور</button>'}</div>`}
+  return `${R.mail&&u.kind!=='phone'?'':`<div class="card"><div class="card-head"><h3>${ic('shield',18)} الدخول</h3></div>${R.mail?'<button class="btn btn-ghost w100" data-a="emForm">الدخول بالبريد الإلكتروني</button>':'<button class="btn btn-ghost w100" data-a="pwForm">تغيير كلمة المرور</button>'}</div>`}
   ${u.admin?`<div class="card"><div class="card-head"><h3>${ic('chef',18)} حسابات المطاعم</h3><button class="btn btn-pri btn-sm" data-a="staffForm">إضافة</button></div>
    ${staff.map(x=>`<div class="sess"><div class="grow"><b class="small">${esc(x.name)}</b>${x.admin?' <span class="chip good">مدير</span>':x.rest?` <span class="chip"><bdi>${REST[x.rest].name}</bdi></span>`:' <span class="chip">مشرف عام</span>'}${x.admin?'':x.status==='blocked'?' <span class="chip danger">موقوف</span>':''}<div class="tiny muted mono">${esc(x.identifier)}</div></div>
      ${x.id===u.id||x.admin?'':`${R.mail?'':`<button class="btn btn-ghost btn-sm" data-a="pwReset" data-id="${x.id}">كلمة مرور جديدة</button>`}<button class="btn btn-ghost btn-sm" data-a="staffStatus" data-id="${x.id}" data-v="${x.status==='blocked'?'active':'blocked'}">${x.status==='blocked'?'تفعيل':'إيقاف'}</button>`}</div>`).join('')}</div>`:''}`;
@@ -235,19 +235,19 @@ async function loadPay(){
   R.payBusy=false;if(tok!==R.tok)return;R.pay=p;if(['ledger','dash'].includes(UI.view)&&!$('#modal').innerHTML)rerender();
 }
 // مؤقت قفل حساب المطاعم: كل يوم 1:30 الظهر بتوقيت السعودية (10:30 UTC)
-function lockCd(){const at=Math.floor((Date.now()-378e5)/864e5)*864e5+378e5+864e5,today=new Date(at).toDateString()===new Date().toDateString();return `<div class="lock-cd"><span>إغلاق حساب ${today?'اليوم':'بكرة'} · 1:30 الظهر</span><b class="mono" data-cd="${at}" data-end="تم الإغلاق">${fmtCD(at-Date.now())}</b></div>`}
+function lockCd(){const at=Math.floor((Date.now()-378e5)/864e5)*864e5+378e5+864e5,today=new Date(at).toDateString()===new Date().toDateString();return `<div class="lock-cd"><span>إغلاق حساب ${today?'اليوم':'الغد'} · 1:30 الظهر</span><b class="mono" data-cd="${at}" data-end="تم الإغلاق">${fmtCD(at-Date.now())}</b></div>`}
 function vPayouts(){
   if(!R.pay||R.pay.ver!==R.ver)loadPay();
   const p=R.pay,top=t=>`<div class="page-head"><div><h1>مستحقات المطاعم</h1></div>${t>0?`<b class="mono" style="font-size:22px;color:var(--pri)">${money(t)}</b>`:''}</div>${moneySeg()}`;
-  if(!p||!p.rests)return top(0)+`<div class="card"><div class="empty" style="padding:44px 16px">${p?`${esc(p.err)}<button class="btn btn-ghost mt16" data-a="payLoad">جرّب مرة ثانية</button>`:'<span class="spin"></span>'}</div></div>`;
+  if(!p||!p.rests)return top(0)+`<div class="card"><div class="empty" style="padding:44px 16px">${p?`${esc(p.err)}<button class="btn btn-ghost mt16" data-a="payLoad">حاول مرة أخرى</button>`:'<span class="spin"></span>'}</div></div>`;
   const row=(l,v)=>`<div class="sumrow"><span>${l}</span><b class="mono">${money(v)}</b></div>`;
   return `${top(r2(Object.values(p.rests).reduce((a,x)=>a+Math.max(0,x.due),0)))}
-  <p class="small muted" style="margin-bottom:12px">مقفول لين <b>${fmtDT(p.cut)}</b>. المدفوع بعدها ينضاف <b>${fmtDT(p.nextCut)}</b>.</p><section class="panel lock-p">${lockCd()}</section>
-  <div class="po-grid">${Object.entries(p.rests).map(([k,x])=>`<section class="card"><div class="row" style="gap:12px">${rlogo(k,44)}<b class="grow"><bdi>${REST[k].name}</bdi></b>${x.due>0?'<span class="chip danger">لازم تتحول</span>':x.done?'<span class="chip good">تم التحويل</span>':''}</div>
-   <div class="mt12"><div class="sumrow total" style="border-top:0"><span>${x.due<0?'ينخصم من الجاي':'المطلوب الآن'}</span><b class="mono">${money(Math.abs(x.due))}</b></div>${x.due>0&&x.last?`<p class="tiny muted">آخر فاتورة: ${fmtDT(x.last)}</p>`:''}</div>
+  <p class="small muted" style="margin-bottom:12px">مغلق حتى <b>${fmtDT(p.cut)}</b>. ما يُدفع بعد ذلك يُضاف في <b>${fmtDT(p.nextCut)}</b>.</p><section class="panel lock-p">${lockCd()}</section>
+  <div class="po-grid">${Object.entries(p.rests).map(([k,x])=>`<section class="card"><div class="row" style="gap:12px">${rlogo(k,44)}<b class="grow"><bdi>${REST[k].name}</bdi></b>${x.due>0?'<span class="chip danger">يجب تحويلها</span>':x.done?'<span class="chip good">تم التحويل</span>':''}</div>
+   <div class="mt12"><div class="sumrow total" style="border-top:0"><span>${x.due<0?'يُخصم من الحساب القادم':'المطلوب الآن'}</span><b class="mono">${money(Math.abs(x.due))}</b></div>${x.due>0&&x.last?`<p class="tiny muted">آخر فاتورة: ${fmtDT(x.last)}</p>`:''}</div>
    ${x.due>0?`<div class="row mt12" style="gap:8px;margin-bottom:12px"><button class="btn btn-pri grow" data-a="payout" data-v="${k}">تم التحويل</button><button class="btn btn-ghost" data-a="payInv" data-v="${k}">الفواتير</button></div>`:''}
-   ${row('ينضاف '+fmtDT(p.nextCut),x.next)}${row('حوّلت له من قبل',x.paid)}${x.next?`<button class="link small mt8" data-a="payInv" data-v="${k}|next">فواتير المبلغ اللي بينضاف</button>`:''}</section>`).join('')}</div>
-  ${p.list.length?`<div class="card mt16"><div class="card-head"><h3>التحويلات</h3></div>${p.list.map(x=>`<div class="sess"><div class="grow"><b class="small"><bdi>${REST[x.rest]?REST[x.rest].name:''}</bdi></b><div class="tiny muted">حساب ${fmtDT(x.cut)}</div><div class="tiny muted">تحوّل ${fmtDT(x.at)}</div><button class="link small" data-a="payInv" data-id="${x.id}">الفواتير</button></div><b class="mono">${money(x.amount)}</b>${x.last?`<button class="btn btn-ghost btn-sm" data-a="payoutUndo" data-id="${x.id}">حذف</button>`:''}</div>`).join('')}</div>`:''}`;
+   ${row('يُضاف في '+fmtDT(p.nextCut),x.next)}${row('المحوّل سابقاً',x.paid)}${x.next?`<button class="link small mt8" data-a="payInv" data-v="${k}|next">فواتير المبلغ القادم</button>`:''}</section>`).join('')}</div>
+  ${p.list.length?`<div class="card mt16"><div class="card-head"><h3>التحويلات</h3></div>${p.list.map(x=>`<div class="sess"><div class="grow"><b class="small"><bdi>${REST[x.rest]?REST[x.rest].name:''}</bdi></b><div class="tiny muted">حساب ${fmtDT(x.cut)}</div><div class="tiny muted">تم التحويل في ${fmtDT(x.at)}</div><button class="link small" data-a="payInv" data-id="${x.id}">الفواتير</button></div><b class="mono">${money(x.amount)}</b>${x.last?`<button class="btn btn-ghost btn-sm" data-a="payoutUndo" data-id="${x.id}">حذف</button>`:''}</div>`).join('')}</div>`:''}`;
 }
 // صفحة المشرف: حسابات المنصة. المطاعم تبقى على لوحتها
 const restDash=VIEWS.dash;
@@ -267,23 +267,23 @@ VIEWS.dash=u=>{
   const kpi=(l,v,s)=>`<div class="kpi"><span>${l}</span><b class="mono">${v}</b><small>${s}</small></div>`,row=(l,v,s='',c='')=>`<div class="sumrow ${c}"><span>${l}${s?` <small class="muted">${s}</small>`:''}</span><b>${v}</b></div>`,less=v=>'− '+money(v);
   return `${top}
   <section class="panel dash-top"><div><span>دخلك من رسوم الخدمة</span><b class="mono big">${x.mine.toFixed(2)}</b><small>ر.س</small></div>${lockCd()}</section>
-  <div class="kpis k5">${kpi('عمليات الدفع',x.n,'')}${kpi('دفع الطلاب',x.paid.toFixed(2),'ر.س')}${kpi('المستحق للمطاعم الآن',ready?due.toFixed(2):'—',next>0?`و${next.toFixed(2)} تنضاف ${fmtDT(R.pay.nextCut)}`:'ر.س')}${kpi('المستحق لزيرو',x.zero.toFixed(2),'دفعها الطالب مع طلبه')}${kpi('المدفوع للمطاعم',ready?tot(y=>y.paid).toFixed(2):'—','من البداية')}</div>
-  <div class="grid-main"><div class="col-main"><section class="card"><div class="card-head"><h3>المطاعم</h3><button class="link small" data-a="nav" data-v="ledger">المستحقات</button></div>${Object.keys(REST).map(k=>{const y=x.rests[k];return `<button class="sess inv-row" data-a="invRest" data-v="${k}">${rlogo(k,40)}<span class="grow"><b class="small"><bdi>${REST[k].name}</bdi></b><span class="tiny muted">${y?invN(y.n):'ما فيه فواتير'}</span></span><b class="mono">${money(y?y.t:0)}</b>${ic('chevL',16)}</button>`}).join('')}</section></div>
-   <aside class="col-side"><section class="card"><div class="card-head"><h3>تقسيم الفلوس</h3></div>${row('دفع الطلاب',money(x.paid))}${row('للمطاعم',less(x.food),'سعر الأكل كامل')}${row('لزيرو',less(x.zero))}${x.back?row('يرجع للطلاب',less(x.back),'طلبات ملغية'):''}${row('لك',money(x.mine),'','total')}</section></aside></div>`;
+  <div class="kpis k5">${kpi('عمليات الدفع',x.n,'')}${kpi('دفع الطلاب',x.paid.toFixed(2),'ر.س')}${kpi('المستحق للمطاعم الآن',ready?due.toFixed(2):'—',next>0?`و${next.toFixed(2)} تُضاف في ${fmtDT(R.pay.nextCut)}`:'ر.س')}${kpi('المستحق لزيرو',x.zero.toFixed(2),'دفعها الطالب مع طلبه')}${kpi('المدفوع للمطاعم',ready?tot(y=>y.paid).toFixed(2):'—','منذ البداية')}</div>
+  <div class="grid-main"><div class="col-main"><section class="card"><div class="card-head"><h3>المطاعم</h3><button class="link small" data-a="nav" data-v="ledger">المستحقات</button></div>${Object.keys(REST).map(k=>{const y=x.rests[k];return `<button class="sess inv-row" data-a="invRest" data-v="${k}">${rlogo(k,40)}<span class="grow"><b class="small"><bdi>${REST[k].name}</bdi></b><span class="tiny muted">${y?invN(y.n):'لا توجد فواتير'}</span></span><b class="mono">${money(y?y.t:0)}</b>${ic('chevL',16)}</button>`}).join('')}</section></div>
+   <aside class="col-side"><section class="card"><div class="card-head"><h3>توزيع المبالغ</h3></div>${row('دفع الطلاب',money(x.paid))}${row('للمطاعم',less(x.food),'سعر الطعام كاملاً')}${row('لزيرو',less(x.zero))}${x.back?row('يُعاد للطلاب',less(x.back),'طلبات ملغية'):''}${row('لك',money(x.mine),'','total')}</section></aside></div>`;
 };
 NAV_AR.invoices='الفواتير';NAV_AR.help='المساعدة';NAV_AR.tickets='الشكاوى';
 /* ---------- الشكاوى والاسترداد ---------- */
-const TK={complaint:['شكوى','warn'],refund:['استرداد المبلغ','danger']},TS={open:['قيد المراجعة','warn'],done:['تم الرد','good'],accepted:['انقبل','good'],rejected:['ما انقبل','danger']};
+const TK={complaint:['شكوى','warn'],refund:['استرداد المبلغ','danger']},TS={open:['قيد المراجعة','warn'],done:['تم الرد','good'],accepted:['مقبول','good'],rejected:['مرفوض','danger']};
 const tixOrder=o=>o?`<div class="small muted mt8"><bdi>${REST[o.rest]?REST[o.rest].name:''}</bdi> · ${o.items.map(i=>`${esc(i.name)} ×${i.qty}`).join('، ')} · ${fmtDate(o.date)} · <b class="mono">${money(o.total)}</b> · <bdi class="mono" dir="ltr">${o.id}</bdi></div>`:'';
 VIEWS.help=()=>`<div class="page-head"><div><h1>المساعدة</h1></div></div>
-  <div class="help-two"><button class="card" data-a="helpNew" data-v="refund">${ic('redo',26)}<b>استرداد المبلغ</b><span class="small muted">فيه مشكلة بطلبك؟</span></button><button class="card" data-a="helpNew" data-v="complaint">${ic('chat',26)}<b>أرسل شكوى</b><span class="small muted">توصل للإدارة مباشرة</span></button></div>
-  ${(R.tix||[]).length?`<section class="card"><div class="card-head"><h3>رسائلك</h3></div>${R.tix.map(x=>`<div class="tix"><div class="row between"><b class="small">${TK[x.kind][0]}</b><span class="chip ${TS[x.status][1]}">${TS[x.status][0]}</span></div>${tixOrder(x.order)}<p class="tix-t small">${esc(x.text)}</p><p class="tiny muted mt8">${fmtDT(x.at)}</p>${x.status==='accepted'?`<div class="tix-r small">بيرجع لك ${money(x.order.total)}.${x.reply?'\n'+esc(x.reply):''}</div>`:x.reply?`<div class="tix-r small"><b>الرد:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}</section>`:''}`;
+  <div class="help-two"><button class="card" data-a="helpNew" data-v="refund">${ic('redo',26)}<b>استرداد المبلغ</b><span class="small muted">هل توجد مشكلة في طلبك؟</span></button><button class="card" data-a="helpNew" data-v="complaint">${ic('chat',26)}<b>أرسل شكوى</b><span class="small muted">تصل إلى الإدارة مباشرة</span></button></div>
+  ${(R.tix||[]).length?`<section class="card"><div class="card-head"><h3>رسائلك</h3></div>${R.tix.map(x=>`<div class="tix"><div class="row between"><b class="small">${TK[x.kind][0]}</b><span class="chip ${TS[x.status][1]}">${TS[x.status][0]}</span></div>${tixOrder(x.order)}<p class="tix-t small">${esc(x.text)}</p><p class="tiny muted mt8">${fmtDT(x.at)}</p>${x.status==='accepted'?`<div class="tix-r small">سيُعاد إليك ${money(x.order.total)}.${x.reply?'\n'+esc(x.reply):''}</div>`:x.reply?`<div class="tix-r small"><b>الرد:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}</section>`:''}`;
 VIEWS.tickets=()=>{
   const old=UI.tixOld?1:0,l=(R.tix||[]).filter(x=>(x.status!=='open')==old);
   return `<div class="page-head"><div><h1>الشكاوى</h1></div><div class="seg">${[['','الجديدة'],['1','المنتهية']].map(([v,n])=>`<button class="${(old?'1':'')===v?'on':''}" data-a="tixTab" data-v="${v}">${n}${!v&&UI.tix?` (${UI.tix})`:''}</button>`).join('')}</div></div>
   <section class="card">${l.map(x=>`<div class="tix"><div class="row between"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip ${TK[x.kind][1]}">${TK[x.kind][0]}</span><b>${esc(x.userName)}</b></div>${x.status==='open'?`<span class="tiny muted">${fmtDT(x.at)}</span>`:`<span class="chip ${TS[x.status][1]}">${TS[x.status][0]}</span>`}</div>
    <p class="tiny muted mt8"><bdi class="mono" dir="ltr">${x.studentNo}</bdi> · <bdi class="mono" dir="ltr">${esc(x.contact)}</bdi></p>${tixOrder(x.order)}${x.order?`<p class="tiny muted mt8">حالة الطلب: ${STATUS[x.order.status].ar}</p>`:''}<p class="tix-t">${esc(x.text)}</p>
-   ${x.status!=='open'?x.reply?`<div class="tix-r small"><b>ردك:</b> ${esc(x.reply)}</div>`:'':`<div class="row mt12" style="gap:8px">${x.kind==='refund'?`<button class="btn btn-pri btn-sm" data-a="tixYes" data-id="${x.id}">قبول الاسترداد</button><button class="btn btn-ghost btn-sm" data-a="tixReply" data-id="${x.id}">رفض</button>`:`<button class="btn btn-pri btn-sm" data-a="tixReply" data-id="${x.id}">رد</button>`}</div>`}</div>`).join('')||`<div class="empty" style="padding:44px 16px">${old?'ما فيه رسائل منتهية.':'ما فيه شكاوى جديدة.'}</div>`}</section>`;
+   ${x.status!=='open'?x.reply?`<div class="tix-r small"><b>الرد:</b> ${esc(x.reply)}</div>`:'':`<div class="row mt12" style="gap:8px">${x.kind==='refund'?`<button class="btn btn-pri btn-sm" data-a="tixYes" data-id="${x.id}">قبول الاسترداد</button><button class="btn btn-ghost btn-sm" data-a="tixReply" data-id="${x.id}">رفض</button>`:`<button class="btn btn-pri btn-sm" data-a="tixReply" data-id="${x.id}">رد</button>`}</div>`}</div>`).join('')||`<div class="empty" style="padding:44px 16px">${old?'لا توجد رسائل منتهية.':'لا توجد شكاوى جديدة.'}</div>`}</section>`;
 };
 const invGone=x=>x.days.every(d=>d.s==='cancelled');
 VIEWS.invoices=()=>{
@@ -295,14 +295,14 @@ VIEWS.invoices=()=>{
   const {q,top}=finRange(`<div class="row" style="gap:12px"><button class="icon-btn" data-a="invRest" data-v="" aria-label="رجوع">${ic('chevR',18)}</button>${rlogo(k,44)}<h1><bdi>${REST[k].name}</bdi></h1></div>`),x=getReport('invoices',`/invoices?${q}&rest=${k}`);if(!x||!x.list)return top+rngWait(x);
   const ok=x.list.filter(p=>!invGone(p));
   return `${top}<section class="card"><div class="card-head"><h3>${ok.length?invN(ok.length):'الفواتير'}</h3><b class="mono">${money(r2(x.list.reduce((a,p)=>a+p.total,0)))}</b></div>
-   ${x.list.map(p=>`<button class="sess inv-row" data-a="invOpen" data-id="${p.id}"><span class="grow"><b class="small">${esc(p.name)}</b><span class="tiny muted">${p.items.map(i=>`${esc(i.name)} ×${i.qty}`).join('، ')}</span><span class="tiny muted">${fmtDT(p.at)}${p.days.length>1?' · '+plural(p.days.length,'يوم','يومان',p.days.length>10?'يوم':'أيام'):''}</span></span>${invGone(p)?'<span class="chip danger">ملغية</span>':`<b class="mono">${money(p.total)}</b>`}${ic('chevL',16)}</button>`).join('')||'<div class="empty" style="padding:44px 16px">ما فيه فواتير بهذي الفترة.</div>'}${x.list.length===500?'<p class="tiny muted mt8">أحدث 500 فاتورة. قصّر الفترة عشان تشوف الباقي.</p>':''}</section>`;
+   ${x.list.map(p=>`<button class="sess inv-row" data-a="invOpen" data-id="${p.id}"><span class="grow"><b class="small">${esc(p.name)}</b><span class="tiny muted">${p.items.map(i=>`${esc(i.name)} ×${i.qty}`).join('، ')}</span><span class="tiny muted">${fmtDT(p.at)}${p.days.length>1?' · '+plural(p.days.length,'يوم','يومان',p.days.length>10?'يوم':'أيام'):''}</span></span>${invGone(p)?'<span class="chip danger">ملغية</span>':`<b class="mono">${money(p.total)}</b>`}${ic('chevL',16)}</button>`).join('')||'<div class="empty" style="padding:44px 16px">لا توجد فواتير في هذه الفترة.</div>'}${x.list.length===500?'<p class="tiny muted mt8">أحدث 500 فاتورة. اختر فترة أقصر لعرض البقية.</p>':''}</section>`;
 };
 VIEWS.ledger=function(){
   if(me().admin&&!UI.money)return vPayouts();
   const due=Object.values(S.users).filter(x=>x.role==='student'&&x.wallet>0).sort((a,b)=>b.wallet-a.wallet),l=R.ledger;
   return `<div class="page-head"><div><h1>المرتجعات</h1></div>${due.length?`<b class="mono" style="font-size:22px;color:var(--pri)">${money(due.reduce((a,x)=>a+x.wallet,0))}</b>`:''}</div>${moneySeg()}
-  <div class="card">${due.map(x=>`<div class="sess"><div class="grow"><b>${esc(x.name)}</b><div class="tiny muted mono">${x.studentNo}</div></div><b class="mono">${money(x.wallet)}</b><button class="btn btn-pri btn-sm" data-a="refund" data-id="${x.id}">رجّعتها</button></div>`).join('')||'<div class="empty" style="padding:44px 16px"><b style="color:var(--text)">ما فيه مبالغ ترجع</b></div>'}</div>
-  ${l.length?`<div class="card mt16"><div class="card-head"><h3>رجعت</h3></div>${l.map(x=>`<div class="sess"><div class="grow"><b class="small">${esc(x.userName)}</b><div class="tiny muted">${fmtDT(x.at)} · ${esc(x.by)}</div></div><b class="mono">${money(-x.amount)}</b></div>`).join('')}</div>`:''}`;
+  <div class="card">${due.map(x=>`<div class="sess"><div class="grow"><b>${esc(x.name)}</b><div class="tiny muted mono">${x.studentNo}</div></div><b class="mono">${money(x.wallet)}</b><button class="btn btn-pri btn-sm" data-a="refund" data-id="${x.id}">تمت الإعادة</button></div>`).join('')||'<div class="empty" style="padding:44px 16px"><b style="color:var(--text)">لا توجد مبالغ مستحقة للطلاب</b></div>'}</div>
+  ${l.length?`<div class="card mt16"><div class="card-head"><h3>أُعيد</h3></div>${l.map(x=>`<div class="sess"><div class="grow"><b class="small">${esc(x.userName)}</b><div class="tiny muted">${fmtDT(x.at)} · ${esc(x.by)}</div></div><b class="mono">${money(-x.amount)}</b></div>`).join('')}</div>`:''}`;
 };
 VIEWS.students=function(){
   const all=Object.values(S.users).filter(x=>x.role==='student').sort((a,b)=>(b.status==='pending')-(a.status==='pending')||a.name.localeCompare(b.name,'ar'));
@@ -315,14 +315,14 @@ VIEWS.students=function(){
   ${list.slice(0,200).map(x=>`<tr><td><b>${esc(x.name)}</b><div class="tiny muted mono">${x.studentNo}</div></td>
    <td style="white-space:nowrap">${x.status==='active'?'':`<button class="btn btn-green btn-sm" data-a="stuStatus" data-id="${x.id}" data-v="active">تفعيل</button>`} <button class="btn btn-ghost btn-sm" data-a="stuForm" data-id="${x.id}">تعديل</button></td>
    <td><bdi class="mono" dir="ltr">${UI.nidShow===x.id?UI.nidFull:x.nid}</bdi> <button class="link tiny" data-a="nidShow" data-id="${x.id}">${UI.nidShow===x.id?'إخفاء':'إظهار'}</button></td>
-   <td>${ST[x.status]}</td><td class="mono"><bdi dir="ltr">${esc(x.identifier)}</bdi></td></tr>`).join('')}</tbody></table></div>${list.length>200?'<p class="tiny muted mt12">أول 200 طالب. استخدم البحث للباقي.</p>':''}`
-  :`<div class="empty" style="padding:44px 16px"><div class="ei">🎒</div><b style="color:var(--text)">${all.length?'ما فيه طالب بهذا البحث':'ما فيه طلاب مسجّلين'}</b></div>`}</div>`;
+   <td>${ST[x.status]}</td><td class="mono"><bdi dir="ltr">${esc(x.identifier)}</bdi></td></tr>`).join('')}</tbody></table></div>${list.length>200?'<p class="tiny muted mt12">أول 200 طالب. استخدم البحث لعرض البقية.</p>':''}`
+  :`<div class="empty" style="padding:44px 16px"><div class="ei">🎒</div><b style="color:var(--text)">${all.length?'لا توجد نتائج لهذا البحث':'لا يوجد طلاب مسجّلون'}</b></div>`}</div>`;
 };
 
 /* ---------- dialogs ---------- */
 const head=t=>`<div class="row between"><h3 style="font-size:18px">${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
-const IDL=()=>R.mail?'الإيميل':'رقم الجوال أو الإيميل';
-const newIdent=q=>{const id=normIdent($(q).value);if(id&&(!R.mail||id.kind==='email'))return id;mErr(R.mail?'اكتب إيميل صحيح.':'اكتب رقم جوال (05XXXXXXXX) أو إيميل صحيح.');return null};
+const IDL=()=>R.mail?'البريد الإلكتروني':'رقم الجوال أو البريد الإلكتروني';
+const newIdent=q=>{const id=normIdent($(q).value);if(id&&(!R.mail||id.kind==='email'))return id;mErr(R.mail?'اكتب بريداً إلكترونياً صحيحاً.':'اكتب رقم جوال (05XXXXXXXX) أو بريداً إلكترونياً صحيحاً.');return null};
 const errBox=()=>`<div id="m-err"></div>`;
 const mErr=m=>{const e=$('#m-err');if(e)e.innerHTML=`<div class="err mt12">${ic('alert',16)}${esc(m)}</div>`;else toast(esc(m),'error',5000)};
 async function submit(path,body,ok){
@@ -331,19 +331,19 @@ async function submit(path,body,ok){
   catch(e){mErr(e.message);if(b)b.disabled=false;return null}
   finally{acting=false}
 }
-function emSheet(){modal(`${head('الدخول بالإيميل')}${R.em?`<p class="small muted mt8">أرسلنا الرمز إلى <bdi class="mono" dir="ltr">${esc(R.em)}</bdi></p><div class="mt16">${codeField('em-otp')}</div>${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="emSave">تأكيد</button><button class="link small mt12" id="em-again" data-a="emSend">إعادة الإرسال</button>`
+function emSheet(){modal(`${head('الدخول بالبريد الإلكتروني')}${R.em?`<p class="small muted mt8">أرسلنا الرمز إلى <bdi class="mono" dir="ltr">${esc(R.em)}</bdi></p><div class="mt16">${codeField('em-otp')}</div>${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="emSave">تأكيد</button><button class="link small mt12" id="em-again" data-a="emSend">إعادة الإرسال</button>`
   :`<div class="field mt16"><label for="em-mail">الإيميل</label><input class="inp mono" id="em-mail" type="email" inputmode="email" autocomplete="email" ${LTR}></div>${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="emSend">أرسل الرمز</button>`}`);tickAgain();$(R.em?'#em-otp':'#em-mail').focus()}
 function pwModal(force){const has=force||me().hasPw;
-  modal(`${force?'<h3 style="font-size:18px">اختر كلمة مرور جديدة</h3><p class="small muted mt8">دخلت بكلمة مؤقتة. لازم تغيّرها قبل ما تكمل.</p>':head(has?'تغيير كلمة المرور':'إضافة كلمة مرور')}
+  modal(`${force?'<h3 style="font-size:18px">اختر كلمة مرور جديدة</h3><p class="small muted mt8">دخلت بكلمة مرور مؤقتة. يجب تغييرها قبل المتابعة.</p>':head(has?'تغيير كلمة المرور':'إضافة كلمة مرور')}
    ${has?`<div class="field mt16"><label for="p-old">${force?'كلمة المرور المؤقتة':'كلمة المرور الحالية'}</label><input class="inp" id="p-old" type="password" ${LTR} autocomplete="current-password"></div>`:''}
    <div class="field mt12"><label for="p-new">كلمة المرور الجديدة (8 خانات أو أكثر)</label><input class="inp" id="p-new" type="password" ${LTR} autocomplete="new-password"></div>${errBox()}
    <button class="btn btn-pri w100 mt16" id="m-ok" data-a="pwSave">حفظ</button>${force?'<button class="btn btn-ghost w100 mt8" data-a="rOut">تسجيل الخروج</button>':''}`);
 }
-function showTemp(name,ident,pw){modal(`${head('سلّمه كلمة المرور')}<p class="small muted mt8">كلمة مؤقتة لـ ${esc(name)}. ما تطلع مرة ثانية، وبيغيّرها أول ما يدخل.</p>
+function showTemp(name,ident,pw){modal(`${head('سلّم الطالب كلمة المرور')}<p class="small muted mt8">كلمة مرور مؤقتة لـ ${esc(name)}. لن تظهر مرة أخرى، وسيُطلب تغييرها عند أول دخول.</p>
   <div class="card mt16" style="text-align:center"><div class="small muted mono"><bdi dir="ltr">${esc(ident)}</bdi></div><b class="mono" dir="ltr" style="font-size:28px;letter-spacing:.08em">${pw}</b></div><button class="btn btn-pri w100 mt16" data-a="closeModal">تم</button>`)}
 stuSheet=function(){const f=UI.stu,u=S.users[f.id];return `${head(u?'تعديل بيانات الطالب':'إضافة طالب')}
   <div class="field mt16"><label for="st-name">اسم الطالب</label><input class="inp" id="st-name" value="${esc(f.name)}"></div>
-  <div class="field mt12"><label for="st-nid">رقم الهوية أو الإقامة${u?' (اتركه فاضي إذا ما تغيّر)':''}</label><input class="inp mono" id="st-nid" ${LTR} inputmode="numeric" maxlength="10" placeholder="${u?u.nid:'1XXXXXXXXX'}"></div>
+  <div class="field mt12"><label for="st-nid">رقم الهوية أو الإقامة${u?' (اتركه فارغاً إذا لم يتغيّر)':''}</label><input class="inp mono" id="st-nid" ${LTR} inputmode="numeric" maxlength="10" placeholder="${u?u.nid:'1XXXXXXXXX'}"></div>
   ${u?'':`<div class="field mt12"><label for="st-ident">${IDL()}</label><input class="inp mono" id="st-ident" ${LTR}></div>`}${errBox()}
   <button class="btn btn-pri w100 mt16" id="m-ok" data-a="stuSave">حفظ</button>
   ${u?`<div class="row mt8">${R.mail?'':`<button class="btn btn-ghost btn-sm grow" data-a="pwReset" data-id="${u.id}">كلمة مرور جديدة</button>`}<button class="btn btn-danger btn-sm grow" data-a="stuStatus" data-id="${u.id}" data-v="${u.status==='blocked'?'active':'blocked'}">${u.status==='blocked'?'رفع الإيقاف':'إيقاف الحساب'}</button></div>`:''}`};
@@ -356,18 +356,18 @@ Object.assign(ACT,{
   rRole:(t,id,v)=>{R.role=v;R.err='';renderAuth()},
   rMode:(t,id,v)=>{if(R.busy)return;R.mode=v;R.err='';R.f['r-otp']='';renderAuth()},
   rTab:(t,id,v)=>{if(R.busy)return;R.tab=v;R.err='';renderAuth()},
-  rAgain:async()=>{if(R.busy)return;R.busy=true;R.err='';R.f['r-otp']='';renderAuth();try{await askCode(R.mailTo);R.busy=false;renderAuth();toast('أرسلنا رمز جديد')}catch(e){authErr(e.message)}},
+  rAgain:async()=>{if(R.busy)return;R.busy=true;R.err='';R.f['r-otp']='';renderAuth();try{await askCode(R.mailTo);R.busy=false;renderAuth();toast('أرسلنا رمزاً جديداً')}catch(e){authErr(e.message)}},
   rAuth:async()=>{
     if(R.busy)return;const f=R.f,mode=R.mode,name=(f['r-name']||'').trim(),pw=f['r-pw']||'',dev=device();let path,body;
     const tab=R.mode==='mail'?R.tab:'';
     if((['fresh','register','setup'].includes(mode)||tab==='new'||tab==='setup')&&name.length<3)return authErr('اكتب اسمك الكامل.');
     const n=['fresh','register'].includes(mode)||tab==='new'?normNid(f['r-nid']):'';if(n===null)return authErr(NID_ERR);
     if(tab==='setup'&&!f['r-code'])return authErr('اكتب رمز الإعداد.');
-    if(mode==='mail'){const id=normIdent(f['r-mail']);if(!id||id.kind!=='email')return authErr('اكتب إيميل صحيح.');R.mailTo=id.display}
+    if(mode==='mail'){const id=normIdent(f['r-mail']);if(!id||id.kind!=='email')return authErr('اكتب بريداً إلكترونياً صحيحاً.');R.mailTo=id.display}
     else if(mode==='code'){if(!/^\d{6}$/.test(f['r-otp']||''))return authErr('الرمز 6 أرقام.');path='/verify';body={ident:R.mailTo,code:f['r-otp'],device:dev}}
     else if(mode==='fresh'){path='/register';body={ident:R.mailTo,ticket:R.ticket,name,nid:n,device:dev}}
     else{
-      const id=normIdent(f['r-ident']);if(!id)return authErr('اكتب رقم جوال (05XXXXXXXX) أو إيميل صحيح.');
+      const id=normIdent(f['r-ident']);if(!id)return authErr('اكتب رقم جوال (05XXXXXXXX) أو بريداً إلكترونياً صحيحاً.');
       if(mode!=='login'&&pw.length<8)return authErr(PW_ERR);if(!pw)return authErr('اكتب كلمة المرور.');
       path='/'+mode;body={ident:id.display,name,nid:n,code:f['r-code'],device:dev};
     }
@@ -383,17 +383,17 @@ Object.assign(ACT,{
       if(d.fresh){
         R.lastMail='';R.f['r-otp']='';R.ticket=d.ticket;
         if(R.tab==='setup'){try{await signedIn(await api('/setup',{ident:R.mailTo,ticket:d.ticket,name,code:f['r-code'],device:dev}))}catch(e){R.mode='mail';authErr(e.message)}return}
-        if(R.tab==='in'&&R.role==='staff'){R.mode='mail';return authErr('هذا الإيميل غير مضاف كمطعم. اطلب من المدير يضيفه.')}
+        if(R.tab==='in'&&R.role==='staff'){R.mode='mail';return authErr('هذا البريد غير مضاف كحساب مطعم. اطلب من المدير إضافته.')}
         // الإيميل تأكد، فلو فيه خطأ بالبيانات يعدّلها بدون رمز جديد
-        R.mode='fresh';if(R.tab==='in')return authErr('ما لقينا حساب بهذا الإيميل. كمّل بياناتك وننشئه لك.');
+        R.mode='fresh';if(R.tab==='in')return authErr('لا يوجد حساب بهذا البريد. أكمل بياناتك لإنشائه.');
         try{await signedIn(await api('/register',{ident:R.mailTo,ticket:d.ticket,name,nid:normNid(f['r-nid']),device:dev}))}catch(e){authErr(e.message)}return;
       }
-      const had=mode==='code'&&R.tab!=='in';R.lastMail='';await signedIn(d);if(had)toast('عندك حساب بهذا الإيميل، دخلناك عليه','info');
+      const had=mode==='code'&&R.tab!=='in';R.lastMail='';await signedIn(d);if(had)toast('لديك حساب بهذا البريد، وتم تسجيل دخولك إليه','info');
     }catch(e){if(mode==='code'){R.f['r-otp']='';if(e.status===410)R.lastMail=''}authErr(e.message)}
   },
   emForm:()=>{R.em='';R.f['em-mail']=R.f['em-otp']='';emSheet()},
-  emSend:async()=>{const id=normIdent(R.em||$('#em-mail').value);if(!id||id.kind!=='email')return mErr('اكتب إيميل صحيح.');if(acting)return;acting=true;try{await askCode(id.display);R.em=id.display;R.f['em-otp']='';emSheet()}catch(e){mErr(e.message)}finally{acting=false}},
-  emSave:async()=>{const c=$('#em-otp').value;if(!/^\d{6}$/.test(c))return mErr('الرمز 6 أرقام.');submit('/email',{ident:R.em,code:c},'صار دخولك بالإيميل')},
+  emSend:async()=>{const id=normIdent(R.em||$('#em-mail').value);if(!id||id.kind!=='email')return mErr('اكتب بريداً إلكترونياً صحيحاً.');if(acting)return;acting=true;try{await askCode(id.display);R.em=id.display;R.f['em-otp']='';emSheet()}catch(e){mErr(e.message)}finally{acting=false}},
+  emSave:async()=>{const c=$('#em-otp').value;if(!/^\d{6}$/.test(c))return mErr('الرمز 6 أرقام.');submit('/email',{ident:R.em,code:c},'أصبح دخولك بالبريد الإلكتروني')},
   rOut:async()=>{const p=api('/logout',{}).catch(()=>{});await p;signedOut('');toast('تم تسجيل الخروج')},
   logout:()=>confirmBox('تسجيل الخروج؟','','تسجيل الخروج',()=>ACT.rOut()),
   endSession:(t,id)=>act('/session/end',{id},'تم إنهاء الجلسة'),
@@ -406,7 +406,7 @@ Object.assign(ACT,{
   payGo:async()=>{
     if(UI.busy||!R.payReq)return;UI.busy=true;const btn=$('#m-ok');btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
     try{const q=R.payReq,d=await api('/pay',q);setPaying({group:q.group||q.booking,bk:!!q.booking,url:d.url,charge:d.charge,user:me().id,at:Date.now()});payWait();location.assign(d.url)}
-    catch(e){mErr(e.message);btn.disabled=false;btn.textContent='جرّب مرة ثانية'}
+    catch(e){mErr(e.message);btn.disabled=false;btn.textContent='حاول مرة أخرى'}
     finally{UI.busy=false}
   },
   saveName:()=>{},saveNid:()=>{},
@@ -417,22 +417,22 @@ Object.assign(ACT,{
     const b={items:Object.fromEntries(P.lines.map(l=>[l.key,l.qty])),mode:orderMode(c),dates:P.dates,total:P.total};
     // نفس الطلب يحتفظ بنفس المعرّف عند إعادة المحاولة، فما يتكرر لو انقطع النت
     const sig=JSON.stringify(b);if(!R.pend||R.pend.sig!==sig)R.pend={sig,group:ref()};
-    if(P.dates.length>1)return confirmBox(`تحجز ${plural(P.dates.length,'يوم','يومين',P.dates.length>10?'يوم':'أيام')}؟`,`كل يوم تدفعه لحاله من «طلباتي»: <b>${money(payTotal(P.per))}</b>. آخر وقت للدفع 6:00 صباح نفس اليوم، واليوم اللي ما تدفعه ينلغي.`,'احجز',async()=>{
-      const {ok}=await act('/plan',{ref:R.pend.group,...b},'انحجزت أيامك. ادفع أول يوم')||{};if(!ok)return;
+    if(P.dates.length>1)return confirmBox(`تأكيد حجز ${plural(P.dates.length,'يوم','يومين',P.dates.length>10?'يوم':'أيام')}؟`,`يُدفع كل يوم على حدة من «طلباتي»: <b>${money(payTotal(P.per))}</b>. آخر موعد للدفع الساعة 6:00 من صباح اليوم نفسه، ويُلغى اليوم غير المدفوع.`,'احجز',async()=>{
+      const {ok}=await act('/plan',{ref:R.pend.group,...b},'تم حجز أيامك. ادفع اليوم الأول')||{};if(!ok)return;
       R.pend=null;mutate(()=>{const k=getCart(me());k.items={};k.picks=[]});UI.view='orders';sessionStorage.setItem(K.view,'orders');rerender();window.scrollTo({top:0});
     },false);
     R.payReq={group:R.pend.group,...b};UI.cartErr='';payReview();
   },
   bkPay:(t,id)=>{const b=UI.plan.find(x=>x.id===id);if(!b||!orderable(b.date,'b1'))return toast('انتهى وقت الدفع لهذا اليوم.','error');if(!UI.online)return toast('الدفع متوقف حالياً.','error');R.payReq={booking:id,total:bkSum(b)};payReview(b)},
-  bkDel:(t,id)=>{const b=UI.plan.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`بينلغي طلب ${fmtDate(b.date)}. ما دفعت عليه شيء.`,'نعم، إلغاء الطلب',()=>act('/plan/cancel',{id},'تم إلغاء الطلب'))},
-  cancel:(t,id)=>{const o=S.orders.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`سيتم إلغاء الطلب ${id} (${fmtDate(o.date)}) ويرجع لك ${money(o.total)}.`,'نعم، إلغاء الطلب',()=>act('/orders/cancel',{id},'تم إلغاء الطلب'))},
+  bkDel:(t,id)=>{const b=UI.plan.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`سيُلغى طلب ${fmtDate(b.date)}. لم يُدفع أي مبلغ لهذا الطلب.`,'نعم، إلغاء الطلب',()=>act('/plan/cancel',{id},'تم إلغاء الطلب'))},
+  cancel:(t,id)=>{const o=S.orders.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`سيتم إلغاء الطلب ${id} (${fmtDate(o.date)}) ويُعاد إليك ${money(o.total)}.`,'نعم، إلغاء الطلب',()=>act('/orders/cancel',{id},'تم إلغاء الطلب'))},
   rateSend:async()=>{const r=UI.rate;r.text=($('#rate-text')||{}).value||'';if(!r.stars)return;closeModal();act('/orders/rate',{id:r.id,stars:r.stars,text:r.text},'شكراً على تقييمك')},
-  adv:async(t,id,v)=>{const d=await act('/orders/status',{ids:[id],to:v});if(d)toast(d.done?{preparing:'بدأ التحضير',ready:'الطلب جاهز، ووصل الطالب إشعار',delivered:'تم تأكيد التسليم ✓'}[v]:'تغيّرت حالة الطلب، تم التحديث',d.done?'success':'error')},
+  adv:async(t,id,v)=>{const d=await act('/orders/status',{ids:[id],to:v});if(d)toast(d.done?{preparing:'بدأ التحضير',ready:'الطلب جاهز، وتم إشعار الطالب',delivered:'تم تأكيد التسليم ✓'}[v]:'تغيّرت حالة الطلب، تم التحديث',d.done?'success':'error')},
   pickGive:async(t,id)=>{const o=S.orders.find(x=>x.id===id);if(await submit('/orders/pick',{id,code:o.code}))pickDone(o)},
   batch:async(t,id,v)=>{const [d]=v.split('|');const ids=staffOrders().filter(o=>o.date===d&&o.status==='pending').map(o=>o.id);let n=0;for(let i=0;i<ids.length;i+=10){const r=await act('/orders/status',{ids:ids.slice(i,i+10),to:'preparing'});if(!r)break;n+=r.done}if(n)toast(`بدأ تحضير ${plural(n,'طلب واحد','طلبين',n>10?'طلب':'طلبات')}`)},
   pwForm:()=>pwModal(false),
   pwSave:async()=>{const has=!!$('#p-old'),o=has?$('#p-old').value:'',n=$('#p-new').value,id=me().identifier;if(has&&!o)return mErr('اكتب كلمة المرور الحالية.');if(n.length<8)return mErr(PW_ERR);submit('/password',{old:has?await stretch(id,o):'',pw:await stretch(id,n)},'تم حفظ كلمة المرور')},
-  pwReset:(t,id)=>{const u=S.users[id];confirmBox('كلمة مرور جديدة؟',`بيطلع ${esc(u.name)} من كل أجهزته ويدخل بكلمة مؤقتة تسلّمها له.`,'إنشاء كلمة مؤقتة',async()=>{const p=tempPw();if(await act('/reset',{id,pw:await stretch(u.identifier,p)}))showTemp(u.name,u.identifier,p)},false)},
+  pwReset:(t,id)=>{const u=S.users[id];confirmBox('كلمة مرور جديدة؟',`سيتم تسجيل خروج ${esc(u.name)} من جميع الأجهزة، والدخول بكلمة مرور مؤقتة تسلّمها أنت.`,'إنشاء كلمة مرور مؤقتة',async()=>{const p=tempPw();if(await act('/reset',{id,pw:await stretch(u.identifier,p)}))showTemp(u.name,u.identifier,p)},false)},
   nidShow:async(t,id)=>{if(UI.nidShow===id){UI.nidShow='';UI.nidFull='';return rerender()}try{const d=await api('/students/nid',{id});UI.nidFull=d.nid;UI.nidShow=id;rerender()}catch(e){toast(esc(e.message),'error')}},
   stuForm:(t,id)=>{const u=S.users[id];UI.stu={id:u?id:'',name:u?u.name:''};modal(stuSheet());$('#st-name').focus()},
   stuSave:async()=>{
@@ -440,17 +440,17 @@ Object.assign(ACT,{
     if(name.length<3)return mErr('اكتب اسم الطالب كاملاً.');if(n===null||(!f.id&&!n))return mErr(NID_ERR);
     if(f.id)return submit('/students/edit',{id:f.id,name,nid:n},'تم حفظ التعديل');
     const id=newIdent('#st-ident');if(!id)return;
-    if(R.mail&&id.kind==='email')return submit('/students',{name,nid:n,ident:id.display},'تمت الإضافة. يدخل بإيميله');
+    if(R.mail&&id.kind==='email')return submit('/students',{name,nid:n,ident:id.display},'تمت الإضافة. الدخول بالبريد الإلكتروني');
     const p=tempPw();if(await submit('/students',{name,nid:n,ident:id.display,pw:await stretch(id.display,p)}))showTemp(name,id.display,p);
   },
-  stuStatus:(t,id,v)=>{const u=S.users[id],go=()=>act('/students/status',{id,status:v},v==='active'?'تم تفعيل الحساب':'تم إيقاف الحساب');if(v==='active'){closeModal();return go()}confirmBox('إيقاف الحساب؟',`ما يقدر ${esc(u.name)} يدخل أو يطلب.${u.wallet>0?` باقي له ${money(u.wallet)} ما رجعت.`:''}`,'إيقاف',go)},
-  refund:(t,id)=>{const u=S.users[id],key=ref();confirmBox('رجّعت المبلغ؟',`أكّد بعد ما ترجّع ${money(u.wallet)} إلى ${esc(u.name)}.`,'نعم، رجّعتها',()=>act('/refund',{id,amount:u.wallet,ref:key},'تم التسجيل'),false)},
+  stuStatus:(t,id,v)=>{const u=S.users[id],go=()=>act('/students/status',{id,status:v},v==='active'?'تم تفعيل الحساب':'تم إيقاف الحساب');if(v==='active'){closeModal();return go()}confirmBox('إيقاف الحساب؟',`لن يتمكن ${esc(u.name)} من الدخول أو الطلب.${u.wallet>0?` المبلغ المستحق ${money(u.wallet)} ولم يُعد بعد.`:''}`,'إيقاف',go)},
+  refund:(t,id)=>{const u=S.users[id],key=ref();confirmBox('هل أُعيد المبلغ؟',`أكّد بعد إعادة ${money(u.wallet)} إلى ${esc(u.name)}.`,'نعم، تمت الإعادة',()=>act('/refund',{id,amount:u.wallet,ref:key},'تم التسجيل'),false)},
   moneyTab:(t,id,v)=>{UI.money=v;rerender()},
   helpNew:(t,id,v)=>{
     const ref0=v==='refund',sent=new Set((R.tix||[]).filter(x=>x.kind==='refund'&&x.order).map(x=>x.order.id)),l=S.orders.filter(o=>!ref0||o.status!=='cancelled'&&o.total>0&&!sent.has(o.id)).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40);
-    if(ref0&&!l.length)return modal(`${head('استرداد المبلغ')}<div class="empty" style="padding:36px 10px">ما عندك طلب مدفوع تسترد مبلغه.</div>`);
-    modal(`${head(TK[v][0])}<div class="field mt16"><label for="tk-order">${ref0?'أي طلب؟':'عن طلب معيّن؟ (اختياري)'}</label><select class="inp" id="tk-order"><option value="" ${ref0?'disabled':''} selected>${ref0?'اختر الطلب':'بدون طلب'}</option>${l.map(o=>`<option value="${o.id}">${esc(REST[orderRest(o)].name)} · ${fmtDate(o.date)} · ${o.total.toFixed(2)} ر.س</option>`).join('')}</select></div>
-     <div class="field mt12"><label for="tk-text">${ref0?'وش المشكلة؟':'اكتب شكواك'}</label><textarea class="inp" id="tk-text" rows="4" maxlength="500"></textarea></div>${ref0?'<p class="tiny muted mt8">نراجع طلبك ونرد عليك هنا. يرجع سعر الأكل بدون الرسوم.</p>':''}${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="helpSend" data-v="${v}" data-id="${ref()}">إرسال</button>`);
+    if(ref0&&!l.length)return modal(`${head('استرداد المبلغ')}<div class="empty" style="padding:36px 10px">لا يوجد طلب مدفوع يمكن استرداد مبلغه.</div>`);
+    modal(`${head(TK[v][0])}<div class="field mt16"><label for="tk-order">${ref0?'أي طلب؟':'عن طلب معيّن؟ (اختياري)'}</label><select class="inp" id="tk-order"><option value="" ${ref0?'disabled':''} selected>${ref0?'اختر الطلب':'دون تحديد طلب'}</option>${l.map(o=>`<option value="${o.id}">${esc(REST[orderRest(o)].name)} · ${fmtDate(o.date)} · ${o.total.toFixed(2)} ر.س</option>`).join('')}</select></div>
+     <div class="field mt12"><label for="tk-text">${ref0?'ما المشكلة؟':'اكتب شكواك'}</label><textarea class="inp" id="tk-text" rows="4" maxlength="500"></textarea></div>${ref0?'<p class="tiny muted mt8">سنراجع طلبك ونرد عليك هنا. يُسترد سعر الطعام دون الرسوم.</p>':''}${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="helpSend" data-v="${v}" data-id="${ref()}">إرسال</button>`);
   },
   helpSend:(t,id,v)=>{
     const order=$('#tk-order').value,text=$('#tk-text').value.trim(),o=S.orders.find(x=>x.id===order);if(v==='refund'&&!o)return mErr('اختر الطلب.');
@@ -458,7 +458,7 @@ Object.assign(ACT,{
     if(text.length<3)return mErr('اكتب التفاصيل.');submit('/tickets',{ref:id,kind:v,order,text},'وصلتنا رسالتك');
   },
   tixTab:(t,id,v)=>{UI.tixOld=v;rerender()},
-  tixYes:(t,id)=>{const x=R.tix.find(y=>y.id===id);confirmBox('قبول الاسترداد؟',`يرجع لـ${esc(x.userName)} <b>${money(x.order.total)}</b>، وينخصم من مستحقات <bdi>${REST[x.order.rest].name}</bdi>. بعدها رجّع له المبلغ واضغط «رجّعتها» في المرتجعات.`,'نعم، اقبله',()=>act('/tickets/close',{id,to:'accepted'},'انقبل، والمبلغ في المرتجعات'),false)},
+  tixYes:(t,id)=>{const x=R.tix.find(y=>y.id===id);confirmBox('قبول الاسترداد؟',`يُعاد إلى ${esc(x.userName)} <b>${money(x.order.total)}</b>، ويُخصم من مستحقات <bdi>${REST[x.order.rest].name}</bdi>. بعد ذلك أعد المبلغ ثم اضغط «تمت الإعادة» في المرتجعات.`,'نعم، قبول',()=>act('/tickets/close',{id,to:'accepted'},'تم قبول الاسترداد، والمبلغ في المرتجعات'),false)},
   tixReply:(t,id)=>{const x=R.tix.find(y=>y.id===id),no=x.kind==='refund';modal(`${head(no?'رفض الاسترداد':'الرد على الشكوى')}<p class="small muted mt8">${esc(x.userName)}</p><div class="field mt12"><label for="tk-reply">${no?'سبب الرفض':'ردك'}</label><textarea class="inp" id="tk-reply" rows="4" maxlength="500"></textarea></div>${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="tixSend" data-id="${id}" data-v="${no?'rejected':'done'}">إرسال للطالب</button>`)},
   tixSend:(t,id,v)=>{const reply=$('#tk-reply').value.trim();if(reply.length<2)return mErr('اكتب الرد.');submit('/tickets/close',{id,to:v,reply},'وصل الرد للطالب')},
   invRest:(t,id,v)=>{UI.view='invoices';UI.inv=v;sessionStorage.setItem(K.view,'invoices');rerender();window.scrollTo(0,0)},
@@ -468,10 +468,10 @@ Object.assign(ACT,{
      <div class="inv-who mt12"><span class="tiny muted">الطالب</span><b>${esc(p.name)}</b><span class="tiny muted mono">${esc(p.no)}</span></div>
      <div class="lbl mt16">الطلب${n>1?` <span class="tiny muted">لكل يوم</span>`:''}</div>${p.items.map(i=>`<div class="sumrow"><span>${i.emoji} ${esc(i.name)} ×${i.qty}</span><b>${money(r2(i.price*i.qty))}</b></div>`).join('')}
      <div class="lbl mt16">الاستلام</div>${p.days.map(d=>`<div class="row between" style="padding:4px 0"><span class="small">${fmtDate(d.d)}</span><span class="chip ${STATUS[d.s].cls}">${STATUS[d.s].ar}</span></div>`).join('')}
-     <div class="lbl mt16">المبلغ</div>${row('للمطعم'+(n>1?` (${plural(n,'يوم','يومان',n>10?'يوم':'أيام')})`:''),money(p.gross))}${p.other?row('مطاعم ثانية بنفس الدفعة',money(p.other)):''}${row('رسومك',money(p.mine))}${row('رسوم زيرو',money(p.zero))}${row('دفع الطالب',money(p.paid),'total')}${p.gone?`<p class="small mt8" style="color:var(--red)">انلغى منها ${money(p.gone)}، ويرجع للطالب.</p>`:''}`);
+     <div class="lbl mt16">المبلغ</div>${row('للمطعم'+(n>1?` (${plural(n,'يوم','يومان',n>10?'يوم':'أيام')})`:''),money(p.gross))}${p.other?row('مطاعم أخرى في الدفعة نفسها',money(p.other)):''}${row('رسومك',money(p.mine))}${row('رسوم زيرو',money(p.zero))}${row('دفع الطالب',money(p.paid),'total')}${p.gone?`<p class="small mt8" style="color:var(--red)">أُلغي منها ${money(p.gone)}، ويُعاد للطالب.</p>`:''}`);
   },
   payLoad:()=>{R.pay=null;rerender()},
-  payout:(t,id,v)=>{const x=R.pay.rests[v],b={rest:v,amount:x.due,cut:R.pay.cut,ref:ref()};confirmBox('تم التحويل؟',`أكّد بعد ما تحوّل <b>${money(x.due)}</b> إلى <bdi>${REST[v].name}</bdi> من بنكك. يتقفل حساب ${fmtDT(b.cut)} كامل.`,'نعم، تم التحويل',()=>act('/payouts',b,'تم التحويل'),false)},
+  payout:(t,id,v)=>{const x=R.pay.rests[v],b={rest:v,amount:x.due,cut:R.pay.cut,ref:ref()};confirmBox('تم التحويل؟',`أكّد بعد تحويل <b>${money(x.due)}</b> إلى <bdi>${REST[v].name}</bdi> من حسابك البنكي. سيُغلق حساب ${fmtDT(b.cut)} بالكامل.`,'نعم، تم التحويل',()=>act('/payouts',b,'تم التحويل'),false)},
   payInv:async(t,id,v)=>{
     const old=id&&R.pay.list.find(y=>y.id===id),[k,nx]=old?[old.rest]:v.split('|'),top=head(`فواتير <bdi>${REST[k].name}</bdi>`),mark=R.inv={};
     modal(`${top}<div class="empty" style="padding:44px 16px"><span class="spin"></span></div>`);let d;
@@ -479,13 +479,13 @@ Object.assign(ACT,{
     if(R.inv!==mark||!$('#modal').innerHTML)return;
     if(d.err)return modal(`${top}<div class="err mt16">${ic('alert',16)}${esc(d.err)}</div>`);
     const l=d.list;
-    modal(`${top}<p class="small muted mt8">${nx?'ينضاف':'مقفول لين'} ${fmtDT(d.to)}</p>
+    modal(`${top}<p class="small muted mt8">${nx?'يُضاف في':'مغلق حتى'} ${fmtDT(d.to)}</p>
      ${l.length?`<div class="row between mt12"><b>${plural(d.n,'فاتورة واحدة','فاتورتان',d.n>10?'فاتورة':'فواتير')}</b><b class="mono">${money(l.length<d.n&&old?old.amount:l.length<d.n&&!nx?R.pay.rests[k].due:l.length<d.n?R.pay.rests[k].next:l.reduce((a,x)=>a+x.total,0))}</b></div>
-     <div class="mt8">${l.map(x=>`<div class="sess"><div class="grow"><b class="small">${esc(x.name)}</b><div class="tiny muted"><bdi class="mono" dir="ltr">${x.id}</bdi> · ${fmtDT(x.at)}${x.days>1?` · ${plural(x.days,'يوم','يومان',x.days>10?'يوم':'أيام')}`:''}</div>${x.total<0?'<div class="tiny muted">انلغى بعد القفل، ينخصم</div>':''}</div><b class="mono">${x.total<0?'− ':''}${money(Math.abs(x.total))}</b></div>`).join('')}</div>${d.n>l.length?`<p class="tiny muted mt8">أحدث ${l.length} فاتورة.</p>`:''}`:'<div class="empty" style="padding:44px 16px">ما فيه فواتير.</div>'}`);
+     <div class="mt8">${l.map(x=>`<div class="sess"><div class="grow"><b class="small">${esc(x.name)}</b><div class="tiny muted"><bdi class="mono" dir="ltr">${x.id}</bdi> · ${fmtDT(x.at)}${x.days>1?` · ${plural(x.days,'يوم','يومان',x.days>10?'يوم':'أيام')}`:''}</div>${x.total<0?'<div class="tiny muted">أُلغي بعد الإغلاق، ويُخصم</div>':''}</div><b class="mono">${x.total<0?'− ':''}${money(Math.abs(x.total))}</b></div>`).join('')}</div>${d.n>l.length?`<p class="tiny muted mt8">أحدث ${l.length} فاتورة.</p>`:''}`:'<div class="empty" style="padding:44px 16px">لا توجد فواتير.</div>'}`);
   },
-  payoutUndo:(t,id)=>{const x=R.pay.list.find(y=>y.id===id);confirmBox('حذف التحويل؟',`يرجع ${money(x.amount)} إلى الباقي لـ <bdi>${REST[x.rest].name}</bdi>.`,'نعم، احذفه',()=>act('/payouts/undo',{id},'تم الحذف'))},
+  payoutUndo:(t,id)=>{const x=R.pay.list.find(y=>y.id===id);confirmBox('حذف التحويل؟',`يُعاد ${money(x.amount)} إلى المبلغ المتبقي لـ <bdi>${REST[x.rest].name}</bdi>.`,'نعم، احذفه',()=>act('/payouts/undo',{id},'تم الحذف'))},
   staffForm:()=>{modal(`${head('إضافة حساب مطعم')}<div class="field mt16"><label for="sf-rest">المطعم</label><select class="inp" id="sf-rest"><option value="" disabled selected>اختر المطعم</option>${Object.entries(REST).map(([k,r])=>`<option value="${k}">${r.name}</option>`).join('')}<option value="all">مشرف عام (كل المطاعم والطلاب)</option></select></div><div class="field mt16"><label for="sf-name">الاسم الكامل</label><input class="inp" id="sf-name"></div><div class="field mt12"><label for="sf-ident">${IDL()}</label><input class="inp mono" id="sf-ident" ${LTR}></div>${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="staffSave">إضافة</button>`)},
-  staffSave:async()=>{const pick=$('#sf-rest').value;if(!pick)return mErr('اختر المطعم.');const rest=pick==='all'?'':pick;const name=$('#sf-name').value.trim(),id=name.length<3?mErr('اكتب الاسم الكامل.'):newIdent('#sf-ident');if(!id)return;if(R.mail&&id.kind==='email')return submit('/staff',{name,rest,ident:id.display},'تمت الإضافة. يدخل بإيميله');const p=tempPw();if(await submit('/staff',{name,rest,ident:id.display,pw:await stretch(id.display,p)}))showTemp(name,id.display,p)},
+  staffSave:async()=>{const pick=$('#sf-rest').value;if(!pick)return mErr('اختر المطعم.');const rest=pick==='all'?'':pick;const name=$('#sf-name').value.trim(),id=name.length<3?mErr('اكتب الاسم الكامل.'):newIdent('#sf-ident');if(!id)return;if(R.mail&&id.kind==='email')return submit('/staff',{name,rest,ident:id.display},'تمت الإضافة. الدخول بالبريد الإلكتروني');const p=tempPw();if(await submit('/staff',{name,rest,ident:id.display,pw:await stretch(id.display,p)}))showTemp(name,id.display,p)},
   staffStatus:(t,id,v)=>act('/staff/status',{id,status:v},v==='active'?'تم التفعيل':'تم الإيقاف')
 });
 // نافذة تغيير الكلمة المؤقتة إجبارية
