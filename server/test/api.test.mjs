@@ -218,9 +218,9 @@ test('menu info is public without personal data',async()=>{const r=await call('/
 const Z={paid:{},made:[],down:false,over:{}};
 async function withZero(fn){const old=globalThis.fetch;env.ZERO_KEY='sk_live_test';
   globalThis.fetch=async(u,o={})=>{u=String(u);if(!u.startsWith('https://zero.com.sa/api/v1/'))return old(u,o);assert.equal(o.headers.Authorization,'Bearer sk_live_test');if(Z.down)return new Response('x',{status:500});
-    if(u.endsWith('/paylinks/quick')){const b=JSON.parse(o.body),id='link0000'+(Z.made.length+1);Z.made.push({id,...b});return Response.json({status:'ok',data:{paylinkId:id,url:'https://00pays.com/paylink/'+id}},{status:201})}
+    if(u.endsWith('/paylinks/quick')){const b=JSON.parse(o.body);if(Z.noDisplay&&b.display)return Response.json({error:'x'},{status:400});const id='link0000'+(Z.made.length+1);Z.made.push({id,...b});return Response.json({status:'ok',data:{paylinkId:id,url:'https://00pays.com/paylink/'+id}},{status:201})}
     const id=u.split('/').at(-2),m=Z.made.find(x=>x.id===id);return Response.json({status:'ok',data:{paylinkId:id,paymentStatus:Z.paid[id]?'paid':'unpaid',amount:m.amount,currency:'SAR',...Z.over}})};
-  try{await fn()}finally{globalThis.fetch=old;delete env.ZERO_KEY;Z.down=false;Z.over={}}}
+  try{await fn()}finally{globalThis.fetch=old;delete env.ZERO_KEY;Z.down=false;Z.noDisplay=false;Z.over={}}}
 const again=()=>env.raw.exec('UPDATE payments SET checked_at=0');
 const buy=(group,t=stu,o={})=>call('/pay',{group,items:{m44:2},mode:'daily',dates:[d1],total:18,...o},t);
 test('fees: we send price + our 4% (min 0.50), and show exactly what zero charges on its page',()=>{
@@ -241,6 +241,18 @@ test('paid once: order placed, wallet unchanged, repeats ignored',()=>withZero(a
   const r=await Promise.all([1,2,3].map(()=>{again();return call('/pay/check',{group:g},stu)}));assert.ok(r.some(x=>x.state==='ordered'));
   await worker.scheduled({},env);assert.equal((await call('/pay/check',{group:g},stu)).state,'ordered');
   const s=await st(stu);assert.equal(s.me.wallet,w);assert.equal(s.orders.length,n+1);assert.equal(env.raw.prepare("SELECT COUNT(*) n FROM ledger WHERE ref=?").get('zero:'+g).n,1);
+}));
+test('zero page shows the restaurant, day and basket, and its lines add up to what we send',()=>withZero(async()=>{
+  assert.equal((await buy(gid(),stu,{items:{m44:2,'m01|L':1},total:28})).s,200);const m=Z.made.at(-1),D=m.display,site=env.SITE_ORIGIN.split(',')[0];
+  assert.equal(D.header.title,'MAPS');assert.equal(D.header.image,site+'/assets/logo-maps.jpg');assert.equal(D.header.badge_value,'08:30');
+  assert.match(D.header.subtitle,new RegExp('^\\S+ '+Number(d1.slice(8))+' \\S+$'));
+  assert.deepEqual(D.items.map(x=>[x.quantity,x.price]),[[2,9],[1,10]]);assert.ok(D.items.every(x=>x.image.startsWith(site+'/assets/food/')));
+  const h=x=>Math.round(x*100);assert.equal(D.summary.reduce((s,x)=>s+h(x.amount),0),h(m.amount));assert.equal(D.items.reduce((s,x)=>s+h(x.price)*x.quantity,0),h(D.summary[0].amount));
+  assert.equal(m.customer,undefined);
+  await buy(gid(),stu,{items:{m44:1,q01:1},total:18});const T=Z.made.at(-1).display;assert.equal(T.header.title,'End Cook');assert.deepEqual(T.items.map(x=>x.note).sort(),['MAPS','شاي ورقاق']);
+}));
+test('payment still works if zero refuses the display details',()=>withZero(async()=>{
+  Z.noDisplay=true;const r=await buy(gid());assert.equal(r.s,200,r.error);assert.equal(Z.made.at(-1).display,undefined);assert.equal(Z.made.at(-1).amount,18.72);
 }));
 test('wrong amount, price change, and provider outage never place an order',()=>withZero(async()=>{
   assert.equal((await buy(gid(),stu,{total:1})).s,409);

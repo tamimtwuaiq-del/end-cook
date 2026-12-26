@@ -158,8 +158,21 @@ async function zero(env,path,body){
   let r,d;
   try{r=await fetch('https://zero.com.sa/api/v1'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+env.ZERO_KEY.trim(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(10000)});d=await r.json()}
   catch(e){console.error('zero failed:',e.message)}
+  // التفاصيل للعرض فقط: لو رفضتها زيرو ننشئ الرابط بدونها، فما يتوقف الدفع بسببها
+  if(r&&(r.status===400||r.status===422)&&body?.display){console.error('zero refused display:',r.status);const {display,...rest}=body;return zero(env,path,rest)}
   if(!r||!r.ok||!d||!d.data){if(r)console.error('zero status:',r.status);bad('لم تستجب خدمة الدفع. حاول مرة أخرى بعد قليل.',502)}
   return d.data;
+}
+// اللي يظهر للطالب في صفحة زيرو: المطعم واليوم والأصناف. ما نرسل اسم الطالب ولا جواله
+const DAYF=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+function payDisplay(site,P,total,charge){
+  const many=P.parts.length>1,R=REST[P.parts[0].rest],d=new Date(P.dates[0]+'T00:00:00Z'),f=Object.fromEntries(DAYF.formatToParts(d).map(x=>[x.type,x.value]));
+  return {
+    header:{title:many?'End Cook':R.name,subtitle:`${f.weekday} ${f.day} ${f.month}`,...(many?{}:{image:`${site}/${R.logo}`}),badge_label:'الاستلام',badge_value:'08:30'},
+    items:P.parts.flatMap(p=>p.lines.map(l=>({name:l.name,quantity:l.qty,price:l.price,...(many?{note:REST[p.rest].name}:{}),...(BY[l.id].img?{image:`${site}/assets/food/${BY[l.id].img}.jpg`}:{})}))),
+    summary:[{label:'الطلب',amount:total},{label:'رسوم الخدمة',amount:r2(charge-total)}],
+    cancel_url:site+'/app.html'
+  };
 }
 // يتأكد من زيرو نفسها، ثم: المبلغ يتقيّد للطالب (users.wallet)، والطلب يخصمه. اللي يبقى مقيّد = مبلغ لازم يرجع للطالب. كل خطوة تتكرر بأمان لو انقطعت
 async function settle(env,p){
@@ -448,8 +461,8 @@ async function route(req,env){
       const gid=group(body),old=await q('SELECT * FROM payments WHERE id=?',gid).first();
       if(old)return old.user_id===me.id?{url:old.url,charge:sar(paidBy(old.charge)),state:old.state}:bad('طلب غير صالح.');
       await hit('pay:'+me.id,12,HOUR,'محاولات كثيرة. حاول بعد % دقيقة.');
-      const {total}=quote(me,body);if(total<=0)bad('المبلغ غير صحيح.');
-      const charge=paySend(total),l=await zero(env,'/paylinks/quick',{title:'طلب End Cook',amount:charge,currency:'SAR',redirect_url:env.SITE_ORIGIN.split(',')[0]+'/app.html',metadata:{group:gid}});
+      const {P,total}=quote(me,body);if(total<=0)bad('المبلغ غير صحيح.');
+      const site=env.SITE_ORIGIN.split(',')[0],charge=paySend(total),l=await zero(env,'/paylinks/quick',{title:'طلب End Cook',amount:charge,currency:'SAR',redirect_url:site+'/app.html',metadata:{group:gid},display:payDisplay(site,P,total,charge)});
       if(!/^[\w-]{6,64}$/.test(l.paylinkId||'')||!/^https:\/\/(00pays\.com|zero\.com\.sa)\//.test(l.url||''))throw new Error('zero: bad link');
       const keep=JSON.stringify({group:gid,items:body.items,mode:body.mode,dates:body.dates,total});
       await q('INSERT OR IGNORE INTO payments(id,user_id,link,url,body,base,charge,created_at) VALUES(?,?,?,?,?,?,?,?)',gid,me.id,l.paylinkId,l.url,keep,Math.round(total*100),Math.round(charge*100),now).run();
