@@ -39,6 +39,13 @@ CREATE TABLE IF NOT EXISTS payouts(
 -- cut: وقت قفل الحساب (1:30 ظهراً) اللي يغطيه التحويل. تحويل واحد لكل حساب
 CREATE UNIQUE INDEX IF NOT EXISTS payouts_cut ON payouts(rest,cut) WHERE void_at IS NULL;
 CREATE INDEX IF NOT EXISTS orders_rest ON orders(rest,created_at);
+-- الشكاوى وطلبات الاسترداد: من الطالب للمشرف. طلب استرداد واحد لكل طلب.
+CREATE TABLE IF NOT EXISTS tickets(
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), kind TEXT NOT NULL CHECK(kind IN('complaint','refund')), order_id TEXT REFERENCES orders(id),
+  text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN('open','done','accepted','rejected')), reply TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, closed_at INTEGER);
+CREATE UNIQUE INDEX IF NOT EXISTS tickets_refund ON tickets(order_id) WHERE kind='refund';
+CREATE INDEX IF NOT EXISTS tickets_user ON tickets(user_id,created_at);
+CREATE INDEX IF NOT EXISTS tickets_status ON tickets(status,created_at);
 -- رمز الدخول بالإيميل: محفوظ كبصمة، ولمرة واحدة.
 CREATE TABLE IF NOT EXISTS codes(ident TEXT PRIMARY KEY, hash TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS throttle(k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);

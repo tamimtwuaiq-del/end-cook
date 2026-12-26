@@ -422,3 +422,20 @@ test('accounts: every payment splits exactly into restaurants, ours, zero and re
   assert.equal((await go(T+1,T)).s,400);assert.equal((await go('x',T)).s,400);
   env.raw.exec("DELETE FROM orders WHERE id LIKE 'AC-%'");env.raw.exec("DELETE FROM payments WHERE id LIKE 'accpay%'");
 });
+test('tickets: complaints and refund requests reach the admin only, and a refund moves money once',async()=>{
+  env.raw.exec("UPDATE sessions SET expires_at=9000000000000000;DELETE FROM throttle");
+  const t=(await call('/login',{ident:'0500000001',pw:pw('d')})).token||stu,m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token,now=Date.now();
+  const ins=(id,uid,total,s='delivered',date='2024-01-07')=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,'maps','[]',?,?,?,'daily','wallet',?,?,?,'[]')").run(id,id,uid,total,total,date,s,id,now);
+  const oid=env.raw.prepare("SELECT id FROM users WHERE role='student' AND id<>? LIMIT 1").get(sid).id;ins('TK-001',sid,1500);ins('TK-002',sid,700);ins('TK-003',oid,900);ins('TK-004',sid,900,'cancelled');ins('TK-005',sid,900,'pending','2099-01-04');
+  const send=(ref,kind,order,text='ما استلمت طلبي',k=t)=>call('/tickets',{ref,kind,order,text},k),w=()=>env.raw.prepare('SELECT wallet w FROM users WHERE id=?').get(sid).w,w0=w();
+  assert.equal((await send('ticket0001','refund','TK-001')).s,200);assert.equal((await send('ticket0001','refund','TK-001')).s,200);assert.equal((await send('ticket0002','refund','TK-001')).s,409);
+  for(const [o,s] of [['TK-003',404],['TK-004',409],['TK-005',409],['',400]])assert.equal((await send('ticket0003','refund',o)).s,s,o);assert.equal((await send('ticket0003','complaint','','x')).s,400);
+  assert.equal((await send('ticket0004','complaint','','الأكل بارد')).s,200);assert.equal((await send('ticket0005','refund','TK-002')).s,200);
+  assert.equal((await st(admin)).tickets.filter(x=>x.status==='open').length,3);assert.equal((await st(m)).tickets.length,0);assert.equal((await st(t)).tickets.length,3);assert.equal((await st(other)).tickets.length,0);
+  const close=(id,to,reply,k=admin)=>call('/tickets/close',{id,to,reply},k);for(const k of [t,m])assert.notEqual((await close('ticket0001','accepted','',k)).s,200);assert.equal(w(),w0);
+  assert.equal((await close('ticket0004','accepted')).s,400);assert.equal((await close('ticket0004','done','')).s,400);assert.equal((await close('ticket0004','done','نعتذر منك')).s,200);
+  assert.equal((await close('ticket0005','rejected','استلمت طلبك')).s,200);assert.equal(w(),w0);
+  const two=await Promise.all([close('ticket0001','accepted'),close('ticket0001','accepted')]);assert.deepEqual(two.map(x=>x.s).sort(),[200,409]);assert.equal(w(),w0+1500);
+  assert.equal(env.raw.prepare("SELECT status s FROM orders WHERE id='TK-001'").get().s,'cancelled');assert.equal(env.raw.prepare("SELECT status s FROM orders WHERE id='TK-002'").get().s,'delivered');
+  assert.equal((await st(t)).tickets.find(x=>x.id==='ticket0004').reply,'نعتذر منك');
+});

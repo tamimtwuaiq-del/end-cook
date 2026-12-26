@@ -205,6 +205,8 @@ const userOut = u=>{const p=JSON.parse(u.prefs||'{}');return {id:u.id,role:u.rol
 const orderOut = o=>({id:o.id,groupId:o.group_id.split('.')[0],userId:o.user_id,userName:o.user_name,studentNo:o.user_no,rest:o.rest,items:JSON.parse(o.items),subtotal:sar(o.subtotal),total:sar(o.total),discount:sar(o.subtotal-o.total),promo:o.promo,date:o.date,brk:'b1',mode:o.mode,pay:o.pay,note:o.note,status:o.status,code:o.code,createdAt:o.created_at,history:JSON.parse(o.history),rating:o.stars?{stars:o.stars,text:o.review||'',at:o.rated_at}:undefined});
 const ledgerOut = l=>({id:l.id,userId:l.user_id,userName:l.user_name,studentNo:l.user_no,amount:sar(l.amount),kind:l.kind,ref:l.ref,by:l.by_name,at:l.at,balance:l.balance==null?null:sar(l.balance)});
 const notifOut = n=>({id:String(n.id),text:n.text,kind:n.kind,at:n.at,read:!!n.read});
+const TICKET_SQL = 'SELECT t.*,u.name user_name,u.no user_no,u.ident,o.rest,o.items,o.date,o.total,o.status ostatus FROM tickets t JOIN users u ON u.id=t.user_id LEFT JOIN orders o ON o.id=t.order_id ';
+const ticketOut = t=>({id:t.id,kind:t.kind,text:t.text,status:t.status,reply:t.reply,at:t.created_at,closedAt:t.closed_at,userId:t.user_id,userName:t.user_name,studentNo:t.user_no,contact:t.ident,order:t.order_id?{id:t.order_id,rest:t.rest,items:JSON.parse(t.items),date:t.date,total:sar(t.total),status:t.ostatus}:null});
 const ORDER_SQL = 'SELECT o.*,u.name user_name,u.no user_no FROM orders o JOIN users u ON u.id=o.user_id ';
 const LEDGER_SQL = 'SELECT l.*,u.name user_name,u.no user_no FROM ledger l JOIN users u ON u.id=l.user_id ';
 
@@ -349,16 +351,17 @@ async function route(req,env){
   if(at('GET','/state')){
     const sv=isStaff?(await q("SELECT v FROM meta WHERE k='staff_ver'").first()).v:0,ver=`${me.id}.${me.ver}.${sv}.${isoKSA(now)}.${isStaff?cutAt(now)/6e4:0}.${+zeroOn(env)}`;
     if(url.searchParams.get('v')===ver)return {ver,same:true};
-    const [orders,notifs,ledger,sessions,users,stats,pays]=await Promise.all([
+    const [orders,notifs,ledger,sessions,users,stats,pays,tickets]=await Promise.all([
       isStaff?q(ORDER_SQL+"WHERE o.date>=? AND (?='' OR o.rest=?) ORDER BY o.created_at LIMIT 3000",isoKSA(now-7*DAY),mine,mine).all():q(ORDER_SQL+'WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 200',me.id).all(),
       q(`SELECT * FROM notifs WHERE ${tgt} ORDER BY id DESC LIMIT 40`,...tArg).all(),
       isStaff&&!mine?q(LEDGER_SQL+"WHERE l.kind='withdraw' ORDER BY l.id DESC LIMIT 200").all():{results:[]},
       q('SELECT * FROM sessions WHERE user_id=? AND expires_at>?',me.id,now).all(),
       isStaff&&!mine?q("SELECT * FROM users WHERE role='student' OR ?=1 ORDER BY name",me.admin).all():{results:[]},
       isStaff?q("SELECT date,rest,status,pay,COUNT(*) n,SUM(total) t FROM orders WHERE date BETWEEN ? AND ? AND status<>'cancelled' AND (?='' OR rest=?) GROUP BY date,rest,status,pay",isoKSA(now-29*DAY),isoKSA(now),mine,mine).all():{results:[]},
-      isStaff?{results:[]}:q("SELECT id,base,charge,paid_at FROM payments WHERE user_id=? AND state IN('paid','ordered') ORDER BY created_at DESC LIMIT 200",me.id).all()]);
+      isStaff?{results:[]}:q("SELECT id,base,charge,paid_at FROM payments WHERE user_id=? AND state IN('paid','ordered') ORDER BY created_at DESC LIMIT 200",me.id).all(),
+      isStaff?me.admin?q(TICKET_SQL+"ORDER BY t.status='open' DESC,t.created_at DESC LIMIT 200").all():{results:[]}:q(TICKET_SQL+'WHERE t.user_id=? ORDER BY t.created_at DESC LIMIT 50',me.id).all()]);
     const a=await aggregates(db);
-    return {ver,email:mailOn(env),online:zeroOn(env),pays:Object.fromEntries(pays.results.map(p=>[p.id,{fee:sar(paidBy(p.charge)-p.base),at:p.paid_at}])),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
+    return {ver,tickets:tickets.results.map(ticketOut),email:mailOn(env),online:zeroOn(env),pays:Object.fromEntries(pays.results.map(p=>[p.id,{fee:sar(paidBy(p.charge)-p.base),at:p.paid_at}])),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
       sessions:sessions.results.map(s=>({id:s.hash.slice(0,16),current:s.hash===th,startedAt:s.started_at,expiresAt:s.expires_at,device:s.device})),pop:a.pop,ratings:a.ratings,stats:stats.results.map(x=>({...x,t:sar(x.t)}))};
   }
   if(at('POST','/logout')){await q('DELETE FROM sessions WHERE hash=?',th).run();return {ok:true}}
@@ -441,6 +444,22 @@ async function route(req,env){
       if(r[1].meta.changes)await q("INSERT INTO notifs(target,text,kind,at) SELECT 'staff',?||printf('%.2f',total/100.0)||' ر.س','info',? FROM orders WHERE id=?",`مبلغ للإرجاع: ${me.name} (${me.no}) — `,now,id).run();
       return {ok:true,refund:r[1].meta.changes>0};
     }
+    // شكوى أو طلب استرداد. توصل للمشرف فقط
+    if(at('POST','/tickets')){
+      const id=String(body.ref||''),kind=body.kind,text=str(body.text,3,500,'اكتب التفاصيل.'),oid=body.order?str(body.order,5,20,'طلب غير صحيح.'):null;
+      if(!/^[a-z0-9]{8,40}$/.test(id)||!['complaint','refund'].includes(kind))bad('طلب غير صالح.');
+      if(await q('SELECT 1 x FROM tickets WHERE id=? AND user_id=?',id,me.id).first())return {ok:true};
+      const o=oid&&(await q('SELECT status,date,total FROM orders WHERE id=? AND user_id=?',oid,me.id).first()||bad('الطلب غير موجود.',404));
+      if(kind==='refund'){
+        if(!o)bad('اختر الطلب.');if(o.status==='cancelled')bad('هذا الطلب ملغي من قبل.',409);if(!o.total)bad('هذا الطلب ما عليه مبلغ.',409);
+        if(o.status==='pending'&&breakAt(o.date)-now>CUTOFF)bad('هذا الطلب تقدر تلغيه الحين من «طلباتي»، ويرجع لك مبلغه.',409);
+        if(await q("SELECT 1 x FROM tickets WHERE order_id=? AND kind='refund'",oid).first())bad('أرسلت طلب استرداد لهذا الطلب من قبل.',409);
+      }
+      await hit('ticket:'+me.id,6,HOUR,'أرسلت رسائل كثيرة. جرّب بعد % دقيقة.');
+      try{await db.batch([q('INSERT INTO tickets(id,user_id,kind,order_id,text,created_at) VALUES(?,?,?,?,?,?)',id,me.id,kind,oid,text,now),notify('staff',`${kind==='refund'?'طلب استرداد':'شكوى جديدة'} من ${me.name} (${me.no})`,'info'),staffVer(),userVer(me.id)])}
+      catch(e){if(/UNIQUE/.test(e.message))bad('أرسلت طلب استرداد لهذا الطلب من قبل.',409);throw e}
+      return {ok:true};
+    }
     if(at('POST','/orders/rate')){
       if(!Number.isInteger(body.stars)||body.stars<1||body.stars>5)bad('اختر عدد النجوم.');
       const id=str(body.id,5,20,'طلب غير صحيح.');
@@ -516,6 +535,23 @@ async function route(req,env){
   }
   /* ---------- admin ---------- */
   if(!me.admin)bad('غير مصرّح.',403);
+  // رد المشرف. قبول الاسترداد يلغي الطلب: ينخصم من المطعم، ويطلع المبلغ في «المرتجعات»
+  if(at('POST','/tickets/close')){
+    const t=await q('SELECT * FROM tickets WHERE id=?',String(body.id||'')).first()||bad('الرسالة غير موجودة.',404),to=body.to;
+    if(!(t.kind==='refund'?['accepted','rejected']:['done']).includes(to))bad('طلب غير صالح.');
+    if(t.status!=='open')bad('انردّ عليها من قبل.',409);
+    const reply=to==='accepted'?String(body.reply||'').trim().slice(0,500):str(body.reply,2,500,'اكتب الرد.'),OPEN="EXISTS(SELECT 1 FROM tickets WHERE id=? AND status='open')";
+    const say=to==='accepted'?'انقبل طلب الاسترداد، وبيرجع لك المبلغ.':to==='rejected'?'ما انقبل طلب الاسترداد. شوف الرد في «المساعدة».':'وصلك رد على شكواك. شوفه في «المساعدة».';
+    const r=await db.batch([
+      ...(to==='accepted'?[
+        q(`UPDATE orders SET status='cancelled',history=json_insert(history,'$[#]',json_object('s','cancelled','at',?,'by','admin')) WHERE id=? AND status<>'cancelled' AND ${OPEN}`,now,t.order_id,t.id),
+        q("INSERT INTO ledger(user_id,amount,kind,ref,by_id,by_name,at) SELECT o.user_id,o.total,'refund',o.id,?,?,? FROM orders o WHERE o.id=? AND o.status='cancelled' AND o.total>0 AND NOT EXISTS(SELECT 1 FROM ledger WHERE kind='refund' AND ref=o.id)",me.id,me.name,now,t.order_id),
+        q("UPDATE users SET wallet=wallet+COALESCE((SELECT amount FROM ledger WHERE kind='refund' AND ref=? AND balance IS NULL),0) WHERE id=?",t.order_id,t.user_id),
+        q("UPDATE ledger SET balance=(SELECT wallet FROM users WHERE id=?) WHERE kind='refund' AND ref=? AND balance IS NULL",t.user_id,t.order_id)]:[]),
+      q("UPDATE tickets SET status=?,reply=?,closed_at=? WHERE id=? AND status='open'",to,reply,now,t.id),staffVer(),userVer(t.user_id)]);
+    if(!r[r.length-3].meta.changes)bad('انردّ عليها من قبل.',409);
+    await db.batch([notify(t.user_id,say,'info'),log(me.id,'ticket-'+to,t.id)]);return {ok:true};
+  }
   // مستحقات المطاعم: الفاتورة تنحسب بوقت الدفع، والملغي ينخصم بوقت إلغائه. الحساب يقفل كل يوم 1:30 الظهر،
   // فالمبلغ المقفول ثابت ما يتغيّر، واللي بعده يدخل في حساب بكرة
   const cut=cutAt(now),CAN="status='cancelled' AND json_extract(history,'$[#-1].at')";

@@ -210,6 +210,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 @media (min-width:761px){.top-logo{display:none}}
 .side nav{display:flex;flex-direction:column;gap:6px;flex:1}
 .nav-btn{width:66px;padding:9px 0 7px;border-radius:13px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font-size:11px;font-weight:600;transition:.2s}
+.nav-btn{position:relative}.nav-btn .badge{top:3px;inset-inline-end:12px}
 .nav-btn:hover{background:var(--soft);color:var(--text)}
 .nav-btn.active{background:color-mix(in srgb,var(--pri) 12%,transparent);color:var(--pri)}
 .main-wrap{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -358,6 +359,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .dash-top small{margin-inline-start:8px;font-size:16px}
 .dash-pay{display:flex;gap:8px;flex-wrap:wrap}.dash-pay span{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 13px;font-size:13px}.dash-pay b{margin-inline-start:6px;font-size:14.5px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.help-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.help-two button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;color:var(--text)}.help-two .ic{color:var(--pri)}.tix{padding:15px 0;border-bottom:1px solid var(--border)}.tix:last-child{border:0}.tix-t{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.tix-r{background:var(--soft);border-radius:12px;padding:10px 13px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}@media (max-width:420px){.help-two{gap:9px}}
 .lock-cd{position:relative;z-index:1}.lock-cd span{display:block;font-size:13.5px;color:#D6D1CB}.lock-cd b{display:block;font-size:30px;line-height:1.3;letter-spacing:-.02em;direction:ltr;text-align:right}.lock-p{padding:16px 20px;margin-bottom:14px}
 .kpis.k5{grid-template-columns:repeat(5,1fr)}@media (max-width:1100px){.kpis.k5{grid-template-columns:1fr 1fr}.kpis.k5 .kpi:first-child{grid-column:1/-1}}
 .kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px 17px}
@@ -544,7 +546,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
   .side{position:fixed;bottom:0;top:auto;right:0;left:0;width:100%;height:auto;flex-direction:row;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-inline-end:0;border-top:1px solid var(--border);justify-content:space-around}
   .side-logo{display:none}
   .side nav{flex-direction:row;flex:1;justify-content:space-around}
-  .nav-btn{width:auto;flex:1}
+  .nav-btn{width:auto;flex:1}.side.many .out{display:none}.side.many{padding-inline:2px}.side.many .nav-btn{font-size:10px;min-width:0}
   .view{padding:16px 14px 100px}
   .top{padding:8px 12px}
   .ftabs,.dots,.user-chip .u-txt{display:none}
@@ -574,9 +576,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=32"></script>
-<script src="menu.js?v=32"></script>
-<script src="logo.js?v=32"></script>
+<script src="config.js?v=33"></script>
+<script src="menu.js?v=33"></script>
+<script src="logo.js?v=33"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -653,6 +655,7 @@ const I = {
   store:'<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>',
   tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
   bill:'<path d="M5 3v18l2.5-1.5L10 21l2-1.5 2 1.5 2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5z"/><path d="M9 9h6M9 13h6"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.7-4.7A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 14h4"/>',
   chevR:'<path d="M9 6l6 6-6 6"/>',
   chevL:'<path d="M15 6l-6 6 6 6"/>',
   cal:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>',
@@ -1015,9 +1018,9 @@ function renderShell(u){
   const ns=S.notifs[target(u)]||[];const unread=ns.filter(n=>!n.read).length;
   setTimeout(()=>{lastView=UI.view},0);
   $('#app').innerHTML=`<div class="shell">
-   <aside class="side">
+   <aside class="side${tabs.length>6?' many':''}">
      <button class="side-logo" data-a="nav" data-v="${tabs[0][0]}" aria-label="الرئيسية">${logo('xs')}</button>
-     <nav>${tabs.map(t=>`<button class="nav-btn ${navOn===t[0]?'active':''}" data-a="nav" data-v="${t[0]}">${ic(t[2],21)}<span>${t[0]==='dash'&&u.admin?'المالية':NAV_AR[t[0]]}</span></button>`).join('')}</nav>
+     <nav>${tabs.map(t=>`<button class="nav-btn ${navOn===t[0]?'active':''}" data-a="nav" data-v="${t[0]}">${ic(t[2],21)}${t[0]==='tickets'&&UI.tix?`<b class="badge">${UI.tix}</b>`:''}<span>${t[0]==='dash'&&u.admin?'المالية':NAV_AR[t[0]]}</span></button>`).join('')}</nav>
      ${u.guest?'':`<button class="nav-btn out" data-a="logout" title="تسجيل الخروج">${ic('out',21)}<span>خروج</span></button>`}
    </aside>
    <div class="main-wrap">
@@ -1459,7 +1462,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=32';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=33';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1505,8 +1508,8 @@ function pickDone(o){modal(`${pickHead('تسليم طلب')}<div class="pk yes">
 
 /* ================= Actions ================= */
 const ACT={
-  nav:(t,id,v)=>{UI.view=v;UI.inv='';UI.bell=false;sessionStorage.setItem(K.view,v);if(me().guest&&['orders','history','account'].includes(v))return askLogin(v);rerender();window.scrollTo(0,0)},
-  guest:()=>{UI.auth=false;UI.after='';if(location.hash)history.replaceState(null,'',location.pathname);if(['orders','history','account',''].includes(UI.view))UI.view='home';render();window.scrollTo(0,0)},
+  nav:(t,id,v)=>{UI.view=v;UI.inv='';UI.bell=false;sessionStorage.setItem(K.view,v);if(me().guest&&['orders','history','help','account'].includes(v))return askLogin(v);rerender();window.scrollTo(0,0)},
+  guest:()=>{UI.auth=false;UI.after='';if(location.hash)history.replaceState(null,'',location.pathname);if(['orders','history','help','account',''].includes(UI.view))UI.view='home';render();window.scrollTo(0,0)},
   login:(t,id,v)=>askLogin(v||''),
   theme:(t,id,v)=>{localStorage.setItem(K.theme,v);applyTheme();rerender()},
   themeMode:(t,id,v)=>{localStorage.setItem(K.theme,v);applyTheme();rerender()},
@@ -1694,7 +1697,7 @@ window.addEventListener('popstate',e=>{
   if(n.m){closeModal();UI.bell=false}
   if(!n.m){UI.view=h.v;if(h.v==='invoices')UI.inv=h.r;else if(h.r){UI.rest=h.r;sessionStorage.setItem('ec.rest',h.r)}}
   if(n.a&&!h.a){UI.auth=false;UI.after=''}
-  if(me().guest&&['orders','history','account'].includes(UI.view))UI.view='home';
+  if(me().guest&&['orders','history','help','account'].includes(UI.view))UI.view='home';
   sessionStorage.setItem(K.view,UI.view);
   render();window.scrollTo(0,h.y||0);
   navPut({...h,...navNow()});
@@ -1711,6 +1714,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=32"></script>
+<script src="remote.js?v=33"></script>
 </body>
 </html>
