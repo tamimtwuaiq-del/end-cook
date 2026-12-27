@@ -15,7 +15,9 @@ const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,paySend,payGate} = globalThis.EC_MENU;
 const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
 const MAX_DAYS = {daily:1,weekly:6,monthly:23}, SPAN = {daily:16,weekly:14,monthly:31};
 const HOUR = 3600e3, DAY = 24*HOUR, KSA = 3*HOUR;
-const BREAK = {h:8,m:30}, CUTOFF = 150*60000; // الفسحة 8:30، والطلب والدفع والإلغاء تقفل 6:00
+const BREAK = {h:8,m:30}; // الفسحة 8:30
+// كم قبل الفسحة يقفل الطلب والدفع والإلغاء. لكل مطعم وقته في menu.js، والسلة المشتركة تمشي على الأبكر
+const cutoff = rests=>Math.max(...rests.map(k=>{const [h,m]=REST[k].close.split(':').map(Number);return (BREAK.h-h)*36e5+(BREAK.m-m)*6e4}));
 const cutAt=t=>Math.floor((t-378e5)/864e5)*864e5+378e5; // آخر 1:30 ظهراً بتوقيت السعودية (10:30 UTC): قفل حساب المطاعم
 const r2 = n=>Math.round(n*100)/100;
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -100,7 +102,7 @@ function priceOrder(b){
   if(!dates.length||dates.length>MAX_DAYS[b.mode])bad('اختر يوم الاستلام.');
   for(const d of dates){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||Number.isNaN(Date.parse(d))||new Date(d+'T00:00:00Z').getUTCDay()>4)bad('يوم الاستلام غير صحيح.');
-    if(breakAt(d)-now<=CUTOFF)bad('أُغلق الطلب لهذه الفسحة. اختر يوماً آخر.');
+    if(breakAt(d)-now<=cutoff(parts.map(R=>R.rest)))bad('أُغلق الطلب لهذه الفسحة. اختر يوماً آخر.');
     if(breakAt(d)-now>SPAN[b.mode]*DAY)bad('يوم الاستلام بعيد جداً.');
   }
     return {parts,per,dates,total:r2(per*dates.length)};
@@ -193,23 +195,11 @@ async function settle(env,p){
     catch(e){if(!/UNIQUE/.test(e.message))throw e} // تأكيد ثاني لنفس الدفعة
   }
   const b=JSON.parse(p.body),u=await q('SELECT * FROM users WHERE id=?',p.user_id).first();let to='ordered';
-  try{if((await q('SELECT state FROM bookings WHERE id=?',p.id).first())?.state==='cancelled')bad('ملغي');await placeOrder(db,u,b)} // ألغى اليوم وبعدها دفع من رابط قديم: يرجع له المبلغ
+  try{await placeOrder(db,u,b)}
   catch(e){if(!(e instanceof Err))throw e;if(!(await q('SELECT 1 x FROM orders WHERE '+GROUP,...inGroup(p.id)).first()))to='wallet'}
-  const [r]=await db.batch([q("UPDATE payments SET state=? WHERE id=? AND state='paid'",to,p.id),q("UPDATE bookings SET state='paid' WHERE id=? AND ?='ordered'",p.id,to)]);
+  const r=await q("UPDATE payments SET state=? WHERE id=? AND state='paid'",to,p.id).run();
   if(r.meta.changes&&to==='wallet')await db.batch([q("INSERT INTO notifs(target,text,kind,at) VALUES(?,?,'info',?)",u.id,`وصل الدفع بعد إغلاق الطلب أو إلغائه، وسيُعاد إليك ${sar(p.base).toFixed(2)} ر.س.`,now),q("INSERT INTO notifs(target,text,kind,at) VALUES('staff',?,'info',?)",`مبلغ للإرجاع: ${u.name} (${u.no}) — ${sar(p.base).toFixed(2)} ر.س`,now),q("UPDATE meta SET v=v+1 WHERE k='staff_ver'"),q('UPDATE users SET ver=ver+1 WHERE id=?',u.id)]);
   return to;
-}
-
-// الأيام المحجوزة: تذكير من 6 مساء اليوم اللي قبل، وإلغاء اللي ما اندفع عند 6:00 الصباح
-async function dueBookings(db,now=Date.now()){
-  const q=(s,...a)=>db.prepare(s).bind(...a),day="CAST(substr(date,9) AS INTEGER)||'/'||CAST(substr(date,6,2) AS INTEGER)";
-  const run=async(W,a,text,kind,set)=>{
-    if(!await q(`SELECT 1 x FROM bookings WHERE ${W} LIMIT 1`,...a).first())return;
-    await db.batch([q(`INSERT INTO notifs(target,text,kind,at) SELECT user_id,replace(?,'%',${day}),?,? FROM bookings WHERE ${W}`,text,kind,now,...a),
-      q(`UPDATE users SET ver=ver+1 WHERE id IN(SELECT user_id FROM bookings WHERE ${W})`,...a),q(`UPDATE bookings SET ${set} WHERE ${W}`,...a)]);
-  };
-  await run("state='open' AND date<=?",[isoKSA(now+CUTOFF-BREAK.h*HOUR-BREAK.m*60000)],'أُلغي طلبك ليوم % لعدم الدفع قبل الساعة 6:00 صباحاً.','cancelled',"state='expired'");
-  await run("state='open' AND reminded=0 AND date<=? AND created_at<?",[isoKSA(now+6*HOUR),now-HOUR],'ادفع طلبك ليوم % قبل الساعة 6:00 صباحاً، وإلا أُلغي.','info','reminded=1');
 }
 
 // إشعار زيرو (order.paid): نتحقق من التوقيع، ثم settle يسأل زيرو نفسها. الإشعار وحده ما يأكد شيء
@@ -226,12 +216,17 @@ async function zeroHook(req,env){
 }
 
 /* ---------- shapes sent to the app ---------- */
-const userOut = u=>{const p=JSON.parse(u.prefs||'{}');return {id:u.id,role:u.role,admin:!!u.admin,rest:p.rest||'',name:u.name,identifier:u.ident,kind:u.ident.includes('@')?'email':'phone',nid:u.nid_mask,studentNo:u.no,status:u.status,mustChange:!!u.must_change,hasPw:!!u.pw,wallet:sar(u.wallet),allergies:p.allergies||[],favs:p.favs||[],createdAt:u.created_at,lastLogin:u.last_login}};
+// مستويات حساب المطعم: work يباشر طلبات اليوم بدون مبالغ، lead معه كسب اليوم والفواتير، owner تحليلات الطلبات المقفولة فقط
+const LEVELS = ['work','lead','owner'], levelOf = p=>!p.rest?'':LEVELS.includes(p.level)?p.level:'lead';
+const userOut = u=>{const p=JSON.parse(u.prefs||'{}');return {id:u.id,role:u.role,admin:!!u.admin,rest:p.rest||'',level:u.role==='staff'?levelOf(p):'',name:u.name,identifier:u.ident,kind:u.ident.includes('@')?'email':'phone',nid:u.nid_mask,studentNo:u.no,status:u.status,mustChange:!!u.must_change,hasPw:!!u.pw,wallet:sar(u.wallet),allergies:p.allergies||[],favs:p.favs||[],createdAt:u.created_at,lastLogin:u.last_login}};
 const orderOut = o=>({id:o.id,groupId:o.group_id.split('.')[0],userId:o.user_id,userName:o.user_name,studentNo:o.user_no,rest:o.rest,items:JSON.parse(o.items),subtotal:sar(o.subtotal),total:sar(o.total),discount:sar(o.subtotal-o.total),promo:o.promo,date:o.date,brk:'b1',mode:o.mode,pay:o.pay,note:o.note,status:o.status,code:o.code,createdAt:o.created_at,history:JSON.parse(o.history),rating:o.stars?{stars:o.stars,text:o.review||'',at:o.rated_at}:undefined});
+const noMoney = o=>({...o,subtotal:0,total:0,discount:0,items:o.items.map(i=>({...i,price:0}))});
 const ledgerOut = l=>({id:l.id,userId:l.user_id,userName:l.user_name,studentNo:l.user_no,amount:sar(l.amount),kind:l.kind,ref:l.ref,by:l.by_name,at:l.at,balance:l.balance==null?null:sar(l.balance)});
 const notifOut = n=>({id:String(n.id),text:n.text,kind:n.kind,at:n.at,read:!!n.read});
 const TICKET_SQL = 'SELECT t.*,u.name user_name,u.no user_no,u.ident,o.rest,o.items,o.date,o.total,o.status ostatus FROM tickets t JOIN users u ON u.id=t.user_id LEFT JOIN orders o ON o.id=t.order_id ';
-const ticketOut = t=>({id:t.id,kind:t.kind,text:t.text,status:t.status,reply:t.reply,at:t.created_at,closedAt:t.closed_at,userId:t.user_id,userName:t.user_name,studentNo:t.user_no,contact:t.ident,order:t.order_id?{id:t.order_id,rest:t.rest,items:JSON.parse(t.items),date:t.date,total:sar(t.total),status:t.ostatus}:null});
+const ticketOut = t=>({id:t.id,kind:t.kind,text:t.text,status:t.status,reply:t.reply,at:t.created_at,closedAt:t.closed_at,userId:t.user_id,userName:t.user_name,studentNo:t.user_no,contact:t.ident,rest:t.about,order:t.order_id?{id:t.order_id,rest:t.rest,items:JSON.parse(t.items),date:t.date,total:sar(t.total),status:t.ostatus}:null});
+const MSG_SQL = 'SELECT m.*,u.name user_name,u.no user_no FROM msgs m JOIN users u ON u.id=m.user_id ';
+const msgOut = m=>({id:m.id,userId:m.user_id,userName:m.user_name,studentNo:m.user_no,rest:m.rest,byRest:!!m.by_rest,text:m.text,at:m.at,read:!!m.read});
 const ORDER_SQL = 'SELECT o.*,u.name user_name,u.no user_no FROM orders o JOIN users u ON u.id=o.user_id ';
 const LEDGER_SQL = 'SELECT l.*,u.name user_name,u.no user_no FROM ledger l JOIN users u ON u.id=l.user_id ';
 
@@ -247,7 +242,6 @@ async function aggregates(db){
 export default {
   // لو الطالب دفع وقفل الصفحة: نراجع الدفعات المفتوحة كل دقيقتين
   async scheduled(ev,env){
-    try{await dueBookings(env.DB)}catch(e){console.error('bookings:',e.message)}
     if(!env.ZERO_KEY)return;
     const l=await env.DB.prepare("SELECT * FROM payments WHERE state IN('open','paid') AND created_at>? ORDER BY checked_at LIMIT 8").bind(Date.now()-3*DAY).all();
     for(const p of l.results)try{await settle(env,p)}catch(e){console.error('settle:',p.id,e.message)}
@@ -370,25 +364,25 @@ async function route(req,env){
   const th=/^[0-9a-f]{64}$/.test(token)?await sha(token):'';
   const me=th&&await q('SELECT u.*,s.started_at,s.expires_at,s.device FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires_at>?',th,now).first();
   if(!me||me.status==='blocked')bad('انتهت الجلسة. سجّل الدخول مجدداً.',401);
-  const isStaff=me.role==='staff',mine=isStaff?JSON.parse(me.prefs||'{}').rest||'':'';
+  const isStaff=me.role==='staff',prefs=JSON.parse(me.prefs||'{}'),mine=isStaff?prefs.rest||'':'',level=isStaff?levelOf(prefs):'';
   // حساب المطعم (mine) يشوف طلبات مطعمه وإشعاراته فقط. المشرف العام mine='' يشوف الكل
-  const target=!isStaff?me.id:mine?'staff:'+mine:'staff',tgt=isStaff&&!mine?"(target='staff' OR target LIKE 'staff:%')":'target=?',tArg=isStaff&&!mine?[]:[target];
+  const target=!isStaff?me.id:mine?'staff:'+mine:'staff',tgt=isStaff&&!mine?"(target='staff' OR target LIKE 'staff:%') AND kind<>'chat'":'target=?'+({work:" AND kind<>'info'",owner:" AND kind='info'"}[level]||''),tArg=isStaff&&!mine?[]:[target];
 
   if(at('GET','/state')){
     const sv=isStaff?(await q("SELECT v FROM meta WHERE k='staff_ver'").first()).v:0,ver=`${me.id}.${me.ver}.${sv}.${isoKSA(now)}.${isStaff?cutAt(now)/6e4:0}.${+zeroOn(env)}`;
     if(url.searchParams.get('v')===ver)return {ver,same:true};
-    const [orders,notifs,ledger,sessions,users,stats,pays,tickets,plan]=await Promise.all([
-      isStaff?q(ORDER_SQL+"WHERE o.date>=? AND (?='' OR o.rest=?) ORDER BY o.created_at LIMIT 3000",isoKSA(now-7*DAY),mine,mine).all():q(ORDER_SQL+'WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 200',me.id).all(),
+    const [orders,notifs,ledger,sessions,users,stats,pays,tickets,msgs]=await Promise.all([
+      level==='owner'?{results:[]}:isStaff?q(ORDER_SQL+"WHERE o.date BETWEEN ? AND ? AND (?='' OR o.rest=?) ORDER BY o.created_at LIMIT 3000",mine?isoKSA(now):isoKSA(now-7*DAY),level==='work'?isoKSA(now):'9999',mine,mine).all():q(ORDER_SQL+'WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 200',me.id).all(),
       q(`SELECT * FROM notifs WHERE ${tgt} ORDER BY id DESC LIMIT 40`,...tArg).all(),
       isStaff&&!mine?q(LEDGER_SQL+"WHERE l.kind='withdraw' ORDER BY l.id DESC LIMIT 200").all():{results:[]},
       q('SELECT * FROM sessions WHERE user_id=? AND expires_at>?',me.id,now).all(),
       isStaff&&!mine?q("SELECT * FROM users WHERE role='student' OR ?=1 ORDER BY name",me.admin).all():{results:[]},
-      isStaff?q("SELECT date,rest,status,pay,COUNT(*) n,SUM(total) t FROM orders WHERE date BETWEEN ? AND ? AND status<>'cancelled' AND (?='' OR rest=?) GROUP BY date,rest,status,pay",isoKSA(now-29*DAY),isoKSA(now),mine,mine).all():{results:[]},
+      isStaff&&(!mine||level==='lead')?q("SELECT date,rest,status,pay,COUNT(*) n,SUM(total) t FROM orders WHERE date BETWEEN ? AND ? AND status<>'cancelled' AND (?='' OR rest=?) GROUP BY date,rest,status,pay",isoKSA(mine?now:now-29*DAY),isoKSA(now),mine,mine).all():{results:[]},
       isStaff?{results:[]}:q("SELECT id,base,charge,paid_at FROM payments WHERE user_id=? AND state IN('paid','ordered') ORDER BY created_at DESC LIMIT 200",me.id).all(),
       isStaff?me.admin?q(TICKET_SQL+"ORDER BY t.status='open' DESC,t.created_at DESC LIMIT 200").all():{results:[]}:q(TICKET_SQL+'WHERE t.user_id=? ORDER BY t.created_at DESC LIMIT 50',me.id).all(),
-      isStaff?{results:[]}:q("SELECT id,date,items FROM bookings WHERE user_id=? AND state='open' AND date>? ORDER BY date,created_at LIMIT 60",me.id,isoKSA(now+CUTOFF-BREAK.h*HOUR-BREAK.m*60000)).all()]);
+      !isStaff?q(MSG_SQL+'WHERE m.user_id=? AND m.at>? ORDER BY m.at DESC LIMIT 300',me.id,now-30*DAY).all():level==='owner'||!mine&&!me.admin?{results:[]}:q(MSG_SQL+"WHERE m.at>? AND (?='' OR m.rest=?) ORDER BY m.at DESC LIMIT 1000",now-30*DAY,mine,mine).all()]);
     const a=await aggregates(db);
-    return {ver,plan:plan.results.map(b=>({...b,items:JSON.parse(b.items)})),tickets:tickets.results.map(ticketOut),email:mailOn(env),online:zeroOn(env),pays:Object.fromEntries(pays.results.map(p=>[p.id,{fee:sar(paidBy(p.charge)-p.base),at:p.paid_at}])),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(orderOut),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
+    return {ver,tickets:tickets.results.map(ticketOut),msgs:msgs.results.reverse().map(msgOut),email:mailOn(env),online:zeroOn(env),pays:Object.fromEntries(pays.results.map(p=>[p.id,{fee:sar(paidBy(p.charge)-p.base),at:p.paid_at}])),me:userOut(me),users:users.results.map(userOut),orders:orders.results.map(o=>level==='work'?noMoney(orderOut(o)):orderOut(o)),notifs:notifs.results.map(notifOut),ledger:ledger.results.map(ledgerOut),
       sessions:sessions.results.map(s=>({id:s.hash.slice(0,16),current:s.hash===th,startedAt:s.started_at,expiresAt:s.expires_at,device:s.device})),pop:a.pop,ratings:a.ratings,stats:stats.results.map(x=>({...x,t:sar(x.t)}))};
   }
   if(at('POST','/logout')){await q('DELETE FROM sessions WHERE hash=?',th).run();return {ok:true}}
@@ -412,19 +406,20 @@ async function route(req,env){
   }
   if(at('POST','/profile')){
     const list=(v,ok)=>[...new Set(Array.isArray(v)?v:[])].filter(x=>ok.includes(x));
-    await q('UPDATE users SET prefs=?,ver=ver+1 WHERE id=?',JSON.stringify({...(mine?{rest:mine}:{}),allergies:list(body.allergies,['gluten','dairy','egg','nuts','sesame','fish']),favs:list(body.favs,Object.keys(REST))}),me.id).run();
+    await q('UPDATE users SET prefs=?,ver=ver+1 WHERE id=?',JSON.stringify({...(mine?{rest:mine,level}:{}),allergies:list(body.allergies,['gluten','dairy','egg','nuts','sesame','fish']),favs:list(body.favs,Object.keys(REST))}),me.id).run();
     return {ok:true};
   }
   if(me.must_change)bad('غيّر كلمة المرور المؤقتة أولاً.',403);
 
   // تقرير فترة يحددها المطعم أو المشرف. by=made: بوقت الطلب (من وإلى بالملي ثانية)، by=pickup: بيوم الاستلام
   if(isStaff&&at('GET','/report')){
+    if(mine&&level!=='owner')bad('غير مصرّح.',403);
     const g=k=>url.searchParams.get(k)||'',day=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v)),made=g('by')==='made',rest=mine||g('rest');
     let from=g('from'),to=g('to');
     if(made){from=/^\d{13}$/.test(from)?+from:0;to=/^\d{13}$/.test(to)?+to:0;if(!from||!to)bad('حدد الفترة.')}else if(!day(from)||!day(to))bad('حدد الفترة.');
     if(from>to)bad('يجب أن تكون البداية قبل النهاية.');
     if(rest&&!Object.hasOwn(REST,rest))bad('اختر المطعم.');
-    const W=`WHERE o.${made?'created_at':'date'} BETWEEN ? AND ? AND o.status<>'cancelled' AND (?='' OR o.rest=?)`,a=[from,to,rest,rest];
+    const W=`WHERE o.${made?'created_at':'date'} BETWEEN ? AND ? AND ${level==='owner'?"o.status='delivered'":"o.status<>'cancelled'"} AND (?='' OR o.rest=?)`,a=[from,to,rest,rest];
     const [sums,top,list]=await Promise.all([
       q(`SELECT ${made?`date(o.created_at/1000+${KSA/1000},'unixepoch')`:'o.date'} d,o.status s,COUNT(*) n,SUM(o.total) t FROM orders o ${W} GROUP BY 1,2`,...a).all(),
       q(`SELECT json_extract(i.value,'$.id') id,SUM(json_extract(i.value,'$.qty')) q FROM orders o,json_each(o.items) i ${W} GROUP BY 1 ORDER BY 2 DESC LIMIT 5`,...a).all(),
@@ -432,31 +427,34 @@ async function route(req,env){
     return {sums:sums.results.map(x=>({...x,t:sar(x.t)})),top:top.results,list:list.results.map(orderOut)};
   }
 
+  /* ---------- دردشة الطالب مع المطعم ---------- */
+  // الطالب يبدأ، والمطعم يرد على من راسله فقط. المالك والإدارة ما يرسلون
+  if(at('POST','/chat')||at('POST','/chat/read')){
+    if(isStaff&&(!mine||level==='owner'))bad('غير مصرّح.',403);
+    const rest=isStaff?mine:String(body.rest||''),uid=isStaff?String(body.user||''):me.id;
+    if(!Object.hasOwn(REST,rest))bad('اختر المطعم.');
+    if(isStaff&&!await q('SELECT 1 x FROM msgs WHERE user_id=? AND rest=? LIMIT 1',uid,rest).first())bad('المحادثة غير موجودة.',404);
+    if(path==='/chat/read'){
+      const r=await q('UPDATE msgs SET read=1 WHERE user_id=? AND rest=? AND by_rest=? AND read=0',uid,rest,+!isStaff).run();
+      if(r.meta.changes)await db.batch([staffVer(),userVer(uid)]);return {ok:true};
+    }
+    const id=String(body.ref||''),text=str(body.text,1,500,'اكتب رسالتك.');if(!/^[a-z0-9]{8,40}$/.test(id))bad('طلب غير صالح.');
+    if(await q('SELECT 1 x FROM msgs WHERE id=? AND by_id=?',id,me.id).first())return {ok:true};
+    await hit('chat:'+me.id,isStaff?120:20,10*60000,'أرسلت رسائل كثيرة. حاول بعد % دقيقة.');
+    // إشعار واحد للرسائل المتتالية، حتى تُقرأ
+    await db.batch([
+      q("INSERT INTO notifs(target,text,kind,at) SELECT ?1,?2,'chat',?3 WHERE NOT EXISTS(SELECT 1 FROM msgs WHERE user_id=?4 AND rest=?5 AND by_rest=?6 AND read=0)",isStaff?uid:'staff:'+rest,isStaff?`رسالة جديدة من ${REST[rest].name}`:`رسالة جديدة من ${me.name}`,now,uid,rest,+isStaff),
+      q('INSERT INTO msgs(id,user_id,rest,by_rest,by_id,text,at) VALUES(?,?,?,?,?,?,?)',id,uid,rest,+isStaff,me.id,text,now),staffVer(),userVer(uid)]);
+    return {ok:true};
+  }
+
   /* ---------- student ---------- */
   if(!isStaff){
+    if(at('POST','/plan'))bad('كل طلب ليوم واحد. حدّث الصفحة.',409); // صفحة قديمة مفتوحة
     if(at('POST','/orders'))bad('حدّث الصفحة، فالدفع أصبح إلكترونياً فقط.',409);
-    // حجز أكثر من يوم: ينحفظ كل يوم لحاله بدون دفع
-    if(at('POST','/plan')){
-      const g=String(body.ref||'');if(!/^[a-z0-9]{8,36}$/.test(g))bad('طلب غير صالح.');
-      const {P}=quote(me,body),items=JSON.stringify(body.items),mine=()=>q("SELECT COUNT(*) n FROM bookings WHERE user_id=? AND id>=? AND id<?",me.id,g+'d',g+'e').first();
-      if((await mine()).n)return {ok:true,n:P.dates.length};
-      if((await q("SELECT COUNT(*) n FROM bookings WHERE user_id=? AND state='open'",me.id).first()).n+P.dates.length>60)bad('لديك أيام كثيرة غير مدفوعة. ادفعها أو ألغها أولاً.',409);
-      await hit('plan:'+me.id,20,HOUR,'محاولات كثيرة. حاول بعد % دقيقة.');
-      await db.batch([q("INSERT OR IGNORE INTO bookings(id,user_id,date,items,created_at) SELECT ?||'d'||key,?,value,?,? FROM json_each(?)",g,me.id,items,now,JSON.stringify(P.dates)),userVer(me.id)]);
-      if((await mine()).n!==P.dates.length)bad('طلب غير صالح.');
-      return {ok:true,n:P.dates.length};
-    }
-    if(at('POST','/plan/cancel')){
-      const id=String(body.id||''),r=await q("UPDATE bookings SET state='cancelled' WHERE id=? AND user_id=? AND state='open' AND NOT EXISTS(SELECT 1 FROM payments p WHERE p.id=bookings.id AND p.state<>'open')",id,me.id).run();
-      if(!r.meta.changes)bad('هذا اليوم مدفوع أو ملغي من قبل.',409);
-      await userVer(me.id).run();return {ok:true};
-    }
     if(at('POST','/pay')){
-      if(body.booking){
-        const k=await q('SELECT * FROM bookings WHERE id=? AND user_id=?',String(body.booking),me.id).first()||bad('الطلب غير موجود.',404);
-        if(k.state!=='open'||breakAt(k.date)-now<=CUTOFF)bad(k.state==='paid'?'هذا اليوم مدفوع.':'انتهى وقت الدفع لهذا اليوم.',409);
-        body={group:k.id,items:JSON.parse(k.items),mode:'monthly',dates:[k.date],total:body.total};
-      }else if(Array.isArray(body.dates)&&body.dates.length>1)bad('يُدفع كل يوم على حدة. حدّث الصفحة.',409);
+      // كل يوم طلب ودفعة وفاتورة لحاله
+      if(body.booking||(Array.isArray(body.dates)&&body.dates.length>1))bad('كل طلب ليوم واحد. حدّث الصفحة.',409);
       if(!zeroOn(env))bad('الدفع الإلكتروني غير متاح الآن.',503);
       const gid=group(body),old=await q('SELECT * FROM payments WHERE id=?',gid).first();
       if(old)return old.user_id===me.id?{url:old.url,charge:sar(paidBy(old.charge)),state:old.state}:bad('طلب غير صالح.');
@@ -478,8 +476,8 @@ async function route(req,env){
     }
     if(at('POST','/orders/cancel')){
       const id=str(body.id,5,20,'طلب غير صحيح.');
-      // المطعم يجهّز من بعد الإقفال ويستحق مبلغه، فما ينلغي الطلب بعد 6:00 صباح يومه
-      const o=await q('SELECT date FROM orders WHERE id=? AND user_id=?',id,me.id).first();if(o&&breakAt(o.date)-now<=CUTOFF)bad('انتهى وقت الإلغاء. آخر موعد الساعة 6:00 من صباح يوم الاستلام.',409);
+      // المطعم يجهّز من بعد الإقفال ويستحق مبلغه، فما ينلغي الطلب بعد وقت إقفال المطعم
+      const o=await q('SELECT date,rest FROM orders WHERE id=? AND user_id=?',id,me.id).first();if(o&&breakAt(o.date)-now<=cutoff([o.rest]))bad(`انتهى وقت الإلغاء. آخر موعد الساعة ${REST[o.rest].close} من صباح يوم الاستلام.`,409);
       // الاسترداد مشروط بأن الإلغاء تم فعلاً، وسطر ledger الفريد يمنع تكراره.
       const r=await db.batch([
         q("UPDATE orders SET status='cancelled',history=json_insert(history,'$[#]',json_object('s','cancelled','at',?,'by','student')) WHERE id=? AND user_id=? AND status='pending'",now,id,me.id),
@@ -496,15 +494,16 @@ async function route(req,env){
     if(at('POST','/tickets')){
       const id=String(body.ref||''),kind=body.kind,text=str(body.text,3,500,'اكتب التفاصيل.'),oid=body.order?str(body.order,5,20,'طلب غير صحيح.'):null;
       if(!/^[a-z0-9]{8,40}$/.test(id)||!['complaint','refund'].includes(kind))bad('طلب غير صالح.');
+      const about=String(body.rest||'');if(about&&!Object.hasOwn(REST,about))bad('اختر المطعم.');
       if(await q('SELECT 1 x FROM tickets WHERE id=? AND user_id=?',id,me.id).first())return {ok:true};
-      const o=oid&&(await q('SELECT status,date,total FROM orders WHERE id=? AND user_id=?',oid,me.id).first()||bad('الطلب غير موجود.',404));
+      const o=oid&&(await q('SELECT status,date,total,rest FROM orders WHERE id=? AND user_id=?',oid,me.id).first()||bad('الطلب غير موجود.',404));
       if(kind==='refund'){
         if(!o)bad('اختر الطلب.');if(o.status==='cancelled')bad('هذا الطلب ملغي من قبل.',409);if(!o.total)bad('لا يوجد مبلغ على هذا الطلب.',409);
-        if(o.status==='pending'&&breakAt(o.date)-now>CUTOFF)bad('يمكنك إلغاء هذا الطلب الآن من «طلباتي»، وسيُعاد إليك مبلغه.',409);
+        if(o.status==='pending'&&breakAt(o.date)-now>cutoff([o.rest]))bad('يمكنك إلغاء هذا الطلب الآن من «طلباتي»، وسيُعاد إليك مبلغه.',409);
         if(await q("SELECT 1 x FROM tickets WHERE order_id=? AND kind='refund'",oid).first())bad('أرسلت طلب استرداد لهذا الطلب من قبل.',409);
       }
       await hit('ticket:'+me.id,6,HOUR,'أرسلت رسائل كثيرة. حاول بعد % دقيقة.');
-      try{await db.batch([q('INSERT INTO tickets(id,user_id,kind,order_id,text,created_at) VALUES(?,?,?,?,?,?)',id,me.id,kind,oid,text,now),notify('staff',`${kind==='refund'?'طلب استرداد':'شكوى جديدة'} من ${me.name} (${me.no})`,'info'),staffVer(),userVer(me.id)])}
+      try{await db.batch([q('INSERT INTO tickets(id,user_id,kind,order_id,text,created_at,about) VALUES(?,?,?,?,?,?,?)',id,me.id,kind,oid,text,now,about),notify('staff',`${kind==='refund'?'طلب استرداد':'شكوى جديدة'} من ${me.name} (${me.no})`,'info'),staffVer(),userVer(me.id)])}
       catch(e){if(/UNIQUE/.test(e.message))bad('أرسلت طلب استرداد لهذا الطلب من قبل.',409);throw e}
       return {ok:true};
     }
@@ -520,13 +519,14 @@ async function route(req,env){
   }
 
   /* ---------- staff ---------- */
+  if(level==='owner')bad('غير مصرّح.',403); // يشوف التحليلات فقط
   if(at('POST','/orders/status')){
     const FROM={preparing:'pending',ready:'preparing',delivered:'ready'},to=body.to;if(!Object.hasOwn(FROM,to))bad('حالة غير صحيحة.');
     const ids=[...new Set(Array.isArray(body.ids)?body.ids:[])].slice(0,40);let done=0;
     for(const id of ids){
-      const r=await q("UPDATE orders SET status=?,history=json_insert(history,'$[#]',json_object('s',?,'at',?,'by',?)) WHERE id=? AND status=? AND (?='' OR rest=?) RETURNING user_id,code",to,to,now,me.name,String(id),FROM[to],mine,mine).first();
+      const r=await q("UPDATE orders SET status=?,history=json_insert(history,'$[#]',json_object('s',?,'at',?,'by',?)) WHERE id=? AND status=? AND (?='' OR rest=?) RETURNING user_id,code,rest",to,to,now,me.name,String(id),FROM[to],mine,mine).first();
       if(!r)continue;done++;
-      await db.batch([notify(r.user_id,{preparing:`بدأ تحضير طلبك ${id} 👨‍🍳`,ready:`طلبك ${id} جاهز للاستلام! اعرض رمز ${r.code} عند البوفية ✅`,delivered:`تم تسليم طلبك ${id}. بالعافية 🍽️`}[to],to),userVer(r.user_id)]);
+      await db.batch([notify(r.user_id,{preparing:`طلبك ${id} قيد التحضير، ويجهز خلال ${REST[r.rest].prep} دقائق 👨‍🍳`,ready:`تم إنهاء طلبك ${id} وهو جاهز للاستلام. اعرض رمز ${r.code} عند البوفية ✅`,delivered:`تم تسليم طلبك ${id}. بالعافية 🍽️`}[to],to),userVer(r.user_id)]);
     }
     if(done)await staffVer().run();
     return {ok:true,done};
@@ -663,7 +663,12 @@ async function route(req,env){
     if(!r.meta.changes)bad('لا يمكن حذف إلا آخر تحويل للمطعم.',409);
     await db.batch([log(me.id,'payout-undo',id),staffVer()]);return {ok:true};
   }
-  if(at('POST','/staff')){const rest=String(body.rest||'');if(rest&&!Object.hasOwn(REST,rest))bad('اختر المطعم.');const u=await makeUser({role:'staff',name:str(body.name,3,60,'اكتب الاسم الكامل.'),id:ident(body.ident),status:'active',...firstPw(ident(body.ident))});await db.batch([...(rest?[q('UPDATE users SET prefs=? WHERE id=?',JSON.stringify({rest}),u.id)]:[]),log(me.id,'add-staff',u.id),staffVer()]);return {ok:true}}
+  if(at('POST','/staff')){const rest=String(body.rest||'');const level=rest?body.level||'lead':'';if(rest&&!Object.hasOwn(REST,rest))bad('اختر المطعم.');if(rest&&!LEVELS.includes(level))bad('اختر الصلاحية.');const u=await makeUser({role:'staff',name:str(body.name,3,60,'اكتب الاسم الكامل.'),id:ident(body.ident),status:'active',...firstPw(ident(body.ident))});await db.batch([...(rest?[q('UPDATE users SET prefs=? WHERE id=?',JSON.stringify({rest,level}),u.id)]:[]),log(me.id,'add-staff',u.id),staffVer()]);return {ok:true}}
+  if(at('POST','/staff/level')){
+    if(!LEVELS.includes(body.level))bad('اختر الصلاحية.');
+    const r=await q("UPDATE users SET prefs=json_set(prefs,'$.level',?),ver=ver+1 WHERE id=? AND role='staff' AND admin=0 AND json_extract(prefs,'$.rest')<>''",body.level,String(body.id||'')).run();if(!r.meta.changes)bad('الحساب غير موجود.',404);
+    await db.batch([log(me.id,'staff-level-'+body.level,body.id),staffVer()]);return {ok:true};
+  }
   if(at('POST','/staff/status')){
     if(body.id===me.id||!['active','blocked'].includes(body.status))bad('غير مصرّح.',403);
     const r=await q("UPDATE users SET status=? WHERE id=? AND role='staff'",body.status,String(body.id||'')).run();if(!r.meta.changes)bad('الحساب غير موجود.',404);

@@ -252,14 +252,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .dcell.on b{color:var(--pri)}
 .dcell.sel{border-color:var(--green);background:rgba(16,185,129,.08)}
 .dcell.off{opacity:.4}
-.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.modes button{padding:10px 4px;border-radius:14px;border:1.5px solid var(--border);background:var(--elev);display:grid;gap:2px;justify-items:center;font-size:14px}
-.modes small{font-size:11.5px;color:var(--muted)}
-.modes button.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 10%,transparent);color:var(--pri)}
-.modes button:disabled{opacity:.45;cursor:not-allowed}
-.days7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
-.days7 .dcell{min-width:0;width:auto;padding:8px 2px}.days7 .dcell:disabled{cursor:not-allowed}
-@media (max-width:760px){.modes b{font-size:12.5px}.days7{gap:4px}.days7 .dcell small{font-size:9.5px}}
+.days5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}.days5 .dcell{min-width:0;width:auto}
 .wdays{display:flex;gap:8px;flex-wrap:wrap}
 .wday{padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--elev);font-weight:600;font-size:13.5px;display:flex;gap:6px;align-items:center}
 .wday.on{border-color:var(--pri);color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,transparent)}
@@ -335,6 +328,17 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .step{display:flex;flex-direction:column;gap:7px;font-size:12.5px;font-weight:600;color:var(--muted)}
 .step .bar{height:6px;border-radius:9px;background:var(--soft);overflow:hidden;position:relative}
+.step small{font-size:11px;font-weight:500;color:var(--muted);min-height:1.3em}
+.etab{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.etab small{display:block;font-size:12px;color:var(--muted);margin-top:2px}.etab.on{background:rgba(255,152,0,.14)}.etab.ok{background:rgba(16,185,129,.14)}.etat{font-size:20px}
+.talk{display:grid;grid-template-columns:1fr 1fr;gap:12px}.talk button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;color:var(--text);position:relative}.talk .ic{color:var(--pri)}
+.chat{display:flex;flex-direction:column;min-height:min(520px,calc(100dvh - 330px));padding:16px}.chat-l{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
+.msg{max-width:82%;padding:10px 14px;border-radius:16px;background:var(--soft);align-self:flex-end;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}.msg small{display:block;font-size:11px;color:var(--muted)}
+.msg.me{align-self:flex-start;background:color-mix(in srgb,var(--pri) 13%,var(--card))}.chat-d{align-self:center;font-size:12px;color:var(--muted);margin:8px 0 2px}
+.chat-in{display:flex;gap:8px;margin-top:14px;align-items:flex-end}.chat-in textarea{flex:1;min-height:48px;max-height:120px;resize:none}
+.lv-pick{display:grid;gap:8px}.lv-pick label{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--border);border-radius:14px;cursor:pointer;margin:0}
+.lv-pick input{accent-color:var(--pri);width:18px;height:18px;flex:none}.lv-pick small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}.lv-pick label:has(input:checked){border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,transparent)}
+.staff-r{flex-wrap:wrap}.staff-r .grow{min-width:200px}@media (max-width:600px){.staff-r .grow{flex-basis:100%}}
 .step.done .bar{background:var(--green)}
 .step.cur .bar{background:var(--amber)}
 .step.cur.ready .bar{background:var(--green)}
@@ -360,7 +364,6 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .dash-pay{display:flex;gap:8px;flex-wrap:wrap}.dash-pay span{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 13px;font-size:13px}.dash-pay b{margin-inline-start:6px;font-size:14.5px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
 .help-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.help-two button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;color:var(--text)}.help-two .ic{color:var(--pri)}.tix{padding:15px 0;border-bottom:1px solid var(--border)}.tix:last-child{border:0}.tix-t{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.tix-r{background:var(--soft);border-radius:12px;padding:10px 13px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}@media (max-width:420px){.help-two{gap:9px}}
-.unp{margin-bottom:18px}.unp-r{padding:15px 0;border-bottom:1px solid var(--border)}.unp-r:last-child{border:0;padding-bottom:0}
 .lock-cd{position:relative;z-index:1}.lock-cd span{display:block;font-size:13.5px;color:#D6D1CB}.lock-cd b{display:block;font-size:30px;line-height:1.3;letter-spacing:-.02em;direction:ltr;text-align:right}.lock-p{padding:16px 20px;margin-bottom:14px}
 .kpis.k5{grid-template-columns:repeat(5,1fr)}@media (max-width:1100px){.kpis.k5{grid-template-columns:1fr 1fr}.kpis.k5 .kpi:first-child{grid-column:1/-1}}
 .kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px 17px}
@@ -383,6 +386,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .stat .sv{font:800 28px var(--mono);margin-top:6px;direction:ltr;text-align:right}
 .stat .ss{font-size:12px;color:var(--muted);margin-top:2px}
 .stat.hl{background:var(--card)}
+@media (max-width:600px){div:has(>.stat){grid-template-columns:1fr 1fr!important;gap:10px}.stat{padding:12px 14px}.stat .sv{font-size:22px;margin-top:2px}}
 .stat.hl .sv{color:var(--green)}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl th{text-align:right;font-weight:600;color:var(--muted);font-size:12.5px;padding:9px 10px;border-bottom:1px solid var(--border)}
@@ -577,9 +581,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=39"></script>
-<script src="menu.js?v=39"></script>
-<script src="logo.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="menu.js?v=40"></script>
+<script src="logo.js?v=40"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -588,7 +592,7 @@ const K = {users:'ec.users',orders:'ec.orders',sessions:'ec.sessions',carts:'ec.
 // رابط خادم الحسابات والطلبات (مجلد server). وهو فارغ تبقى البيانات على الجهاز نفسه.
 const API = window.EC_API || '';
 const BREAKS = new Proxy({ b1:{name:'الفسحة',time:'08:30'} },{get:(o,k)=>typeof k==='string'?(o[k]||o.b1):o[k]});
-const CUTOFF_MIN = 150, OTP_TTL = 60, OTP_MAX = 5, SESSION_HOURS = 12, WASTE_BASELINE = 0.25;
+const OTP_TTL = 60, OTP_MAX = 5, SESSION_HOURS = 12, WASTE_BASELINE = 0.25;
 const DAY_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const ALLERGENS = {gluten:'جلوتين',dairy:'ألبان',egg:'بيض',nuts:'مكسرات',sesame:'سمسم',fish:'أسماك'};
@@ -601,7 +605,6 @@ const mby = id=>MENU_BY[id]||{id,name:'صنف لم يعد متوفراً',emoji:
 const TYPES = {all:['🍽️','الكل'],drink:['☕','مشروبات'],breakfast:['🍳','فطور'],sandwich:['🥖','ساندويتشات'],snack:['🍟','جانبية'],sweet:['🍩','حلا'],fit:['🥗','صحي']};
 const inType = (m,t)=>t==='all'||(m.type===t||(t==='fit'&&m.tag==='fit'));
 const {paySend,payTotal} = EC_MENU;
-const MODES = [['today','اليوم'],['tomorrow','غداً'],['weekly','هذا الأسبوع'],['monthly','خلال الشهر']];
 const STATUS = {
   pending:{ar:'قيد الانتظار',code:'queued',key:'order_queued',cls:'st-pending'},
   preparing:{ar:'قيد التحضير',code:'prep',key:'order_in_preparation',cls:'st-prep'},
@@ -610,7 +613,7 @@ const STATUS = {
   cancelled:{ar:'ملغي',code:'void',key:'order_cancelled',cls:'st-void'}
 };
 const FLOW = ['pending','preparing','ready'];
-const NAV_AR = {home:'الرئيسية',menu:'الطلب',orders:'طلباتي',history:'السجل',account:'الحساب',queue:'الطلبات',prep:'التجهيز',dash:'اللوحة',students:'الطلاب'};
+const NAV_AR = {chats:'المحادثات',stats:'التحليلات',bills:'الفواتير',home:'الرئيسية',menu:'الطلب',orders:'طلباتي',history:'السجل',account:'الحساب',queue:'الطلبات',prep:'التجهيز',dash:'اللوحة',students:'الطلاب'};
 
 /* ================= Utils ================= */
 const $ = (s,r=document)=>r.querySelector(s);
@@ -636,7 +639,11 @@ const rnd = n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]
 const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const plural = (n,one,two,many)=> n===1?one:n===2?two:`${n} ${many}`;
 function breakDT(date,brk){const d=parseISO(date);const [h,m]=BREAKS[brk].time.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()}
-function orderable(date,brk){return breakDT(date,brk)-Date.now()>CUTOFF_MIN*60000}
+// كم دقيقة قبل الفسحة يقفل كل مطعم. السلة المشتركة تمشي على الأبكر، وبدون مطعم: آخر مطعم يقفل
+const closeMin=k=>{const [h,m]=REST[k].close.split(':').map(Number);return 510-h*60-m};
+const cutMin=ks=>ks&&ks.length?Math.max(...ks.map(closeMin)):Math.min(...Object.keys(REST).map(closeMin));
+const closeText=ks=>{const m=510-cutMin(ks);return `${Math.floor(m/60)}:${pad(m%60)}`};
+function orderable(date,brk,ks){return breakDT(date,brk)-Date.now()>cutMin(ks)*60000}
 function isSchoolDay(d){return d.getDay()<=4}
 function schoolDays(n,brk,requireOrderable=true){
   const out=[];const d=new Date();d.setHours(0,0,0,0);let g=0;
@@ -894,7 +901,7 @@ function authForm(){
   return `<h2>تسجيل الدخول</h2><p class="lead">سنرسل رمز تحقق مؤقتاً لمرة واحدة إلى جوالك أو بريدك المدرسي.</p>
   <div class="lbl">نوع الحساب</div>
   <div class="role-pick">
-    <button class="${A.role==='student'?'on':''}" data-a="role" data-v="student"><span class="ri">${ic('user',20)}</span><span><b>طالب</b><small>طلب وجدولة الوجبات</small></span></button>
+    <button class="${A.role==='student'?'on':''}" data-a="role" data-v="student"><span class="ri">${ic('user',20)}</span><span><b>طالب</b><small>طلب الوجبات</small></span></button>
     <button class="${A.role==='staff'?'on':''}" data-a="role" data-v="staff"><span class="ri">${ic('chef',20)}</span><span><b>مشرف بوفية</b><small>إدارة التجهيز والتسليم</small></span></button>
   </div>
   <div class="field mt16"><label for="f-ident">رقم الجوال أو البريد المدرسي</label>
@@ -921,14 +928,13 @@ function otpForm(){
 }
 
 /* ================= Cart & schedule ================= */
-function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},mode:'',picks:[],brk:'b1'};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';delete c.pay;delete c.note;delete c.promo;
-  if(!Array.isArray(c.picks))c.picks=[];if(!MODES.some(m=>m[0]===c.mode)||(DAY1[c.mode]!=null&&!canPick(dayAt(DAY1[c.mode]))))c.mode=canPick(dayAt(0))?'today':canPick(dayAt(1))?'tomorrow':'weekly';return c}
-const DAY1={today:0,tomorrow:1};
+function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},day:'',brk:'b1'};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';delete c.pay;delete c.note;delete c.promo;delete c.mode;delete c.picks;
+  const l=openDays(cartRests(c));if(!l.includes(c.day))c.day=l[0]||'';return c}
 function dayAt(n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return iso(d)}
-function canPick(s){return isSchoolDay(parseISO(s))&&orderable(s,'b1')}
-function windowDays(c){return Array.from({length:c.mode==='weekly'?7:30},(_,i)=>dayAt(i))}
-function scheduledDates(c){return DAY1[c.mode]!=null?[dayAt(DAY1[c.mode])].filter(canPick):windowDays(c).filter(s=>c.picks.includes(s)&&canPick(s))}
-const orderMode=c=>DAY1[c.mode]!=null?'daily':c.mode;
+function canPick(s,ks){return isSchoolDay(parseISO(s))&&orderable(s,'b1',ks)}
+// كل طلب ليوم واحد: يختار من أقرب 5 أيام دراسية، وكل يوم له طلب ودفعة وفاتورة
+function openDays(ks){return Array.from({length:14},(_,i)=>dayAt(i)).filter(s=>canPick(s,ks)).slice(0,5)}
+function scheduledDates(c){return c.day&&canPick(c.day,cartRests(c))?[c.day]:[]}
 function optChoice(id,code){const o=OPTS[id];return o?(o.c.find(x=>x[0]===(code||''))||o.c[0]):null}
 function cartLines(c){return Object.entries(c.items).map(([key,q])=>{const [id,code='']=key.split('|');const m=MENU_BY[id];if(!m||q<=0)return null;const ch=optChoice(id,code);const on=!!(code&&ch&&ch[0]===code);
   return {...m,key,code,opt:on?ch[1]:'',name:m.name+(on?` · ${ch[1]}`:''),price:r2(m.price+(on?ch[2]:0)),kcal:on?addK(m.kcal,ch[3]):m.kcal,qty:q}}).filter(Boolean)}
@@ -953,16 +959,16 @@ function confirmOrder(){
   mutate(()=>{
     const u=me();const c=getCart(u);const P=priceCart(u,c);
     if(!P.lines.length){res={err:'السلة فارغة، أضف صنفاً واحداً على الأقل.'};return}
-    if(!P.dates.length){res={err:'اختر يوم استلام واحد على الأقل.'};return}
+    if(!P.dates.length){res={err:'اختر يوم الاستلام.'};return}
     placeOrder(u,snapCart(c,P));
     c.items={};
     res={ok:true,n:P.dates.length,total:P.total};
   });
   if(res.err){UI.cartErr=res.err;rerender();toast(res.err,'error',4200);return}
   UI.cartErr='';UI.view='orders';sessionStorage.setItem(K.view,'orders');rerender();window.scrollTo({top:0});
-  toast(`تم تأكيد ${res.n>1?res.n+' طلبات مجدولة':'طلبك'} بإجمالي ${money(res.total)} — رمز الاستلام جاهز`);
+  toast(`تم تأكيد طلبك بإجمالي ${money(res.total)} — رمز الاستلام جاهز`);
 }
-function snapCart(c,P){return {brk:c.brk,mode:orderMode(c),dates:P.dates,per:P.per,total:P.total,
+function snapCart(c,P){return {brk:c.brk,mode:'daily',dates:P.dates,per:P.per,total:P.total,
   items:P.lines.map(l=>({id:l.id,key:l.key,name:l.name,emoji:l.emoji,qty:l.qty,price:l.price,kcal:l.kcal}))}}
 function placeOrder(u,q){
     const groupId=uid(),now=Date.now(),n=q.dates.length,net=k=>q.items.filter(i=>MENU_BY[i.id].cat===k).reduce((a,i)=>a+i.price*i.qty,0),ks=[...new Set(q.items.map(i=>MENU_BY[i.id].cat))],all=ks.reduce((a,k)=>a+net(k),0);let left=q.total;
@@ -1012,23 +1018,23 @@ function rerender(){
   if(id){const n=document.getElementById(id);if(n){n.focus({preventScroll:true});if(val!=null&&n.value!==val)n.value=val;try{if(ss!=null)n.setSelectionRange(ss,ss)}catch(e){}}}
 }
 function tabsFor(u){return u.role==='staff'
-  ?(u.rest?[['dash','','home'],['queue','','queue'],['prep','','chef'],['account','','gear']]:[['dash','','home'],['queue','','queue'],['students','','user'],['account','','gear']])
+  ?(u.level==='work'?[['queue','','queue'],['chats','','chat'],['account','','gear']]:u.level==='owner'?[['stats','','chart'],['bills','','bill'],['account','','gear']]:u.rest?[['dash','','home'],['queue','','queue'],['prep','','chef'],['bills','','bill'],['chats','','chat'],['account','','gear']]:[['dash','','home'],['queue','','queue'],['students','','user'],['account','','gear']])
   :[['home','','home'],['orders','','clock'],['history','','hist'],['account','','gear']]}
 function renderShell(u){
-  const tabs=tabsFor(u);const extra=u.role==='student'?['rest','cart']:['prep'];if(!tabs.some(t=>t[0]===UI.view)&&!extra.includes(UI.view))UI.view=tabs[0][0];const navOn=tabs.some(t=>t[0]===UI.view)?UI.view:u.role==='student'?'home':'queue';
+  const tabs=tabsFor(u);const extra=u.role==='student'?['rest','cart','chat']:['work','owner'].includes(u.level)?[]:['prep'];if(!tabs.some(t=>t[0]===UI.view)&&!extra.includes(UI.view))UI.view=tabs[0][0];const navOn=tabs.some(t=>t[0]===UI.view)?UI.view:u.role==='student'?'home':'queue';
   const ns=S.notifs[target(u)]||[];const unread=ns.filter(n=>!n.read).length;
   setTimeout(()=>{lastView=UI.view},0);
   $('#app').innerHTML=`<div class="shell">
    <aside class="side${tabs.length>6?' many':''}">
      <button class="side-logo" data-a="nav" data-v="${tabs[0][0]}" aria-label="الرئيسية">${logo('xs')}</button>
-     <nav>${tabs.map(t=>`<button class="nav-btn ${navOn===t[0]?'active':''}" data-a="nav" data-v="${t[0]}">${ic(t[2],21)}${t[0]==='tickets'&&UI.tix?`<b class="badge">${UI.tix}</b>`:''}<span>${t[0]==='dash'&&u.admin?'المالية':NAV_AR[t[0]]}</span></button>`).join('')}</nav>
+     <nav>${tabs.map(t=>`<button class="nav-btn ${navOn===t[0]?'active':''}" data-a="nav" data-v="${t[0]}">${ic(t[2],21)}${(n=>n?`<b class="badge">${n}</b>`:'')(t[0]==='tickets'?UI.tix:t[0]==='chats'?UI.chats:0)}<span>${t[0]==='dash'&&u.admin?'المالية':NAV_AR[t[0]]}</span></button>`).join('')}</nav>
      ${u.guest?'':`<button class="nav-btn out" data-a="logout" title="تسجيل الخروج">${ic('out',21)}<span>خروج</span></button>`}
    </aside>
    <div class="main-wrap">
     <header class="top">
       <button class="top-logo" data-a="nav" data-v="${tabs[0][0]}" aria-label="الرئيسية">${logo('sm')}</button>
       <div class="top-actions">
-        ${u.role==='staff'&&!u.admin?`<button class="btn btn-pri btn-sm" data-a="scan">${ic('scan',17)} افحص</button>`:''}
+        ${u.role==='staff'&&!u.admin&&u.level!=='owner'?`<button class="btn btn-pri btn-sm" data-a="scan">${ic('scan',17)} افحص</button>`:''}
         ${themeToggle()}
         ${u.role==='student'?(()=>{const n=cartLines(getCart(u)).reduce((a,l)=>a+l.qty,0);return `<button class="icon-btn" data-a="nav" data-v="cart" aria-label="السلة" style="position:relative">${ic('cart',19)}${n?`<b class="badge">${n}</b>`:''}</button>`})():''}
         ${u.guest?`<button class="btn btn-pri btn-sm" data-a="login">تسجيل الدخول</button>`:`<div class="bell-wrap"><button class="icon-btn" data-a="bell" aria-label="الإشعارات">${ic('bell',19)}${unread?`<b class="badge">${unread}</b>`:''}</button>${UI.bell?bellPanel(ns):''}</div>
@@ -1066,11 +1072,11 @@ function itemRow(m,c,u){const q=Object.entries(c.items).filter(([k])=>k.split('|
     <div class="pr"><span>${m.price} ر.س</span><span class="kc">${m.kcal==null?'':m.kcal+' سعرة'}</span></div></div>
    <div class="iv">${m.emoji}${fim(m)}${q?`<span class="q">${q}</span>`:''}<span class="addb">${ic('plus',16,2.6)}</span></div></div>`}
 function liveBar(o){const k=orderRest(o);const emo={pending:'🧾',preparing:'👨‍🍳',ready:'✅'}[o.status]||'🧾';
-  return `<div class="livebar" data-a="nav" data-v="orders" role="button" tabindex="0"><span class="lp">${emo}</span><div class="grow"><b>${STATUS[o.status].ar} · <bdi>${REST[k].name}</bdi></b><div class="small" style="opacity:.92">طلب #${o.id} · ${fmtShort(o.date)} · متبقٍّ <span class="mono" data-cd="${breakDT(o.date,o.brk)}">--:--:--</span></div></div>${ic('chevL',20,2.4)}</div>`}
-function homePanel(u){const d=nextPickup();
+  return `<div class="livebar" data-a="nav" data-v="orders" role="button" tabindex="0"><span class="lp">${emo}</span><div class="grow"><b>${STATUS[o.status].ar} · <bdi>${REST[k].name}</bdi></b><div class="small" style="opacity:.92">طلب #${o.id} · ${fmtShort(o.date)} · ${o.status==='preparing'&&prepAt(o)?`يجهز خلال <span class="mono" data-cd="${prepAt(o).hi}" data-end="لحظات">--:--:--</span>`:`متبقٍّ <span class="mono" data-cd="${breakDT(o.date,o.brk)}">--:--:--</span>`}</div></div>${ic('chevL',20,2.4)}</div>`}
+function homePanel(u){const d=nextPickup(),all=Object.keys(REST),at=k=>breakDT(d,'b1')-closeMin(k)*60000,open=d?all.filter(k=>at(k)>Date.now()):[],end=Math.min(...open.map(at));
   return `<section class="panel hp"><div class="hp-in">
    <h1>${u.guest?'ماذا تريد أن تطلب للفسحة؟':`أهلاً ${esc(u.name.split(' ')[0])}، ماذا تريد أن تطلب للفسحة؟`}</h1>
-   ${d?`<div class="hp-cd"><span>يُغلق الطلب لـ${pickupLabel()} بعد</span><b class="mono" data-cd="${breakDT(d,'b1')-CUTOFF_MIN*60000}">--:--:--</b></div>`:''}</div>
+   ${d?`<div class="hp-cd"><span>يُغلق الطلب ${open.length<all.length?`من <bdi>${restsName(open)}</bdi> `:''}لـ${pickupLabel()} بعد</span><b class="mono" data-cd="${end}" data-end="أُغلق الطلب">--:--:--</b></div>`:''}</div>
    <div class="hp-pics" aria-hidden="true">${['b10','m44','h62','q01'].map(id=>`<img src="assets/food/${mby(id).img}.jpg" alt="" decoding="async">`).join('')}</div></section>`;
 }
 function cartBar(u,c){const P=priceCart(u,c);if(!P.count)return '';const ks=cartRests(c);
@@ -1098,7 +1104,6 @@ function vHome(u){
      <div style="height:80px"></div>`;
   }
   return `<div class="home">
-   ${unpaidBar()}
    ${act[0]?liveBar(act[0]):''}
    ${q||t!=='all'?'':homePanel(u)}
    <div class="search"><span class="si">${ic('search',20)}</span><input id="q" type="search" placeholder="ابحث عن مطعم أو صنف" value="${esc(UI.q||'')}" autocomplete="off">${q?`<button class="sx" data-a="clearQ" aria-label="مسح البحث">${ic('x',15)}</button>`:''}</div>
@@ -1114,12 +1119,14 @@ function vRest(u){
   return `<div class="home brand" style="--rc:${r.color}">
    <div class="rhero"><img src="${r.img}" alt="${esc(r.name)}"><button class="hb" style="right:14px" data-a="nav" data-v="home" aria-label="رجوع">${ic('chevR',20,2.4)}</button><button class="hb fav ${fav?'on':''}" style="left:14px;top:14px" data-a="fav" data-v="${k}" aria-label="المفضلة">${ic('heart',19,2)}</button></div>
    <div class="rinfo">${rlogo(k,64)}<div class="grow" style="min-width:0"><h1><bdi>${r.name}</bdi></h1><div class="small muted">${r.tags}</div>
-     <div class="pills">${restRating(k)?`<span class="pill2">${ratingHtml(k)}</span>`:''}<span class="pill2">${ic('clock',14,2.2)} ${r.prep} د</span></div></div></div>
+     <div class="pills">${restRating(k)?`<span class="pill2">${ratingHtml(k)}</span>`:''}<span class="pill2">${ic('clock',14,2.2)} ${r.prep} د</span><span class="pill2">آخر طلب ${r.close} صباحاً</span></div></div></div>
    <div class="stabs">${secs.map(([t,n],i)=>`<button class="${i===0?'on':''}" data-a="jump" data-v="sec-${t}">${n}</button>`).join('')}</div>
    ${secs.map(([t,n,l])=>`<div class="sec-h" id="sec-${t}" style="scroll-margin-top:120px"><h2>${n}</h2></div><div class="ilist">${l.map(m=>itemRow(m,c,u)).join('')}</div>`).join('')}
+   ${restTalk(u,k)}
    <div style="height:70px"></div>
   </div>${cartBar(u,c)}`;
 }
+let restTalk=()=>'';
 function itemSheet(){
   const s=UI.sheet;const m=MENU_BY[s.id];const r=REST[m.cat];const u=me();const o=OPTS[m.id];const ch=optChoice(m.id,s.code);
   const on=!!(s.code&&ch);const unit=r2(m.price+(on?ch[2]:0));const kc=on?addK(m.kcal,ch[3]):m.kcal;const conflict=m.al.filter(a=>(u.allergies||[]).includes(a));
@@ -1144,7 +1151,7 @@ function suggest(u,c,P){
 function vCart(u){
   const c=getCart(u);const P=priceCart(u,c);const ks=cartRests(c),k=ks[0],many=ks.length>1;
   if(!P.count)return `<div class="home"><div class="card empty" style="padding:60px 20px"><div class="ei">🛒</div><b style="color:var(--text)">سلتك فارغة</b><button class="btn btn-pri mt16" data-a="nav" data-v="home">تصفّح المطاعم</button></div></div>`;
-  const r=REST[k],multi=P.dates.length>1,due=P.total>0?payTotal(P.per):0,shut=!u.guest&&API&&!UI.online;
+  const r=REST[k],due=P.total>0?payTotal(P.total):0,shut=!u.guest&&API&&!UI.online;
   return `<div class="page-head" style="max-width:1100px;margin:0 auto 20px"><div class="row"><button class="icon-btn" ${many?'data-a="nav" data-v="home"':`data-a="openRest" data-v="${k}"`} aria-label="رجوع">${ic('chevR',20,2.4)}</button><div><h1>السلة والدفع</h1></div></div></div>
   <div class="cwrap brand" style="--rc:${many?'#D94304':r.color}">
    <section style="display:flex;flex-direction:column;gap:16px;min-width:0">
@@ -1159,51 +1166,41 @@ function vCart(u){
    </section>
    <aside style="position:sticky;top:76px;display:flex;flex-direction:column;gap:16px">
     <div class="card"><div class="card-head"><h3>${ic('cart',18)} ملخص الطلب</h3></div>
-     <div class="sumrow total" style="border-top:0"><span>${multi?'المبلغ لكل يوم':'المبلغ'}<small class="tiny muted" style="display:block;font-weight:400">شامل الرسوم</small></span><b>${money(due)}</b></div>
-     ${multi?`<p class="tiny muted mt8">يُدفع كل يوم على حدة قبل الساعة 6:00 صباحاً، ويُلغى اليوم غير المدفوع.</p>`:''}
+     <div class="sumrow total" style="border-top:0"><span>المبلغ<small class="tiny muted" style="display:block;font-weight:400">شامل الرسوم</small></span><b>${money(due)}</b></div>
      ${UI.cartErr?`<div class="err mt8">${ic('alert',15)}${UI.cartErr}</div>`:''}
-     <button class="btn btn-pri btn-lg w100 mt12" data-a="confirm" ${P.dates.length&&!UI.busy&&!shut?'':'disabled'}>${UI.busy?'<span class="spin"></span> جارٍ إرسال الطلب…':u.guest?'سجّل الدخول وأكّد الطلب':shut?'الدفع متوقف حالياً':multi?`تأكيد حجز ${plural(P.dates.length,'يوم','يومين',P.dates.length>10?'يوم':'أيام')}`:`${ic('check',18,2.4)} ادفع · ${money(due)}`}</button>
+     <button class="btn btn-pri btn-lg w100 mt12" data-a="confirm" ${P.dates.length&&!UI.busy&&!shut?'':'disabled'}>${UI.busy?'<span class="spin"></span> جارٍ إرسال الطلب…':u.guest?'سجّل الدخول وأكّد الطلب':shut?'الدفع متوقف حالياً':`${ic('check',18,2.4)} ادفع · ${money(due)}`}</button>
      <p class="tiny muted mt8" style="text-align:center">مدى · Apple Pay · فيزا</p>
      <button class="btn btn-ghost btn-sm w100 mt8" data-a="clearCart">إفراغ السلة</button></div>
    </aside></div>`;
 }
 function scheduleCard(c,dates,u){
-  const mine=new Set(S.orders.filter(o=>o.userId===u.id&&o.status!=='cancelled').map(o=>o.date));
-  const why=s=>!isSchoolDay(parseISO(s))?'إجازة':'مغلق',sel=new Set(dates);
-  let body='';
-  if(DAY1[c.mode]!=null)body=dates.length?`<p class="mt8"><b>${fmtDate(dates[0])}</b> · ${BREAKS.b1.name} <span class="mono">${BREAKS.b1.time}</span></p>`:'';
-  else{
-    const days=windowDays(c),open=days.filter(canPick),all=open.length&&open.every(s=>sel.has(s));
-    const cell=s=>{const x=parseISO(s),ok=canPick(s);return `<button class="dcell ${sel.has(s)?'on':ok?'':'off'}" ${ok?'':'disabled'} data-a="pick" data-v="${s}" aria-pressed="${sel.has(s)}" aria-label="${fmtDate(s)}"><small>${DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small>${ok?MONTH_AR[x.getMonth()]:why(s)}</small><i class="${mine.has(s)?'has':''}" title="${mine.has(s)?'لديك طلب في هذا اليوم':''}"></i></button>`};
-    body=`<div class="row between mt8"><span class="small">اختر أيام الاستلام${dates.length?` · <b style="color:var(--pri)">${plural(dates.length,'يوم واحد','يومان',dates.length>10?'يوم':'أيام')}</b>`:''}</span><button class="link small" data-a="pickAll" data-v="${all?'':'1'}">${all?'مسح الكل':'اختر الكل'}</button></div>
-    <div class="days7">${days.map(cell).join('')}</div>`;
-  }
+  const mine=new Set(S.orders.filter(o=>o.userId===u.id&&o.status!=='cancelled').map(o=>o.date)),names={[dayAt(0)]:'اليوم',[dayAt(1)]:'غداً'};
+  const cell=s=>{const x=parseISO(s),on=c.day===s;return `<button class="dcell ${on?'on':''}" data-a="day" data-v="${s}" aria-pressed="${on}" aria-label="${fmtDate(s)}"><small>${names[s]||DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small>${MONTH_AR[x.getMonth()]}</small><i class="${mine.has(s)?'has':''}" title="${mine.has(s)?'لديك طلب في هذا اليوم':''}"></i></button>`};
   return `<div class="card">
-    <div class="card-head"><h3>${ic('cal',18)} موعد الاستلام</h3></div>
-    <div class="modes">${MODES.map(([k,v])=>{const s=DAY1[k]!=null?dayAt(DAY1[k]):'',ok=!s||canPick(s);return `<button class="${c.mode===k?'on':''}" ${ok?'':'disabled'} data-a="mode" data-v="${k}"><b>${v}</b><small>${s?(ok?fmtShort(s):why(s)):k==='weekly'?'7 أيام':'30 يوم'}</small></button>`}).join('')}</div>
-    ${body}
-    <p class="tiny muted mt12 row">${ic('info',14)} آخر موعد للطلب والدفع الساعة 6:00 صباحاً.</p>
+    <div class="card-head"><h3>${ic('cal',18)} يوم الاستلام</h3></div>
+    <div class="days5">${openDays(cartRests(c)).map(cell).join('')}</div>
+    ${dates.length?`<p class="mt12"><b>${fmtDate(dates[0])}</b> · ${BREAKS.b1.name} <span class="mono">${BREAKS.b1.time}</span></p>`:''}
+    <p class="tiny muted mt8 row">${ic('info',14)} لكل يوم طلب وفاتورة. آخر موعد للدفع الساعة ${closeText(cartRests(c))} صباح يوم الاستلام.</p>
   </div>`;
 }
 function activeOrders(uid){return S.orders.filter(o=>o.userId===uid&&['pending','preparing','ready'].includes(o.status)&&breakDT(o.date,o.brk)+3*3600e3>Date.now()).sort((a,b)=>{const r={ready:0,preparing:1,pending:2};return breakDT(a.date,a.brk)-breakDT(b.date,b.brk)||r[a.status]-r[b.status]})}
 /* ================= Student: tracking ================= */
 function vOrders(u){
-  const act=activeOrders(u.id),un=unpaid();
+  const act=activeOrders(u.id);
   return `<div class="page-head"><div><h1>طلباتي</h1></div>
    <button class="btn btn-pri" data-a="nav" data-v="home">${ic('plus',16,2.4)} طلب جديد</button></div>
-   ${unpaidCard(un)}
-   ${act.length?`<div class="olist">${act.map(orderCard).join('')}</div>`:un.length?'':`<div class="card empty" style="padding:50px 20px"><div class="ei">🧾</div><b style="color:var(--text)">لا توجد طلبات نشطة</b><button class="btn btn-pri mt16" data-a="nav" data-v="home">ابدأ الطلب</button></div>`}
+   ${act.length?`<div class="olist">${act.map(orderCard).join('')}</div>`:`<div class="card empty" style="padding:50px 20px"><div class="ei">🧾</div><b style="color:var(--text)">لا توجد طلبات نشطة</b><button class="btn btn-pri mt16" data-a="nav" data-v="home">ابدأ الطلب</button></div>`}
    ${toRate(u)}`;
 }
 const invLink=o=>API?` · <button class="link tiny" data-a="invoice" data-id="${o.groupId}">الفاتورة</button>`:'';
-// أيام محجوزة ما اندفعت: كل يوم له زر دفع لحاله، وتختفي عند 6:00 صباحه
-const unpaid=()=>(UI.plan||[]).filter(b=>orderable(b.date,'b1')),bkLines=b=>cartLines({items:b.items}),bkSum=b=>r2(bkLines(b).reduce((a,l)=>a+l.price*l.qty,0));
-function unpaidCard(l){return l.length?`<section class="card unp"><div class="card-head"><h3>بانتظار الدفع</h3><span class="chip warn">${l.length}</span></div>
-  <p class="small muted">ادفع كل يوم قبل الساعة 6:00 صباحاً، وإلا أُلغي الطلب.</p>
-  ${l.map((b,i)=>`<div class="unp-r"><div class="row between"><b>${fmtDate(b.date)}</b>${i===0||b.date===l[0].date?`<b class="mono" style="color:var(--pri)" data-cd="${breakDT(b.date,'b1')-CUTOFF_MIN*60000}" data-end="انتهى الوقت">--:--:--</b>`:''}</div>
-   <div class="small muted mt8">${bkLines(b).map(x=>`${esc(MENU_BY[x.id].name)} ×${x.qty}`).join('، ')}</div>
-   <div class="row mt12" style="gap:8px"><button class="btn ${i?'btn-ghost':'btn-pri'} btn-sm grow" data-a="bkPay" data-id="${b.id}">ادفع ${money(payTotal(bkSum(b)))}</button><button class="btn btn-danger btn-sm" data-a="bkDel" data-id="${b.id}">إلغاء الطلب</button></div></div>`).join('')}</section>`:''}
-function unpaidBar(){const b=unpaid()[0];return b?`<div class="livebar" data-a="nav" data-v="orders" role="button" tabindex="0"><span class="lp">${ic('clock',22)}</span><div class="grow"><b>ادفع طلب ${fmtDate(b.date)}</b><div class="small" style="opacity:.92">الوقت المتبقي للدفع <span class="mono" data-cd="${breakDT(b.date,'b1')-CUTOFF_MIN*60000}" data-end="انتهى الوقت">--:--:--</span></div></div>${ic('chevL',20,2.4)}</div>`:''}
+// متى يجهز الطلب: مدة المطعم من لحظة «قيد التحضير»
+function prepAt(o){const h=o.history.find(x=>x.s==='preparing'),[lo,hi]=REST[orderRest(o)].prep.split('–').map(Number);return h?{lo:h.at+lo*60000,hi:h.at+hi*60000}:null}
+function etaBox(o){
+  const p=prepAt(o),box=(c,t,s='')=>`<div class="etab ${c}">${ic(c==='ok'?'check':'clock',20,2.2)}<div class="grow"><b>${t}</b>${s?`<small>${s}</small>`:''}</div>`;
+  if(o.status==='ready')return box('ok','طلبك جاهز','استلمه من البوفية')+'</div>';
+  if(o.status==='preparing'&&p)return box('on','يجهز طلبك خلال',`بين ${fmtTime(p.lo)} و${fmtTime(p.hi)}`)+`<b class="mono etat" data-cd="${p.hi}" data-end="لحظات">${fmtCD(p.hi-Date.now())}</b></div>`;
+  return box('',`مدة التجهيز ${REST[orderRest(o)].prep} دقائق`,'تبدأ عندما يبدأ المطعم تحضير طلبك')+'</div>';
+}
 function orderCard(o){
   const idx=FLOW.indexOf(o.status);
   return `<div class="card ocard">
@@ -1211,14 +1208,15 @@ function orderCard(o){
    <div class="ohead"><b class="mono">#${o.id}</b><span class="small muted">${fmtDate(o.date)} · ${BREAKS[o.brk].name} <span class="mono">${BREAKS[o.brk].time}</span></span>
     </div>
    <div class="obody"><div>
-     <div class="steps">${FLOW.map((s,i)=>`<div class="step ${i<idx?'done':i===idx?'cur':''} ${s==='ready'?'ready':''}"><span class="bar"></span>${STATUS[s].ar}</div>`).join('')}</div>
+     <div class="steps">${FLOW.map((s,i)=>`<div class="step ${i<idx?'done':i===idx?'cur':''} ${s==='ready'?'ready':''}"><span class="bar"></span>${STATUS[s].ar}<small class="mono">${i<=idx?(h=>h?fmtTime(h.at):'')(o.history.find(x=>x.s===s)):''}</small></div>`).join('')}</div>
+     ${etaBox(o)}
      <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name} <span class="mono muted">×${i.qty}</span></span><span class="mono">${r2(i.price*i.qty)} SAR</span></div>`).join('')}
        ${o.discount>0?`<div class="disc"><span>الخصم</span><span class="mono">− ${o.discount.toFixed(2)} SAR</span></div>`:''}<div style="border-top:1px dashed var(--border);padding-top:6px"><b>الإجمالي</b><b class="mono" style="color:var(--pri)">${money(o.total)}</b></div></div>
      <p class="tiny muted mt8">الدفع: إلكتروني (مدفوع)${invLink(o)}</p>
    </div>
    <div class="qrbox" data-a="qr" data-id="${o.id}" title="تكبير رمز الاستلام">${qrSvg(qrPayload(o),140)}<span class="pcode">${o.code}</span></div></div>
    <div class="ofoot"><span class="row small"><span class="muted">الوقت المتبقي للفسحة</span><b class="mono" style="color:var(--pri)" data-cd="${breakDT(o.date,o.brk)}">--:--:--</b></span>
-     ${o.status==='pending'?!orderable(o.date,o.brk)?'<span class="tiny muted">انتهى وقت الإلغاء</span>':`<button class="btn btn-danger btn-sm" data-a="cancel" data-id="${o.id}">إلغاء الطلب</button>`:`<span class="tiny muted">آخر تحديث ${fmtTime(o.history[o.history.length-1].at)}</span>`}</div>
+     ${o.status==='pending'?!orderable(o.date,o.brk,[orderRest(o)])?'<span class="tiny muted">انتهى وقت الإلغاء</span>':`<button class="btn btn-danger btn-sm" data-a="cancel" data-id="${o.id}">إلغاء الطلب</button>`:`<span class="tiny muted">آخر تحديث ${fmtTime(o.history[o.history.length-1].at)}</span>`}</div>
   </div>`;
 }
 
@@ -1251,9 +1249,9 @@ function vHistory(u){
 // ملخص كل يوم من آخر 30 يوم: {date,rest,status,pay,n,t}. مع الخادم يجي جاهز منه
 function dayStats(){return S.orders.filter(o=>o.status!=='cancelled').map(o=>({date:o.date,rest:orderRest(o),status:o.status,pay:o.pay,n:1,t:o.total}))}
 function restPick(){if(me().rest)return '';return `<div class="rpick" role="group" aria-label="المطعم">${[['','الكل'],...Object.entries(REST).map(([k,r])=>[k,r.name])].map(([k,n])=>`<button class="${(UI.dRest||'')===k?'on':''}" data-a="dRest" data-v="${k}"><bdi>${n}</bdi></button>`).join('')}</div>`}
-function dayBars(days,by){
+function dayBars(days,by,f=v=>v.toFixed(2),label='الدخل لكل يوم'){
   const max=Math.max(...days.map(d=>by[d]||0),1),top=days.reduce((a,d)=>(by[d]||0)>(by[a]||0)?d:a,days[0]),few=days.length<=7;
-  return `<div class="bars ${few?'':'many'}" role="img" aria-label="الدخل لكل يوم">${days.map((d,i)=>{const v=by[d]||0,x=parseISO(d);return `<div class="bcol" tabindex="0"><span class="tip">${fmtShort(d)}<b class="mono">${v.toFixed(2)}</b></span><em>${v&&(few||d===top)?Math.round(v):''}</em><i style="height:${v?Math.max(3,v/max*100):0}%"></i><small>${few?(d===todayISO()?'اليوم':DAY_AR[x.getDay()]):(days.length-1-i)%7===0?x.getDate()+'/'+(x.getMonth()+1):''}</small></div>`}).join('')}</div>`;
+  return `<div class="bars ${few?'':'many'}" role="img" aria-label="${label}">${days.map((d,i)=>{const v=by[d]||0,x=parseISO(d);return `<div class="bcol" tabindex="0"><span class="tip">${fmtShort(d)}<b class="mono">${f(v)}</b></span><em>${v&&(few||d===top)?Math.round(v):''}</em><i style="height:${v?Math.max(3,v/max*100):0}%"></i><small>${few?(d===todayISO()?'اليوم':DAY_AR[x.getDay()]):(days.length-1-i)%7===0?x.getDate()+'/'+(x.getMonth()+1):''}</small></div>`}).join('')}</div>`;
 }
 // فترة يحددها المستخدم. اللوحة بوقت الطلب (تاريخ وساعة)، وصفحة الطلبات بيوم الاستلام
 let getReport=()=>null;
@@ -1284,7 +1282,7 @@ function vDashRange(){
    <aside class="col-side"><section class="card"><div class="card-head"><h3>الأكثر طلباً</h3></div>${x.top.map(y=>`<div class="cline"><span class="ce">${mby(y.id).emoji}${fim(mby(y.id))}</span><div class="cn">${mby(y.id).name}</div><b class="mono">${y.q}</b></div>`).join('')||'<p class="small muted">لا توجد طلبات.</p>'}</section></aside></div>`;
 }
 function vDash(u){
-  const per=UI.dPer||1,t=todayISO(),back=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return iso(d)};
+  const lead=u.level==='lead',per=lead?1:UI.dPer||1,t=todayISO(),back=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return iso(d)};
   const k=u.rest||UI.dRest||'',all=dayStats().filter(x=>(!k||x.rest===k)&&x.date<=t),from=back(per-1),rows=all.filter(x=>x.date>=from);
   const sum=(l,f)=>l.reduce((a,x)=>a+x[f],0),done=rows.filter(x=>x.status==='delivered'),n=sum(rows,'n'),dn=sum(done,'n'),got=r2(sum(done,'t')),left=r2(sum(rows,'t')-got);
   const st=x=>sum(rows.filter(r=>r.status===x),'n');
@@ -1294,7 +1292,7 @@ function vDash(u){
   const agg={};staffOrders().filter(o=>o.status!=='cancelled'&&o.date<=t).forEach(o=>o.items.forEach(i=>agg[i.id]=(agg[i.id]||0)+i.qty));const top=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const lab=per===1?'اليوم':per===7?'آخر 7 أيام':'آخر 30 يوم',kpi=(l,v,sub='')=>`<div class="kpi"><span>${l}</span><b class="mono">${v}</b><small>${sub}</small></div>`;
   return `<div class="page-head"><div class="row" style="gap:14px">${k?rlogo(k,54):''}<div><h1>${k?`<bdi>${REST[k].name}</bdi>`:'كل المطاعم'}</h1><p class="muted small">${fmtDate(t)}</p></div></div>
-    <div class="seg">${[[1,'اليوم'],[7,'7 أيام'],[30,'30 يوم'],['r','تحديد']].map(([v,l])=>`<button class="${per===v?'on':''}" data-a="dPer" data-v="${v}">${l}</button>`).join('')}</div></div>
+    ${lead?'':`<div class="seg">${[[1,'اليوم'],[7,'7 أيام'],[30,'30 يوم'],['r','تحديد']].map(([v,l])=>`<button class="${per===v?'on':''}" data-a="dPer" data-v="${v}">${l}</button>`).join('')}</div>`}</div>
   ${restPick()}
   ${per==='r'?rngForm('dash')+vDashRange():`
   <section class="panel dash-top"><div><span>الدخل المستلم · ${lab}</span><b class="mono big">${got.toFixed(2)}</b><small>ر.س</small></div>
@@ -1304,17 +1302,48 @@ function vDash(u){
    <section class="card"><div class="card-head"><h3>طلبات اليوم</h3><button class="link small" data-a="nav" data-v="queue">كل الطلبات</button></div>
     ${today.length?`<div class="flow">${['pending','preparing','ready','delivered'].map(x=>`<div class="${STATUS[x].cls}"><b class="mono">${today.filter(o=>o.status===x).length}</b>${STATUS[x].ar}</div>`).join('')}</div>${open.slice(0,8).map(queueRow).join('')||'<p class="muted small mt16">تم تسليم جميع طلبات اليوم.</p>'}${open.length>8?`<button class="btn btn-ghost w100" data-a="nav" data-v="queue">المتبقي ${open.length-8} طلب</button>`:''}`
      :`<div class="empty">لا توجد طلبات اليوم${nextN?`، ولديك ${plural(nextN,'طلب واحد','طلبين','طلبات')} ${fmtDate(next)}`:''}.</div>`}</section>
-   <section class="card"><div class="card-head"><h3>الدخل لكل يوم</h3><span class="small muted">ر.س</span></div>${sum(days.map(d=>({v:by[d]||0})),'v')?dayBars(days,by):'<div class="empty">يظهر الدخل هنا بعد تسليم أول طلب.</div>'}</section></div>
+   ${lead?'':`<section class="card"><div class="card-head"><h3>الدخل لكل يوم</h3><span class="small muted">ر.س</span></div>${sum(days.map(d=>({v:by[d]||0})),'v')?dayBars(days,by):'<div class="empty">يظهر الدخل هنا بعد تسليم أول طلب.</div>'}</section>`}</div>
    <aside class="col-side"><section class="card"><div class="card-head"><h3>${ic('scan',18)} تسليم طلب</h3></div>
      <button class="btn btn-pri w100" data-a="scan">${ic('scan',18)} افحص الباركود</button>${codeRow()}</section>
-    <section class="card"><div class="card-head"><h3>الأكثر طلباً هذا الأسبوع</h3></div>${top.length?top.map(([id,q])=>`<div class="cline"><span class="ce">${mby(id).emoji}${fim(mby(id))}</span><div class="cn">${mby(id).name}</div><b class="mono">${q}</b></div>`).join(''):'<p class="small muted">لا توجد طلبات حتى الآن.</p>'}</section></aside></div>`}`;
+    <section class="card"><div class="card-head"><h3>الأكثر طلباً ${lead?'اليوم':'هذا الأسبوع'}</h3></div>${top.length?top.map(([id,q])=>`<div class="cline"><span class="ce">${mby(id).emoji}${fim(mby(id))}</span><div class="cn">${mby(id).name}</div><b class="mono">${q}</b></div>`).join(''):'<p class="small muted">لا توجد طلبات حتى الآن.</p>'}</section></aside></div>`}`;
+}
+/* ================= Owner: analytics & bills ================= */
+const PERS=[['day','اليوم'],['week','الأسبوع'],['month','الشهر'],['r','تحديد']];
+function perRange(){
+  const p=UI.oPer||'day',t=todayISO(),d=parseISO(t);if(p==='r'){const r=rngOf('stats').on;return r?[r.d1,r.d2]:[t,t]}
+  if(p==='week')d.setDate(d.getDate()-d.getDay());if(p==='month')d.setDate(1);return [iso(d),t];
+}
+const perHead=(title,[a,b])=>`<div class="page-head"><div>${title}<p class="muted small">${a===b?fmtDate(a):`${fmtDate(a)} ← ${fmtDate(b)}`}</p></div><div class="seg">${PERS.map(([v,l])=>`<button class="${(UI.oPer||'day')===v?'on':''}" data-a="oPer" data-v="${v}">${l}</button>`).join('')}</div></div>${UI.oPer==='r'?rngForm('stats'):''}`;
+function vStats(u){
+  const k=u.rest,R0=perRange(),[a,b]=R0,top=perHead(`<div class="row" style="gap:14px">${rlogo(k,54)}<h1><bdi>${REST[k].name}</bdi></h1></div>`,R0),x=getReport('stats',`by=pickup&from=${a}&to=${b}`);if(!x||!x.sums)return top+rngWait(x);
+  const n=x.sums.reduce((s,y)=>s+y.n,0),t=r2(x.sums.reduce((s,y)=>s+y.t,0)),by={},days=[],rt=restRating(k),many=a!==b;x.sums.forEach(y=>by[y.d]=y);
+  for(let d=parseISO(a),e=parseISO(b);d<=e&&days.length<63;d.setDate(d.getDate()+1))days.push(iso(d));
+  const active=x.sums.length,best=x.sums.reduce((m,y)=>!m||y.n>m.n?y:m,null),kpi=(l,v,s='')=>`<div class="kpi"><span>${l}</span><b class="mono">${v}</b><small>${s}</small></div>`;
+  return `${top}<section class="panel dash-top"><div><span>الطلبات المقفلة</span><b class="mono big">${n}</b><small>طلب</small></div></section>
+  <div class="kpis">${kpi('الدخل',t.toFixed(2),'ر.س')}${kpi('متوسط الطلب',n?r2(t/n).toFixed(2):'—',n?'ر.س':'')}${many?kpi('متوسط الطلبات في اليوم',active?r2(n/active):'—',active?plural(active,'يوم عمل واحد','يوما عمل',active>10?'يوم عمل':'أيام عمل'):''):kpi('الصنف الأكثر طلباً',x.top.length?`×${x.top[0].q}`:'—',x.top.length?esc(mby(x.top[0].id).name):'')}${kpi('التقييم',rt?rt.avg.toFixed(1):'—',rt?plural(rt.n,'تقييم واحد','تقييمان','تقييمات'):'')}</div>
+  <div class="grid-main"><div class="col-main">
+   ${many&&days.length<63&&n?`<section class="card"><div class="card-head"><h3>الطلبات المقفلة لكل يوم</h3>${best?`<span class="small muted">الأعلى ${fmtShort(best.d)}</span>`:''}</div>${dayBars(days,Object.fromEntries(x.sums.map(y=>[y.d,y.n])),v=>v+' طلب','الطلبات المقفلة لكل يوم')}</section>`:''}
+   <section class="card"><div class="card-head"><h3>تفاصيل الأيام</h3></div>${n?`<table class="tbl"><thead><tr><th>اليوم</th><th>المقفلة</th><th>الدخل (ر.س)</th></tr></thead><tbody>${[...x.sums].sort((p,q)=>p.d<q.d?1:-1).map(y=>`<tr><td>${fmtDate(y.d)}</td><td class="mono"><b>${y.n}</b></td><td class="mono">${(+y.t).toFixed(2)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">لا توجد طلبات مقفلة في هذه الفترة.</div>'}</section></div>
+   <aside class="col-side"><section class="card"><div class="card-head"><h3>الأكثر طلباً</h3></div>${x.top.map(y=>`<div class="cline"><span class="ce">${mby(y.id).emoji}${fim(mby(y.id))}</span><div class="cn">${mby(y.id).name}</div><b class="mono">${y.q}</b></div>`).join('')||'<p class="small muted">لا توجد طلبات.</p>'}</section></aside></div>`;
+}
+// فواتير المطعم: المشرف يشوف فواتير اليوم، والمالك أي فترة
+let billList=[];
+function vBills(u){
+  const own=u.level==='owner',t=todayISO(),R0=own?perRange():[t,t];let x=null;
+  const top=own?perHead('<h1>الفواتير</h1>',R0):`<div class="page-head"><div><h1>فواتير اليوم</h1><p class="muted small">${fmtDate(t)}</p></div></div>`;
+  if(own){x=getReport('bills',`by=pickup&from=${R0[0]}&to=${R0[1]}`);if(!x||!x.list)return top+rngWait(x)}
+  billList=own?x.list:S.orders.filter(o=>o.date===t).sort((a,b)=>b.createdAt-a.createdAt);
+  const ok=billList.filter(o=>o.status!=='cancelled'),n=own?x.sums.reduce((s,y)=>s+y.n,0):ok.length,sum=r2(own?x.sums.reduce((s,y)=>s+y.t,0):ok.reduce((s,o)=>s+o.total,0));
+  return `${top}<section class="card"><div class="card-head"><h3>${n?plural(n,'فاتورة واحدة','فاتورتان',n>10?'فاتورة':'فواتير'):'الفواتير'}</h3><b class="mono">${money(sum)}</b></div>
+   ${billList.map(o=>`<button class="sess inv-row" data-a="bill" data-id="${o.id}"><span class="grow"><b class="small">${esc(o.userName)}</b><span class="tiny muted">${o.items.map(i=>`${esc(i.name)} ×${i.qty}`).join('، ')}</span><span class="tiny muted"><bdi class="mono">${o.id}</bdi> · ${fmtShort(o.date)}</span></span>${o.status==='cancelled'?'<span class="chip danger">ملغية</span>':`<b class="mono">${money(o.total)}</b>`}${ic('chevL',16)}</button>`).join('')||'<div class="empty" style="padding:44px 16px">لا توجد فواتير.</div>'}${n>billList.length?`<p class="tiny muted mt8">تظهر ${billList.length} فاتورة. اختر فترة أقصر لعرض البقية.</p>`:''}</section>`;
 }
 /* ================= Staff: queue ================= */
 const inRest=o=>{const k=me().rest||UI.dRest;return !k||orderRest(o)===k};
 const staffOrders=()=>S.orders.filter(inRest);
 function staffDays(){return schoolDays(6,'b1',false)}
 function vQueue(){
-  const rng=UI.sDate==='rng',rep=rng?rngData('queue'):null,days=staffDays();if(UI.sDate!=='all'&&!rng&&!days.includes(UI.sDate))UI.sDate=days.find(d=>staffOrders().some(o=>o.date===d&&['pending','preparing','ready'].includes(o.status)))||days[0];
+  const L=me().level,work=L==='work';if(work)UI.sDate=todayISO();else if(L==='lead'&&UI.sDate==='rng')UI.sDate='';
+  const rng=UI.sDate==='rng',rep=rng?rngData('queue'):null,days=staffDays();if(!work&&UI.sDate!=='all'&&!rng&&!days.includes(UI.sDate))UI.sDate=days.find(d=>staffOrders().some(o=>o.date===d&&['pending','preparing','ready'].includes(o.status)))||days[0];
   const t=todayISO();
   // الطلبات القديمة تجي من التقرير، والقريبة من الحالة الحية عشان أزرارها تشتغل
   const live=new Map(S.orders.map(o=>[o.id,o])),when=q=>q?q.d1===q.d2?fmtDate(q.d1):fmtDate(q.d1)+' ← '+fmtDate(q.d2):'';
@@ -1324,25 +1353,25 @@ function vQueue(){
   const cnt=s=>scope.filter(o=>o.status===s).length;const w=wasteStats();
   const groups={};list.forEach(o=>{const k=o.date+'|'+o.brk;(groups[k]=groups[k]||[]).push(o)});
   const gkeys=Object.keys(groups).sort((a,b)=>{const [da,ba]=a.split('|'),[db,bb]=b.split('|');return breakDT(da,ba)-breakDT(db,bb)});
-  return `<div class="page-head"><div><h1>الطلبات</h1></div>${restPick()}</div>
+  return `<div class="page-head"><div><h1>${work?'طلبات اليوم':'الطلبات'}</h1></div>${restPick()}</div>
   <div class="stats">
-   <div class="card stat"><div class="sl">${ic('cal',15)} الطلبات المجدولة</div><div class="sv">${scope.length}</div><div class="ss">${rng?when(rngOf('queue').on):UI.sDate==='all'?'كل القادمة':fmtDate(UI.sDate)}</div></div>
+   <div class="card stat"><div class="sl">${ic('cal',15)} الطلبات</div><div class="sv">${scope.length}</div><div class="ss">${rng?when(rngOf('queue').on):UI.sDate==='all'?'كل القادمة':fmtDate(UI.sDate)}</div></div>
    <div class="card stat"><div class="sl">${ic('chef',15)} قيد التحضير</div><div class="sv" style="color:var(--amber)">${cnt('preparing')}</div><div class="ss">بانتظار البدء: ${cnt('pending')}</div></div>
    <div class="card stat"><div class="sl">${ic('check',15)} جاهزة للاستلام</div><div class="sv" style="color:var(--green)">${cnt('ready')}</div></div>
-   <div class="card stat"><div class="sl">${ic('user',15)} المسلّمة</div><div class="sv">${cnt('delivered')}</div><div class="ss">${scope.length?Math.round(cnt('delivered')/scope.length*100):0}% من المجدول</div></div>
+   <div class="card stat"><div class="sl">${ic('user',15)} المسلّمة</div><div class="sv">${cnt('delivered')}</div><div class="ss">${scope.length?Math.round(cnt('delivered')/scope.length*100):0}% من الطلبات</div></div>
   </div>
   <div class="grid-main">
    <section class="card">
     <div class="card-head"><h3>${ic('queue',18)} الطابور</h3>
       <span class="chip mono">${BREAKS.b1.name} ${BREAKS.b1.time}</span></div>
-    <div class="dstrip" style="margin-bottom:16px"><button class="dcell ${rng?'on':''}" data-a="sDate" data-v="rng"><small>فترة</small><b>${ic('cal',19)}</b><small>تحديد</small></button>${days.map(d=>{const x=parseISO(d);const n=staffOrders().filter(o=>o.date===d&&o.status!=='cancelled').length;return `<button class="dcell ${UI.sDate===d?'on':''}" data-a="sDate" data-v="${d}"><small>${d===t?'اليوم':DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small class="mono">${n} طلب</small></button>`}).join('')}
-      <button class="dcell ${UI.sDate==='all'?'on':''}" data-a="sDate" data-v="all"><small>القادمة</small><b>∞</b><small>الكل</small></button></div>
+    ${work?'':`<div class="dstrip" style="margin-bottom:16px">${L==='lead'?'':`<button class="dcell ${rng?'on':''}" data-a="sDate" data-v="rng"><small>فترة</small><b>${ic('cal',19)}</b><small>تحديد</small></button>`}${days.map(d=>{const x=parseISO(d);const n=staffOrders().filter(o=>o.date===d&&o.status!=='cancelled').length;return `<button class="dcell ${UI.sDate===d?'on':''}" data-a="sDate" data-v="${d}"><small>${d===t?'اليوم':DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small class="mono">${n} طلب</small></button>`}).join('')}
+      <button class="dcell ${UI.sDate==='all'?'on':''}" data-a="sDate" data-v="all"><small>القادمة</small><b>∞</b><small>الكل</small></button></div>`}
     ${rng?rngForm('queue')+(rep&&rep.sums&&rep.sums.reduce((a,x)=>a+x.n,0)>rep.list.length?`<p class="small muted" style="margin-bottom:12px">يظهر أول ${rep.list.length} طلب. اختر فترة أقصر لعرض البقية.</p>`:''):''}
     ${rng&&!(rep&&rep.list)?rngWait(rep):gkeys.length?gkeys.map(k=>{const [d,b]=k.split('|');const g=groups[k].sort((x,y)=>order[x.status]-order[y.status]||x.createdAt-y.createdAt);const pend=g.filter(o=>o.status==='pending').length;
       return `<div class="qgroup"><div class="qgh"><h4>${BREAKS[b].name} <span class="mono muted small">${BREAKS[b].time}</span> <span class="small muted">· ${fmtDate(d)}</span> ${d<t?'':`<span class="cd small" style="font-size:13px" data-cd="${breakDT(d,b)}">--:--:--</span>`}</h4>
        ${pend&&d>=t?`<button class="btn btn-amber btn-sm" data-a="batch" data-v="${k}">${ic('chef',14)} بدء تحضير الكل (${pend})</button>`:''}</div>
        ${g.map((o,i)=>live.has(o.id)?queueRow(o,i):rngRow(o)).join('')}</div>`}).join('')
-     :`<div class="empty" style="padding:40px"><div class="ei">👨‍🍳</div>لا توجد طلبات مجدولة ${rng?'في هذه الفترة':UI.sDate==='all'?'قادمة':'في '+fmtDate(UI.sDate)} حتى الآن.</div>`}
+     :`<div class="empty" style="padding:40px"><div class="ei">👨‍🍳</div>لا توجد طلبات ${rng?'في هذه الفترة':UI.sDate==='all'?'قادمة':'في '+fmtDate(UI.sDate)} حتى الآن.</div>`}
    </section>
    <aside class="col-side">
     ${me().admin?'':`<div class="card"><div class="card-head"><h3>${ic('scan',18)} تأكيد الاستلام</h3></div>
@@ -1353,8 +1382,8 @@ function vQueue(){
   </div>`;
 }
 function queueRow(o,i){
-  const act={pending:`<button class="btn btn-amber btn-sm" data-a="adv" data-id="${o.id}" data-v="preparing">بدء التحضير</button>`,
-    preparing:`<button class="btn btn-green btn-sm" data-a="adv" data-id="${o.id}" data-v="ready">تم التجهيز</button>`,
+  const act={pending:`<button class="btn btn-amber btn-sm" data-a="adv" data-id="${o.id}" data-v="preparing">قيد التحضير</button>`,
+    preparing:`<button class="btn btn-green btn-sm" data-a="adv" data-id="${o.id}" data-v="ready">تم إنهاء الطلب</button>`,
     ready:`<button class="btn btn-navy btn-sm" data-a="adv" data-id="${o.id}" data-v="delivered">تأكيد التسليم</button>`,
     delivered:`<span class="tiny muted">${fmtTime(o.history[o.history.length-1].at)}</span>`}[o.status];
   return `<div class="qrow s-${o.status}"><span class="qidx">[${pad(i+1)}]</span>
@@ -1368,7 +1397,7 @@ function prepMini(scope){
   return `<div class="card"><div class="card-head"><h3>${ic('chef',18)} الكميات المطلوب تجهيزها</h3></div>
    ${rows.length?rows.map(([id,q])=>`<div class="cline"><span class="ce">${mby(id).emoji}${fim(mby(id))}</span><div class="cn">${mby(id).name}</div><b class="mono" style="color:var(--pri)">×${q}</b></div>`).join('')
    :`<p class="small muted">لا توجد كميات متبقية للتجهيز.</p>`}
-   <button class="btn btn-ghost btn-sm w100 mt12" data-a="nav" data-v="prep">${ic('chart',14)} ملخص التجهيز الكامل</button></div>`;
+   ${me().level==='work'?'':`<button class="btn btn-ghost btn-sm w100 mt12" data-a="nav" data-v="prep">${ic('chart',14)} ملخص التجهيز الكامل</button>`}</div>`;
 }
 function wasteStats(){
   let prepared=0,wasted=0,delivered=0;
@@ -1400,7 +1429,7 @@ function vPrep(){
   <div class="card mt16"><div class="card-head"><h3>${ic('chart',18)} توقع الطلب للأيام القادمة</h3></div>
    ${ids.length?`<div class="tbl-wrap"><table class="tbl mx"><thead><tr><th>الوجبة</th>${week.map(x=>`<th style="text-align:center">${DAY_AR[parseISO(x).getDay()]}<div class="tiny mono">${fmtShort(x)}</div></th>`).join('')}<th style="text-align:center">المجموع</th></tr></thead><tbody>
    ${ids.map(id=>{const vals=week.map(x=>live.filter(o=>o.date===x).reduce((a,o)=>a+o.items.filter(i=>i.id===id).reduce((s,i)=>s+i.qty,0),0));return `<tr><td>${mby(id).emoji} ${mby(id).name}</td>${vals.map(v=>`<td class="n ${v?'':'z'}">${v||'·'}</td>`).join('')}<td class="n" style="color:var(--pri)">${vals.reduce((a,b)=>a+b,0)}</td></tr>`}).join('')}</tbody></table></div>`
-   :`<p class="small muted">لا توجد طلبات مجدولة خلال الأيام القادمة.</p>`}</div>
+   :`<p class="small muted">لا توجد طلبات خلال الأيام القادمة.</p>`}</div>
   <div class="stats mt16">
    <div class="card stat hl"><div class="sl">${ic('leaf',15)} نسبة تقليل الهدر</div><div class="sv">${w.reduction==null?'—':Math.round(w.reduction)+'%'}</div></div>
    <div class="card stat"><div class="sl">${ic('chef',15)} وحدات مُجهّزة</div><div class="sv">${w.prepared}</div></div>
@@ -1463,13 +1492,13 @@ function vAccount(u){
    </div>
   </div>`;
 }
-const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:vHistory,account:vAccount,queue:vQueue,prep:vPrep,students:vStudents};
+const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:vHistory,account:vAccount,queue:vQueue,prep:vPrep,students:vStudents,stats:vStats,bills:vBills};
 
 /* ================= تسليم الطلب (المطعم): كاميرا ورمز في نفس الشاشة ================= */
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=39';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=40';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1515,8 +1544,8 @@ function pickDone(o){modal(`${pickHead('تسليم طلب')}<div class="pk yes">
 
 /* ================= Actions ================= */
 const ACT={
-  nav:(t,id,v)=>{UI.view=v;UI.inv='';UI.bell=false;sessionStorage.setItem(K.view,v);if(me().guest&&['orders','history','help','account'].includes(v))return askLogin(v);rerender();window.scrollTo(0,0)},
-  guest:()=>{UI.auth=false;UI.after='';if(location.hash)history.replaceState(null,'',location.pathname);if(['orders','history','help','account',''].includes(UI.view))UI.view='home';render();window.scrollTo(0,0)},
+  nav:(t,id,v)=>{UI.view=v;UI.inv='';UI.chat='';UI.bell=false;sessionStorage.setItem(K.view,v);if(me().guest&&['orders','history','help','chat','account'].includes(v))return askLogin(v);rerender();window.scrollTo(0,0)},
+  guest:()=>{UI.auth=false;UI.after='';if(location.hash)history.replaceState(null,'',location.pathname);if(['orders','history','help','chat','account',''].includes(UI.view))UI.view='home';render();window.scrollTo(0,0)},
   login:(t,id,v)=>askLogin(v||''),
   theme:(t,id,v)=>{localStorage.setItem(K.theme,v);applyTheme();rerender()},
   themeMode:(t,id,v)=>{localStorage.setItem(K.theme,v);applyTheme();rerender()},
@@ -1530,9 +1559,7 @@ const ACT={
   closeBanner:()=>{if(OTP){OTP.banner=false;saveOtp()}renderBanner();if($('.otp'))renderAuth()},
   showBanner:()=>{if(OTP){OTP.banner=true;saveOtp();renderBanner();renderAuth()}},
   cat:(t,id,v)=>{UI.cat=v;rerender()},
-  mode:(t,id,v)=>{mutate(()=>{getCart(me()).mode=v});UI.cartErr='';rerender()},
-  pick:(t,id,v)=>{if(!canPick(v))return;mutate(()=>{const c=getCart(me());c.picks=c.picks.includes(v)?c.picks.filter(x=>x!==v):[...c.picks,v]});UI.cartErr='';rerender()},
-  pickAll:(t,id,v)=>{mutate(()=>{const c=getCart(me()),w=windowDays(c).filter(canPick);c.picks=c.picks.filter(x=>!w.includes(x));if(v)c.picks.push(...w)});UI.cartErr='';rerender()},
+  day:(t,id,v)=>{if(!canPick(v,cartRests(getCart(me()))))return;mutate(()=>{getCart(me()).day=v});UI.cartErr='';rerender()},
   brk:(t,id,v)=>{mutate(()=>{getCart(me()).brk=v});rerender()},
   inc:(t,id)=>addToCart(id,1,true),
   dec:(t,id)=>{mutate(()=>{const c=getCart(me());c.items[id]=(c.items[id]||0)-1;if(c.items[id]<=0)delete c.items[id]});rerender()},
@@ -1546,7 +1573,7 @@ const ACT={
     <div style="display:grid;place-items:center;margin-top:12px">${qrSvg(qrPayload(o),260)}</div><div class="pcode mt12" style="font-size:32px">${o.code}</div>
     <p class="small muted mt8">${fmtDate(o.date)} · ${BREAKS[o.brk].name} <span class="mono">${BREAKS[o.brk].time}</span></p></div>`)},
   cancel:(t,id)=>{const o=S.orders.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`سيتم إلغاء الطلب ${id} (${fmtDate(o.date)}).`,'نعم، إلغاء الطلب',()=>{if(setStatus(id,'cancelled','student')){toast('تم إلغاء الطلب')}else toast('لا يمكن إلغاء الطلب بعد بدء تحضيره','error');rerender()})},
-  reorder:(t,id)=>{const o=S.orders.find(x=>x.id===id);if(!o)return;mutate(()=>{const c=getCart(me());c.items={};o.items.forEach(i=>{if(MENU_BY[i.id])c.items[i.key||i.id]=i.qty});c.brk='b1';c.mode='';c.picks=[]});UI.view='cart';sessionStorage.setItem(K.view,'cart');rerender();window.scrollTo({top:0});toast('أُعيد طلبك إلى السلة. اختر اليوم ثم أكّد')},
+  reorder:(t,id)=>{const o=S.orders.find(x=>x.id===id);if(!o)return;mutate(()=>{const c=getCart(me());c.items={};o.items.forEach(i=>{if(MENU_BY[i.id])c.items[i.key||i.id]=i.qty});c.brk='b1'});UI.view='cart';sessionStorage.setItem(K.view,'cart');rerender();window.scrollTo({top:0});toast('أُعيد طلبك إلى السلة. اختر اليوم ثم أكّد')},
   allergy:(t,id,v)=>{mutate(()=>{const u=me();u.allergies=u.allergies||[];u.allergies=u.allergies.includes(v)?u.allergies.filter(x=>x!==v):[...u.allergies,v]});rerender()},
   saveName:()=>{const n=$('#acc-name').value.trim();if(n.length<3)return toast('الاسم قصير جداً','error');mutate(()=>{me().name=n});rerender();toast('تم تحديث الاسم')},
   saveNid:()=>{const n=normNid($('#acc-nid').value);if(!n)return toast(NID_ERR,'error',4500);load();if(nidOwner(n))return toast('رقم الهوية مسجّل بحساب آخر.','error');mutate(()=>{me().nid=n});rerender();toast('تم حفظ رقم الهوية')},
@@ -1566,6 +1593,10 @@ const ACT={
   dPer:(t,id,v)=>{UI.dPer=v==='r'?v:+v;if(v==='r'&&!rngOf('dash').on)ACT.rngGo(0,0,'dash');else rerender()},
   rngGo:(t,id,v)=>{const r=rngOf(v),h=v==='dash';r.err=!r.d1||!r.d2||(h&&(!r.t1||!r.t2))?'أكمل التاريخ'+(h?' والساعة.':'.'):r.d1+(h?r.t1:'')>r.d2+(h?r.t2:'')?'يجب أن تكون البداية قبل النهاية.':'';if(!r.err)r.on={d1:r.d1,t1:r.t1,d2:r.d2,t2:r.t2};rerender()},
   rngRetry:()=>{getReport(null);rerender()},
+  oPer:(t,id,v)=>{UI.oPer=v;if(v==='r'&&!rngOf('stats').on)ACT.rngGo(0,0,'stats');else rerender()},
+  bill:(t,id)=>{const o=billList.find(x=>x.id===id);if(!o)return;const row=(l,v,c='')=>`<div class="sumrow ${c}"><span>${l}</span><b>${v}</b></div>`;modal(`<div class="row between"><h3>فاتورة <bdi class="mono">${o.id}</bdi></h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <div class="mt12">${row('الطالب',esc(o.userName))}${row('وقت الطلب',fmtDT(o.createdAt))}${row('يوم الاستلام',fmtDate(o.date))}${row('الحالة',STATUS[o.status].ar)}</div>
+    <div class="items-l mt12">${o.items.map(i=>`<div><span>${i.emoji||''} ${esc(i.name)} <span class="mono muted">×${i.qty}</span></span><span class="mono">${money(i.price*i.qty)}</span></div>`).join('')}</div>${row('الإجمالي',money(o.total),'total')}`)},
   hPer:(t,id,v)=>{UI.hPer=v;rerender()},
   bell:()=>{UI.bell=!UI.bell;rerender()},
   readAll:()=>{mutate(()=>{(S.notifs[target()]||[]).forEach(n=>n.read=true)});rerender()},
@@ -1581,7 +1612,7 @@ const ACT={
   scan:()=>startScan(),
   oDetail:(t,id)=>{const o=S.orders.find(x=>x.id===id);if(!o)return;modal(`<div class="row between"><b class="mono">#${o.id}</b><button data-a="closeModal">${ic('x',18)}</button></div>
     <p class="mt8"><b>${esc(o.userName)}</b> <span class="mono muted">${o.studentNo}</span></p><p class="small muted">${fmtDate(o.date)} · ${BREAKS[o.brk].name} · كود <span class="mono">${o.code}</span></p>
-    <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name}</span><span class="mono">×${i.qty}</span></div>`).join('')}<div><b>الإجمالي</b><b class="mono">${money(o.total)}</b></div></div>
+    <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name}</span><span class="mono">×${i.qty}</span></div>`).join('')}${me().level==='work'?'':`<div><b>الإجمالي</b><b class="mono">${money(o.total)}</b></div>`}</div>
     <p class="small mt8">الدفع: إلكتروني (مدفوع)</p>
     <div class="lbl">سجل الحالة</div>${o.history.map(h=>`<div class="sumrow"><span>${STATUS[h.s].ar}</span><span class="mono tiny">${fmtDT(h.at)}</span></div>`).join('')}`)},
   openRest:(t,id,v)=>{UI.rest=v;sessionStorage.setItem('ec.rest',v);ACT.nav(t,id,'rest');window.scrollTo({top:0})},
@@ -1704,7 +1735,7 @@ window.addEventListener('popstate',e=>{
   if(n.m){closeModal();UI.bell=false}
   if(!n.m){UI.view=h.v;if(h.v==='invoices')UI.inv=h.r;else if(h.r){UI.rest=h.r;sessionStorage.setItem('ec.rest',h.r)}}
   if(n.a&&!h.a){UI.auth=false;UI.after=''}
-  if(me().guest&&['orders','history','help','account'].includes(UI.view))UI.view='home';
+  if(me().guest&&['orders','history','help','chat','account'].includes(UI.view))UI.view='home';
   sessionStorage.setItem(K.view,UI.view);
   render();window.scrollTo(0,h.y||0);
   navPut({...h,...navNow()});
@@ -1721,6 +1752,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=39"></script>
+<script src="remote.js?v=40"></script>
 </body>
 </html>

@@ -45,12 +45,12 @@ test('orders: pricing, no promo codes, no notes',async()=>{
   assert.equal((await order({note:'hello',promo:'EC10'})).s,200);assert.equal((await order()).s,200);
   const s=await st(stu);assert.equal(s.orders.length,2);assert.equal(s.me.wallet,0);assert.ok(s.orders.every(o=>o.note===''&&o.promo===''&&o.discount===0));
 });
-test('ordering closes at 6:00, two and a half hours before the break',async()=>{
+test('ordering closes at each restaurant time: maps 8:00, the rest 7:00, mixed cart at the earliest',async()=>{
   const real=Date.now,at=(h,m)=>Date.parse(d1+'T00:00:00Z')+(h-3)*36e5+m*6e4;const e=makeEnv();e.ZERO_KEY='sk_live_test';
   const t=(await (await worker.fetch(new Request('http://x/register',{method:'POST',body:JSON.stringify({name:'Student T',ident:'0500000001',nid:'1000000008',pw:pw('b')})}),e)).json()).token;
   const old=globalThis.fetch;globalThis.fetch=async()=>Response.json({data:{paylinkId:'late'+Math.random().toString(36).slice(2,10),url:'https://00pays.com/paylink/x'}});
-  const go=async()=>(await worker.fetch(new Request('http://x/pay',{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({group:gid(),items:{m44:2},mode:'daily',dates:[d1],total:18})}),e)).status;
-  try{Date.now=()=>at(5,59);assert.equal(await go(),200);Date.now=()=>at(6,0);assert.equal(await go(),400);Date.now=()=>at(7,30);assert.equal(await go(),400)}finally{Date.now=real;globalThis.fetch=old}
+  const go=async(items={m44:2})=>(await worker.fetch(new Request('http://x/pay',{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({group:gid(),items,mode:'daily',dates:[d1],total:18})}),e)).status;
+  try{const tea={q01:2},mix={q01:1,m44:1};Date.now=()=>at(6,59);for(const i of [undefined,tea,mix])assert.equal(await go(i),200);Date.now=()=>at(7,0);assert.equal(await go(),200);assert.equal(await go(tea),400);assert.equal(await go(mix),400);Date.now=()=>at(7,59);assert.equal(await go(),200);Date.now=()=>at(8,0);assert.equal(await go(),400)}finally{Date.now=real;globalThis.fetch=old}
 });
 test('cancel refunds once, only own pending orders',async()=>{
   const o=(await st(stu)).orders;const id=o[0].id;
@@ -197,6 +197,22 @@ test('restaurant account sees and changes only its own orders',async()=>{
   for(const [p,b] of [['/refund',{id:uid,amount:5,ref:'resttopup1'}],['/students/nid',{id:uid}],['/students/status',{id:uid,status:'blocked'}],['/staff',{name:'Xxx',ident:'0500000023',pw:pw('7')}],['/reset',{id:uid,pw:pw('d')}]])assert.equal((await call(p,b,m)).s,403,p);
   await call('/profile',{allergies:[],favs:[],rest:'subway'},m);assert.equal((await st(m)).me.rest,'maps');
   assert.ok((await st(admin)).notifs.some(n=>n.text.includes('MAPS')));
+});
+test('restaurant levels: worker sees today without money, owner sees no live orders',async()=>{
+  const today=new Date(Date.now()+3*36e5).toISOString().slice(0,10),m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token,id=(await st(m)).me.id,lv=(l,t=admin)=>call('/staff/level',{id,level:l},t);
+  const ins=(o,d)=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,'maps','[{\"id\":\"m44\",\"name\":\"x\",\"qty\":2,\"price\":9}]',1800,1800,?,'daily','wallet','pending',?,1,'[]')").run(o,o,sid,d,o);
+  ins('LV-001',today);ins('LV-002','2099-01-01');ins('LV-003','2020-01-01');
+  assert.equal((await st(m)).me.level,'lead');let ids=(await st(m)).orders.map(o=>o.id);assert.ok(ids.includes('LV-001')&&ids.includes('LV-002')&&!ids.includes('LV-003'));
+  assert.equal((await lv('owner',m)).s,403);assert.equal((await lv('boss')).s,400);assert.equal((await call('/staff/level',{id:sid,level:'work'},admin)).s,404);
+  assert.equal((await lv('work')).s,200);let s=await st(m);assert.equal(s.me.level,'work');assert.ok(s.orders.length&&s.orders.every(o=>o.date===today&&o.total===0&&o.subtotal===0&&o.items.every(i=>i.price===0)));assert.deepEqual(s.stats,[]);
+  await call('/profile',{allergies:[],favs:[],level:'owner'},m);assert.equal((await st(m)).me.level,'work');
+  assert.equal((await call('/orders/status',{ids:['LV-001'],to:'ready'},m)).done,0);assert.equal((await call('/orders/status',{ids:['LV-001'],to:'preparing'},m)).done,1);
+  assert.ok((await st(env.raw&&(await call('/login',{ident:'0500000001',pw:pw('d')})).token||stu)).notifs.some(n=>/LV-001 قيد التحضير، ويجهز خلال 2–5/.test(n.text)));
+  assert.equal((await lv('owner')).s,200);s=await st(m);assert.deepEqual([s.orders,s.stats],[[],[]]);assert.ok(s.notifs.every(n=>n.kind==='info'));
+  assert.equal((await call('/orders/status',{ids:['LV-001'],to:'ready'},m)).s,403);assert.equal((await call('/orders/pick',{id:'LV-001',code:'LV-001'},m)).s,403);
+  assert.equal((await lv('lead')).s,200);assert.equal((await call('/orders/status',{ids:['LV-001'],to:'ready'},m)).done,1);
+  assert.equal((await call('/staff',{name:'Bad Level',ident:'0500000029',pw:pw('7'),rest:'maps',level:'x'},admin)).s,400);
+  env.raw.exec("DELETE FROM orders WHERE id LIKE 'LV-%'");
 });
 test('daily stats match delivered orders and stay inside the restaurant',async()=>{
   const t=new Date(Date.now()+3*36e5).toISOString().slice(0,10),o=(await st(admin)).orders;const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;
@@ -383,15 +399,15 @@ test('restaurant payouts: by payment time, locked daily at 1:30 pm, paid in full
   }finally{Date.now=real}
   env.raw.exec("DELETE FROM orders WHERE id LIKE 'PO-%'");env.raw.exec("DELETE FROM payouts");
 });
-test('cancelling closes at 6:00 on the pickup day, and refunds nothing after it',async()=>{
+test('cancelling closes at the restaurant time on the pickup day, and refunds nothing after it',async()=>{
   const real=Date.now,date=new Date(real()+3*36e5).toISOString().slice(0,10),at=(h,m)=>Date.parse(`${date}T${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00+03:00`);
-  const ins=(id,d)=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,'subway','[]',500,500,?,'daily','wallet','pending',?,0,'[]')").run(id,id,sid,d,id);
+  const ins=(id,d,rest='subway')=>env.raw.prepare("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,date,mode,pay,status,code,created_at,history) VALUES(?,?,?,?,'[]',500,500,?,'daily','wallet','pending',?,0,'[]')").run(id,id,sid,rest,d,id);
   env.raw.prepare('UPDATE sessions SET expires_at=? WHERE user_id=?').run(real()+9*D,sid);
   const t=(await call('/login',{ident:'0500000001',pw:pw('d')})).token||stu,go=id=>call('/orders/cancel',{id},t),w=()=>env.raw.prepare('SELECT wallet w FROM users WHERE id=?').get(sid).w,w0=w();
-  ins('CX-001',date);ins('CX-002',date);ins('CX-003','2020-01-05');
+  ins('CX-001',date);ins('CX-002',date);ins('CX-003','2020-01-05');ins('CX-004',date,'maps');
   try{
-    Date.now=()=>at(6,0);assert.equal((await go('CX-001')).s,409);Date.now=()=>at(12,0);assert.match((await go('CX-001')).error,/انتهى وقت الإلغاء/);assert.equal((await go('CX-003')).s,409);assert.equal(w(),w0);
-    Date.now=()=>at(5,59);assert.equal((await go('CX-002')).s,200);assert.equal(w(),w0+500);
+    Date.now=()=>at(7,0);assert.match((await go('CX-001')).error,/7:00/);Date.now=()=>at(8,0);assert.match((await go('CX-004')).error,/8:00/);Date.now=()=>at(12,0);assert.match((await go('CX-001')).error,/انتهى وقت الإلغاء/);assert.equal((await go('CX-003')).s,409);assert.equal(w(),w0);
+    Date.now=()=>at(6,59);assert.equal((await go('CX-002')).s,200);assert.equal(w(),w0+500);Date.now=()=>at(7,59);assert.equal((await go('CX-004')).s,200);assert.equal(w(),w0+1000);
   }finally{Date.now=real}
   assert.equal(env.raw.prepare("SELECT COUNT(*) n FROM orders WHERE id IN('CX-001','CX-003') AND status='pending'").get().n,2);
 });
@@ -404,7 +420,9 @@ test('report: any period by order time or pickup day, each restaurant sees only 
   assert.deepEqual(r.sums.map(x=>[x.d,x.s,x.n,x.t]).sort((a,b)=>a[3]-b[3]),[['2024-05-05','delivered',1,9],['2024-05-05','pending',1,11]]);assert.deepEqual(r.top.map(x=>[x.id,x.q]),[['m44',4]]);
   assert.deepEqual(ids(await go(made(at(5,'14:00:00'),at(5,'15:00:00')))),['RP-2','RP-3']);
   assert.deepEqual(ids(await go('by=pickup&from=2024-05-06&to=2024-05-07')),['RP-1','RP-2','RP-3']);assert.deepEqual(ids(await go('by=pickup&from=2024-05-07&to=2024-05-07&rest=maps')),[]);
-  const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token;assert.ok(m);assert.deepEqual(ids(await go('by=pickup&from=2024-05-06&to=2024-05-07&rest=subway',m)),['RP-1','RP-2']);
+  const m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token,P='by=pickup&from=2024-05-06&to=2024-05-07&rest=subway';assert.ok(m);assert.equal((await go(P,m)).s,403);
+  const id=(await st(m)).me.id,lv=l=>call('/staff/level',{id,level:l},admin);await lv('owner');const own=await go(P,m);assert.deepEqual(ids(own),['RP-1']);assert.ok(own.sums.every(x=>x.s==='delivered')); // الأونر: المقفولة ومن مطعمه فقط
+  await lv('work');assert.equal((await go(P,m)).s,403);await lv('lead');
   for(const p of ['','by=made&from=1&to=2','by=pickup&from=2024-05-07&to=2024-05-06','by=pickup&from=x&to=2024-05-06','by=pickup&from=2024-05-06&to=2024-05-07&rest=constructor'])assert.equal((await go(p)).s,400,p);
   assert.notEqual((await go('by=pickup&from=2024-05-06&to=2024-05-07',stu)).s,200);
   env.raw.exec("DELETE FROM orders WHERE id LIKE 'RP-%'");
@@ -430,6 +448,26 @@ test('accounts: every payment splits exactly into restaurants, ours, zero and re
   assert.equal((await go(T+1,T)).s,400);assert.equal((await go('x',T)).s,400);
   env.raw.exec("DELETE FROM orders WHERE id LIKE 'AC-%'");env.raw.exec("DELETE FROM payments WHERE id LIKE 'accpay%'");
 });
+test('chat: student and restaurant only, replies only, one alert until read, admin reads',async()=>{
+  env.raw.exec('UPDATE sessions SET expires_at=9000000000000000');const E=async id=>(await call('/login',{ident:id,pw:pw('8')})).token,m=await E('0500000021'),r=await E('0500000022');
+  const send=(k,b)=>call('/chat',{ref:gid(),...b},k),chat=async k=>(await st(k)).msgs.map(x=>[x.byRest,x.text]),bell=async k=>(await st(k)).notifs.filter(n=>n.kind==='chat').length;
+  const t=other,uid=(await st(t)).me.id,b0=await bell(m);
+  assert.equal((await send(m,{user:uid,text:'hi'})).s,404); // المطعم ما يبدأ المحادثة
+  for(const b of [{rest:'nope',text:'x'},{rest:'maps',text:'  '},{rest:'maps',text:'x'.repeat(501)},{rest:'maps',text:'x',ref:'!'}])assert.equal((await send(t,b)).s,400);
+  assert.equal((await send(t,{rest:'maps',text:'<b>one</b>',ref:'chatref0001'})).s,200);await send(t,{rest:'maps',text:'<b>one</b>',ref:'chatref0001'});await send(t,{rest:'maps',text:'two'});
+  assert.deepEqual(await chat(m),[[false,'<b>one</b>'],[false,'two']]);assert.deepEqual(await chat(r),[]);assert.deepEqual(await chat(stu),[]);assert.equal((await chat(admin)).length,2);
+  assert.equal(await bell(m),b0+1);assert.equal(await bell(admin),0);
+  assert.equal((await send(admin,{user:uid,text:'x'})).s,403);assert.equal((await send(r,{user:uid,text:'x'})).s,404);
+  assert.equal((await send(m,{user:uid,text:'three',rest:'ruqaq'})).s,200);assert.deepEqual((await chat(t)).at(-1),[true,'three']);assert.equal(await bell(t),1);
+  await call('/chat/read',{user:uid},m);assert.deepEqual((await st(m)).msgs.map(x=>x.read),[true,true,false]);await call('/chat/read',{rest:'maps'},t);assert.ok((await st(t)).msgs.every(x=>x.read));
+  await send(t,{rest:'maps',text:'four'});assert.equal(await bell(m),b0+2);
+  const id=(await st(m)).me.id;await call('/staff/level',{id,level:'owner'},admin);assert.deepEqual(await chat(m),[]);assert.equal((await send(m,{user:uid,text:'x'})).s,403);
+  await call('/staff/level',{id,level:'work'},admin);assert.equal((await chat(m)).length,4);assert.equal((await send(m,{user:uid,text:'ok'})).s,200);await call('/staff/level',{id,level:'lead'},admin);
+  assert.equal((await call('/tickets',{ref:'chatcomp01',kind:'complaint',rest:'maps',text:'late'},t)).s,200);assert.equal((await call('/tickets',{ref:'chatcomp02',kind:'complaint',rest:'zz',text:'late'},t)).s,400);
+  assert.equal((await st(admin)).tickets.find(x=>x.id==='chatcomp01').rest,'maps');
+  let last;for(let i=0;i<20;i++)last=(await send(t,{rest:'maps',text:'n'+i})).s;assert.equal(last,429);
+  env.raw.exec("DELETE FROM msgs;DELETE FROM tickets WHERE id LIKE 'chatcomp%'");
+});
 test('tickets: complaints and refund requests reach the admin only, and a refund moves money once',async()=>{
   env.raw.exec("UPDATE sessions SET expires_at=9000000000000000;DELETE FROM throttle");
   const t=(await call('/login',{ident:'0500000001',pw:pw('d')})).token||stu,m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token,now=Date.now();
@@ -447,25 +485,13 @@ test('tickets: complaints and refund requests reach the admin only, and a refund
   assert.equal(env.raw.prepare("SELECT status s FROM orders WHERE id='TK-001'").get().s,'cancelled');assert.equal(env.raw.prepare("SELECT status s FROM orders WHERE id='TK-002'").get().s,'delivered');
   assert.equal((await st(t)).tickets.find(x=>x.id==='ticket0004').reply,'نعتذر منك');
 });
-test('several days: each day is paid alone before 6:00, and an unpaid day never reaches the restaurant',()=>withZero(async()=>{
+test('one order is one day: every day has its own payment, order and invoice',()=>withZero(async()=>{
   env.raw.exec("UPDATE sessions SET expires_at=9000000000000000;DELETE FROM throttle");
-  const t=(await call('/login',{ident:'0500000001',pw:pw('d')})).token||stu,m=(await call('/login',{ident:'0500000021',pw:pw('8')})).token,dates=days(4),ref='planref001',b={ref,items:{m44:2},mode:'monthly',dates,total:72};
-  const before=(await st(m)).orders.length;assert.equal((await call('/plan',{...b,total:70},t)).s,409);
-  assert.equal((await call('/plan',b,t)).n,4);assert.equal((await call('/plan',b,t)).s,200);assert.notEqual((await call('/plan',b,other)).s,200);assert.notEqual((await call('/plan',b,m)).s,200);
-  let p=(await st(t)).plan;assert.deepEqual(p.map(x=>x.date),dates);assert.deepEqual(p[0].items,{m44:2});assert.equal((await st(m)).orders.length,before);assert.equal((await st(other)).plan.length,0);
-  assert.equal((await call('/pay',{booking:p[0].id,total:18},other)).s,404);assert.equal((await call('/pay',{booking:p[0].id,total:9},t)).s,409);
-  const pay=async id=>{const a=await call('/pay',{booking:id,total:18},t);assert.equal(a.s,200,a.error);return Z.made.at(-1).id},check=id=>{again();return call('/pay/check',{group:id},t)};
-  Z.paid[await pay(p[0].id)]=1;assert.equal((await check(p[0].id)).state,'ordered');
-  const o=(await st(m)).orders.filter(x=>x.groupId===p[0].id);assert.equal(o.length,1);assert.equal(o[0].date,dates[0]);assert.equal(o[0].mode,'daily');assert.equal((await st(m)).orders.length,before+1);
-  assert.equal((await st(t)).plan.length,3);assert.equal((await call('/pay',{booking:p[0].id,total:18},t)).s,409);assert.equal((await call('/plan/cancel',{id:p[0].id},t)).s,409);
-  // ألغى اليوم والرابط مفتوح، وبعدها دفع: ما يصير طلب ويرجع له المبلغ
-  const w=(await st(t)).me.wallet,l=await pay(p[1].id);assert.equal((await call('/plan/cancel',{id:p[1].id},other)).s,409);assert.equal((await call('/plan/cancel',{id:p[1].id},t)).s,200);Z.paid[l]=1;
-  assert.equal((await check(p[1].id)).state,'wallet');assert.equal((await st(t)).me.wallet,w+18);assert.equal((await st(m)).orders.length,before+1);assert.equal((await call('/pay',{booking:p[1].id,total:18},t)).s,409);
-  const real=Date.now,at=(d,h,n)=>Date.parse(d+'T00:00:00Z')+(h-3)*36e5+n*6e4,state=i=>env.raw.prepare('SELECT state s,reminded r FROM bookings WHERE id=?').get(p[i].id),texts=async re=>(await st(t)).notifs.filter(n=>re.test(n.text)).length;
-  const r0=await texts(/ادفع طلبك/),e0=await texts(/لعدم الدفع/);
-  try{
-    Date.now=()=>at(dates[2],5,59);await worker.scheduled({},env);await worker.scheduled({},env);assert.equal(state(2).s,'open');assert.equal(state(2).r,1);assert.equal(await texts(/ادفع طلبك/),r0+1);
-    Date.now=()=>at(dates[2],6,0);assert.equal((await call('/pay',{booking:p[2].id,total:18},t)).s,409);assert.ok(!(await st(t)).plan.some(x=>x.id===p[2].id));
-    await worker.scheduled({},env);await worker.scheduled({},env);assert.equal(state(2).s,'expired');assert.equal(await texts(/لعدم الدفع/),e0+1);assert.equal(state(3).s,'open');
-  }finally{Date.now=real}
+  const dates=days(3),n=(await st(stu)).orders.length,made=Z.made.length,g=[gid(),gid()];
+  assert.equal((await buy(gid(),stu,{mode:'weekly',dates,total:54})).s,409);assert.equal((await buy(gid(),stu,{mode:'weekly',dates,total:18})).s,409);
+  assert.equal((await call('/plan',{ref:'planref001',items:{m44:2},mode:'monthly',dates,total:54},stu)).s,409);assert.equal(Z.made.length,made);
+  for(const i of [0,1]){const a=await buy(g[i],stu,{dates:[dates[i]]});assert.equal(a.s,200,a.error);assert.equal(a.charge,20.73);assert.equal((await st(stu)).orders.length,n+i);
+    Z.paid[Z.made.at(-1).id]=1;again();assert.equal((await call('/pay/check',{group:g[i]},stu)).state,'ordered')}
+  const s=await st(stu);assert.equal(s.orders.length,n+2);assert.equal(s.plan,undefined);
+  for(const i of [0,1]){const o=s.orders.filter(x=>x.groupId===g[i]);assert.equal(o.length,1);assert.equal(o[0].date,dates[i]);assert.equal(s.pays[g[i]].fee,2.73)}
 }));

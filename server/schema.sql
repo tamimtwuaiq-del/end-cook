@@ -32,12 +32,6 @@ CREATE TABLE IF NOT EXISTS payments(
   base INTEGER NOT NULL CHECK(base>0), charge INTEGER NOT NULL CHECK(charge>base), state TEXT NOT NULL DEFAULT 'open' CHECK(state IN('open','paid','ordered','wallet')),
   created_at INTEGER NOT NULL, checked_at INTEGER NOT NULL DEFAULT 0, paid_at INTEGER);
 CREATE INDEX IF NOT EXISTS payments_open ON payments(state,checked_at);
--- أيام محجوزة ما اندفعت. كل يوم يندفع لحاله قبل 6:00 صباحه، ومعرّفه هو معرّف دفعته وطلبه. ما يشوفها المطعم
-CREATE TABLE IF NOT EXISTS bookings(
-  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), date TEXT NOT NULL, items TEXT NOT NULL,
-  state TEXT NOT NULL DEFAULT 'open' CHECK(state IN('open','paid','cancelled','expired')), reminded INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS bookings_open ON bookings(state,date);
-CREATE INDEX IF NOT EXISTS bookings_user ON bookings(user_id,state,date);
 -- اللي حوّله المشرف لكل مطعم. التراجع يعبّي void_at وما ينحذف السطر.
 CREATE TABLE IF NOT EXISTS payouts(
   id TEXT PRIMARY KEY, rest TEXT NOT NULL, amount INTEGER NOT NULL CHECK(amount>0), by_id TEXT NOT NULL, by_name TEXT NOT NULL,
@@ -48,10 +42,16 @@ CREATE INDEX IF NOT EXISTS orders_rest ON orders(rest,created_at);
 -- الشكاوى وطلبات الاسترداد: من الطالب للمشرف. طلب استرداد واحد لكل طلب.
 CREATE TABLE IF NOT EXISTS tickets(
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), kind TEXT NOT NULL CHECK(kind IN('complaint','refund')), order_id TEXT REFERENCES orders(id),
-  text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN('open','done','accepted','rejected')), reply TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, closed_at INTEGER);
+  text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN('open','done','accepted','rejected')), reply TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, closed_at INTEGER, about TEXT NOT NULL DEFAULT '');
 CREATE UNIQUE INDEX IF NOT EXISTS tickets_refund ON tickets(order_id) WHERE kind='refund';
 CREATE INDEX IF NOT EXISTS tickets_user ON tickets(user_id,created_at);
 CREATE INDEX IF NOT EXISTS tickets_status ON tickets(status,created_at);
+-- الدردشة بين الطالب والمطعم. by_rest=1: الرسالة من المطعم. الإدارة تقرأ فقط
+CREATE TABLE IF NOT EXISTS msgs(
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), rest TEXT NOT NULL, by_rest INTEGER NOT NULL, by_id TEXT NOT NULL,
+  text TEXT NOT NULL, at INTEGER NOT NULL, read INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS msgs_user ON msgs(user_id,at);
+CREATE INDEX IF NOT EXISTS msgs_rest ON msgs(rest,at);
 -- رمز الدخول بالإيميل: محفوظ كبصمة، ولمرة واحدة.
 CREATE TABLE IF NOT EXISTS codes(ident TEXT PRIMARY KEY, hash TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS throttle(k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);

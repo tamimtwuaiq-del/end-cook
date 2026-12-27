@@ -4,11 +4,12 @@
  */
 (function(root){
 'use strict';
+// close: آخر وقت للطلب والدفع والإلغاء صباح يوم الاستلام. prep: دقائق التجهيز من بدء التحضير
 const REST = {
-  ruqaq:{name:'شاي ورقاق',mark:'رقاق',logo:'assets/logo-ruqaq.png',wide:1,color:'#A8432F',img:'assets/ruqaq.jpg',tags:'رقاق · شاي · كرك',prep:'3–5'},
-  maps:{name:'MAPS',mark:'M',logo:'assets/logo-maps.jpg',color:'#2B45B8',img:'assets/coffee.jpg',tags:'قهوة مختصة · كرواسون · حلا',prep:'4–6'},
-  khathra:{name:'شاي خثرة',mark:'خ',logo:'assets/logo-khathra.jpg',color:'#A86A00',img:'assets/chai.jpg',tags:'شاي · جباتي · مطبق · فطائر',prep:'4–7'},
-  subway:{name:'Subway',mark:'S',logo:'assets/logo-subway.png',color:'#00843A',img:'assets/subway-cover.jpg',tags:'ساندويتشات · راب · سلطات',prep:'5–8'}
+  ruqaq:{name:'شاي ورقاق',mark:'رقاق',logo:'assets/logo-ruqaq.png',wide:1,color:'#A8432F',img:'assets/ruqaq.jpg',tags:'رقاق · شاي · كرك',prep:'3–5',close:'7:00'},
+  maps:{name:'MAPS',mark:'M',logo:'assets/logo-maps.jpg',color:'#2B45B8',img:'assets/coffee.jpg',tags:'قهوة مختصة · كرواسون · حلا',prep:'2–5',close:'8:00'},
+  khathra:{name:'شاي خثرة',mark:'خ',logo:'assets/logo-khathra.jpg',color:'#A86A00',img:'assets/chai.jpg',tags:'شاي · جباتي · مطبق · فطائر',prep:'4–7',close:'7:00'},
+  subway:{name:'Subway',mark:'S',logo:'assets/logo-subway.png',color:'#00843A',img:'assets/subway-cover.jpg',tags:'ساندويتشات · راب · سلطات',prep:'5–8',close:'7:00'}
 };
 // القسم: [المطعم, عنوان القسم, التصنيف العام, الرمز, الأصناف]
 const TEA = {t:'أضف شاي (عرض 15 ر.س)',c:[['','بدون شاي',0,0],['TW','مع شاي ورد',6,1],['TM','مع نعناع مديني',6,1],['TZ','مع شاي زعفران',6,1]]};
