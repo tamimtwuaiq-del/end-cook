@@ -336,6 +336,8 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .msg{max-width:82%;padding:10px 14px;border-radius:16px;background:var(--soft);align-self:flex-end;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}.msg small{display:block;font-size:11px;color:var(--muted)}
 .msg.me{align-self:flex-start;background:color-mix(in srgb,var(--pri) 13%,var(--card))}.chat-d{align-self:center;font-size:12px;color:var(--muted);margin:8px 0 2px}
 .chat-in{display:flex;gap:8px;margin-top:14px;align-items:flex-end}.chat-in textarea{flex:1;min-height:48px;max-height:120px;resize:none}
+.help-c{display:flex;align-items:center;gap:12px;width:100%;text-align:start;color:var(--text);margin-bottom:16px}.help-c small{display:block;font-size:12.5px;margin-top:2px}.help-c>.ic:first-child{color:var(--pri)}.tk-back[hidden]{display:none}
+.tk-back{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:1.5px solid var(--border);border-radius:14px;cursor:pointer}.tk-back input{accent-color:var(--pri);width:18px;height:18px;flex:none}.tk-back small{display:block;font-size:12px;color:var(--muted);font-weight:400}
 .lv-pick{display:grid;gap:8px}.lv-pick label{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--border);border-radius:14px;cursor:pointer;margin:0}
 .lv-pick input{accent-color:var(--pri);width:18px;height:18px;flex:none}.lv-pick small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}.lv-pick label:has(input:checked){border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,transparent)}
 .staff-r{flex-wrap:wrap}.staff-r .grow{min-width:200px}@media (max-width:600px){.staff-r .grow{flex-basis:100%}}
@@ -581,9 +583,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=40"></script>
-<script src="menu.js?v=40"></script>
-<script src="logo.js?v=40"></script>
+<script src="config.js?v=41"></script>
+<script src="menu.js?v=41"></script>
+<script src="logo.js?v=41"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1498,7 +1500,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=40';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=41';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1752,6 +1754,6 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=40"></script>
+<script src="remote.js?v=41"></script>
 </body>
 </html>

@@ -296,20 +296,23 @@ VIEWS.chats=()=>{
   const x=UI.chat&&(R.msgs||[]).find(y=>chatKey(y)===UI.chat);if(x)return chatBox(UI.chat,chatHead(x));
   return `<div class="page-head"><div><h1>المحادثات</h1></div></div><section class="card">${chatList(R.msgs||[])||'<div class="empty" style="padding:44px 16px">لا توجد محادثات.</div>'}</section>`;
 };
+document.addEventListener('change',e=>{if(e.target.id==='tk-order')$('#tk-bw').hidden=!e.target.value});
 document.addEventListener('input',e=>{if(e.target.id==='chat-t'){const k=$('[data-a=chatSend]').dataset.v;(R.draft=R.draft||{})[k]=e.target.value}});
 document.addEventListener('keydown',e=>{if(e.target.id==='chat-t'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('[data-a=chatSend]').click()}});
 NAV_AR.invoices='الفواتير';NAV_AR.help='المساعدة';NAV_AR.tickets='الشكاوى';
 /* ---------- الشكاوى والاسترداد ---------- */
 const TK={complaint:['شكوى','warn'],refund:['استرداد المبلغ','danger']},TS={open:['قيد المراجعة','warn'],done:['تم الرد','good'],accepted:['مقبول','good'],rejected:['مرفوض','danger']};
+const tkName=x=>x.kind==='complaint'&&x.order?'مشكلة في طلب':TK[x.kind][0];
 const tixOrder=o=>o?`<div class="small muted mt8"><bdi>${REST[o.rest]?REST[o.rest].name:''}</bdi> · ${o.items.map(i=>`${esc(i.name)} ×${i.qty}`).join('، ')} · ${fmtDate(o.date)} · <b class="mono">${money(o.total)}</b> · <bdi class="mono" dir="ltr">${o.id}</bdi></div>`:'';
 VIEWS.help=()=>`<div class="page-head"><div><h1>المساعدة</h1></div></div>
-  <div class="help-two"><button class="card" data-a="helpNew" data-v="refund">${ic('redo',26)}<b>استرداد المبلغ</b><span class="small muted">هل توجد مشكلة في طلبك؟</span></button><button class="card" data-a="helpNew" data-v="complaint">${ic('chat',26)}<b>أرسل شكوى</b><span class="small muted">تصل إلى الإدارة مباشرة</span></button></div>
-  ${(R.msgs||[]).length?`<section class="card" style="margin-bottom:16px"><div class="card-head"><h3>محادثاتك مع المطاعم</h3></div>${chatList(R.msgs)}</section>`:''}${(R.tix||[]).length?`<section class="card"><div class="card-head"><h3>رسائلك</h3></div>${R.tix.map(x=>`<div class="tix"><div class="row between"><b class="small">${TK[x.kind][0]}</b><span class="chip ${TS[x.status][1]}">${TS[x.status][0]}</span></div>${tixOrder(x.order)}<p class="tix-t small">${esc(x.text)}</p><p class="tiny muted mt8">${fmtDT(x.at)}</p>${x.status==='accepted'?`<div class="tix-r small">سيُعاد إليك ${money(x.order.total)}.${x.reply?'\n'+esc(x.reply):''}</div>`:x.reply?`<div class="tix-r small"><b>الرد:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}</section>`:''}`;
+  <section class="card" style="margin-bottom:16px"><div class="card-head"><h3>تواصل مع المطعم</h3></div>${Object.keys(REST).map(k=>{const key=me().id+'|'+k,x=(R.msgs||[]).filter(y=>chatKey(y)===key).pop(),n=unreadOf(key);return `<button class="sess inv-row" data-a="chatOpen" data-v="${k}">${rlogo(k,44)}<span class="grow"><b class="small"><bdi>${REST[k].name}</bdi></b><span class="tiny muted">${x?esc(x.text.slice(0,70)):'ابدأ المحادثة'}</span></span>${n?`<span class="chip danger">${n}</span>`:''}${ic('chevL',16)}</button>`}).join('')}</section>
+  <button class="card help-c" data-a="helpNew" data-v="complaint">${ic('alert',24)}<span class="grow"><b>رفع شكوى</b><small class="muted">تصل إلى إدارة End Cook</small></span>${ic('chevL',16)}</button>
+  ${(R.tix||[]).length?`<section class="card"><div class="card-head"><h3>رسائلك</h3></div>${R.tix.map(x=>`<div class="tix"><div class="row between"><b class="small">${tkName(x)}</b><span class="chip ${TS[x.status][1]}">${TS[x.status][0]}</span></div>${tixOrder(x.order)}<p class="tix-t small">${esc(x.text)}</p><p class="tiny muted mt8">${fmtDT(x.at)}</p>${x.status==='accepted'?`<div class="tix-r small">سيُعاد إليك ${money(x.order.total)}.${x.reply?'\n'+esc(x.reply):''}</div>`:x.reply?`<div class="tix-r small"><b>الرد:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}</section>`:''}`;
 VIEWS.tickets=()=>{
   const cx=UI.tixOld==='chat'&&UI.chat&&(R.msgs||[]).find(y=>chatKey(y)===UI.chat);if(cx)return chatBox(UI.chat,chatHead(cx));
   const talk=UI.tixOld==='chat',old=UI.tixOld?1:0,l=(R.tix||[]).filter(x=>(x.status!=='open')==old);
   return `<div class="page-head"><div><h1>الشكاوى</h1></div><div class="seg">${[['','الجديدة'],['1','المنتهية'],['chat','المحادثات']].map(([v,n])=>`<button class="${(UI.tixOld||'')===v?'on':''}" data-a="tixTab" data-v="${v}">${n}${!v&&UI.tix?` (${UI.tix})`:''}</button>`).join('')}</div></div>
-  ${talk?`<section class="card">${chatList(R.msgs||[])||'<div class="empty" style="padding:44px 16px">لا توجد محادثات.</div>'}</section>`:`<section class="card">${l.map(x=>`<div class="tix"><div class="row between"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip ${TK[x.kind][1]}">${TK[x.kind][0]}</span><b>${esc(x.userName)}</b></div>${x.status==='open'?`<span class="tiny muted">${fmtDT(x.at)}</span>`:`<span class="chip ${TS[x.status][1]}">${TS[x.status][0]}</span>`}</div>
+  ${talk?`<section class="card">${chatList(R.msgs||[])||'<div class="empty" style="padding:44px 16px">لا توجد محادثات.</div>'}</section>`:`<section class="card">${l.map(x=>`<div class="tix"><div class="row between"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip ${TK[x.kind][1]}">${tkName(x)}</span><b>${esc(x.userName)}</b></div>${x.status==='open'?`<span class="tiny muted">${fmtDT(x.at)}</span>`:`<span class="chip ${TS[x.status][1]}">${TS[x.status][0]}</span>`}</div>
    <p class="tiny muted mt8"><bdi class="mono" dir="ltr">${x.studentNo}</bdi> · <bdi class="mono" dir="ltr">${esc(x.contact)}</bdi>${x.rest?` · عن <bdi>${REST[x.rest].name}</bdi>`:''}</p>${tixOrder(x.order)}${x.order?`<p class="tiny muted mt8">حالة الطلب: ${STATUS[x.order.status].ar}</p>`:''}<p class="tix-t">${esc(x.text)}</p>
    ${x.status!=='open'?x.reply?`<div class="tix-r small"><b>الرد:</b> ${esc(x.reply)}</div>`:'':`<div class="row mt12" style="gap:8px">${x.kind==='refund'?`<button class="btn btn-pri btn-sm" data-a="tixYes" data-id="${x.id}">قبول الاسترداد</button><button class="btn btn-ghost btn-sm" data-a="tixReply" data-id="${x.id}">رفض</button>`:`<button class="btn btn-pri btn-sm" data-a="tixReply" data-id="${x.id}">رد</button>`}</div>`}</div>`).join('')||`<div class="empty" style="padding:44px 16px">${old?'لا توجد رسائل منتهية.':'لا توجد شكاوى جديدة.'}</div>`}</section>`}`;
 };
@@ -469,11 +472,11 @@ Object.assign(ACT,{
   refund:(t,id)=>{const u=S.users[id],key=ref();confirmBox('هل أُعيد المبلغ؟',`أكّد بعد إعادة ${money(u.wallet)} إلى ${esc(u.name)}.`,'نعم، تمت الإعادة',()=>act('/refund',{id,amount:u.wallet,ref:key},'تم التسجيل'),false)},
   moneyTab:(t,id,v)=>{UI.money=v;rerender()},
   chatOpen:(t,id,v)=>{
-    if(me().role==='student'){UI.rest=v;sessionStorage.setItem('ec.rest',v);if(me().guest)return askLogin('chat');ACT.nav(0,'','chat')}
+    if(me().role==='student'){UI.chatFrom=UI.view==='help'?'help':'rest';UI.rest=v;sessionStorage.setItem('ec.rest',v);if(me().guest)return askLogin('chat');ACT.nav(0,'','chat')}
     else{UI.chat=v;rerender()}
     window.scrollTo(0,document.body.scrollHeight);
   },
-  chatBack:()=>{if(me().role==='student')return ACT.nav(0,'','rest');UI.chat='';rerender();window.scrollTo(0,0)},
+  chatBack:()=>{if(me().role==='student')return ACT.nav(0,'',UI.chatFrom||'rest');UI.chat='';rerender();window.scrollTo(0,0)},
   chatSend:async(t,id,v)=>{
     const b=$('#chat-t'),text=b.value.trim();if(!text)return b.focus();const [user,rest]=v.split('|');
     if(!R.sent||R.sent.k!==v||R.sent.text!==text)R.sent={k:v,text,ref:ref()}; // إعادة المحاولة بنفس المرجع ما تكرر الرسالة
@@ -483,13 +486,12 @@ Object.assign(ACT,{
   complain:(t,id,v)=>{UI.rest=v;if(me().guest)return askLogin('rest');ACT.helpNew(t,id,'complaint',v)},
   helpNew:(t,id,v,about)=>{
     about=REST[about]?about:'';
-    const ref0=v==='refund',sent=new Set((R.tix||[]).filter(x=>x.kind==='refund'&&x.order).map(x=>x.order.id)),l=S.orders.filter(o=>about&&orderRest(o)!==about?false:!ref0||o.status!=='cancelled'&&o.total>0&&!sent.has(o.id)).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40);
-    if(ref0&&!l.length)return modal(`${head('استرداد المبلغ')}<div class="empty" style="padding:36px 10px">لا يوجد طلب مدفوع يمكن استرداد مبلغه.</div>`);
-    modal(`${head(TK[v][0])}<div class="field mt16"><label for="tk-order">${ref0?'أي طلب؟':'عن طلب معيّن؟ (اختياري)'}</label><select class="inp" id="tk-order"><option value="" ${ref0?'disabled':''} selected>${ref0?'اختر الطلب':'دون تحديد طلب'}</option>${l.map(o=>`<option value="${o.id}">${esc(REST[orderRest(o)].name)} · ${fmtDate(o.date)} · ${o.total.toFixed(2)} ر.س</option>`).join('')}</select></div>
-     <div class="field mt12"><label for="tk-text">${ref0?'ما المشكلة؟':'اكتب شكواك'}</label><textarea class="inp" id="tk-text" rows="4" maxlength="500"></textarea></div>${ref0?'<p class="tiny muted mt8">سنراجع طلبك ونرد عليك هنا. يُسترد سعر الطعام دون الرسوم.</p>':''}${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="helpSend" data-rest="${about}" data-v="${v}" data-id="${ref()}">إرسال</button>`);
+    const l=S.orders.filter(o=>!about||orderRest(o)===about).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40);
+    modal(`${head('رفع شكوى')}<div class="field mt16"><label for="tk-text">اكتب شكواك</label><textarea class="inp" id="tk-text" rows="4" maxlength="500"></textarea></div>
+     ${l.length?`<div class="field mt12"><label for="tk-order">عن طلب معيّن؟ (اختياري)</label><select class="inp" id="tk-order"><option value="" selected>دون تحديد طلب</option>${l.map(o=>`<option value="${o.id}">${esc(REST[orderRest(o)].name)} · ${fmtDate(o.date)} · ${o.total.toFixed(2)} ر.س</option>`).join('')}</select></div><label class="tk-back" id="tk-bw" hidden><input type="checkbox" id="tk-back"><span><b>أريد استرداد المبلغ</b><small>اختياري. يُسترد سعر الطعام دون الرسوم.</small></span></label>`:''}${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="helpSend" data-rest="${about}" data-v="${v}" data-id="${ref()}">إرسال</button>`);
   },
   helpSend:(t,id,v)=>{
-    const order=$('#tk-order').value,text=$('#tk-text').value.trim(),o=S.orders.find(x=>x.id===order);if(v==='refund'&&!o)return mErr('اختر الطلب.');
+    const order=$('#tk-order')?.value||'',text=$('#tk-text').value.trim(),o=S.orders.find(x=>x.id===order);v=o&&$('#tk-back').checked?'refund':'complaint';
     if(v==='refund'&&o.status==='pending'&&orderable(o.date,o.brk,[orderRest(o)]))return ACT.cancel(t,order); // ما بدأ تجهيزه: يتلغي ويرجع مبلغه على طول
     if(text.length<3)return mErr('اكتب التفاصيل.');submit('/tickets',{ref:id,kind:v,order,text,rest:t.dataset.rest||''},'وصلتنا رسالتك');
   },
@@ -528,6 +530,18 @@ Object.assign(ACT,{
 });
 // نافذة تغيير الكلمة المؤقتة إجبارية
 const closeBg=ACT.closeModalBg;ACT.closeModalBg=(t,id,v,e)=>{if((me()||{}).mustChange)return;closeBg(t,id,v,e)};
+
+// صفحة مفتوحة من قبل النشر تتحدث لحالها، إلا إذا كان المستخدم يكتب أو عنده نافذة مفتوحة أو يدفع
+const pageVer=t=>(t.match(/remote\.js\?v=(\d+)/)||[])[1]||'',myVer=pageVer([...document.scripts].map(s=>s.src).join(' '));
+let verAt=Date.now(),newVer='';
+async function freshPage(){
+  if(!newVer&&Date.now()-verAt>5*60000){verAt=Date.now();try{const v=pageVer(await (await fetch('app.html',{cache:'no-cache'})).text());if(v&&myVer&&+v>+myVer)newVer=v}catch(e){}}
+  if(!newVer||sessionStorage.getItem('ec.fresh')===newVer)return;
+  const a=document.activeElement;if($('#modal').innerHTML||acting||UI.auth||UI.view==='cart'||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||Object.values(R.draft||{}).some(Boolean))return;
+  sessionStorage.setItem('ec.fresh',newVer);location.reload();
+}
+setInterval(()=>{if(!document.hidden)freshPage()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)freshPage()});
 
 // الزائر يشوف المنيو فوراً، والأكثر طلباً والتقييم يوصلون بعده
 if(location.hash==='#new'||location.hash==='#login')R.tab=location.hash==='#new'?'new':'in';
