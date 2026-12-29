@@ -581,7 +581,15 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 .avatar{background:var(--soft);color:var(--pri)}
 .cartbar,.livebar{background:var(--pri);color:var(--on);box-shadow:0 14px 34px -12px color-mix(in srgb,var(--pri) 70%,transparent)}
 .type,.cat{background:var(--card)}
-@media (max-width:760px){.top .tt{display:none}.qmain{flex:1 1 calc(100% - 60px)}.qmain small{white-space:normal}.qactions{margin-inline-start:auto}}
+/* الواجهة الإنجليزية (lang.js) من اليسار لليمين */
+.icon-btn.lang{font-weight:800;font-size:14px}
+html[dir=ltr] .ic.chv{transform:scaleX(-1)}
+html[dir=ltr] .auth-hero h1{white-space:normal;font-size:clamp(18px,5.4vw,46px)}
+html[dir=ltr] .bell-panel{left:auto;right:0}
+html[dir=ltr] .badge{left:auto;right:-5px}
+html[dir=ltr] .nav-btn .badge{right:12px}
+html[dir=ltr] :is(.role-pick button,.user-chip .u-txt b,.cline .cn small,.lock-cd b,.kpi b,.stat .sv,.tbl th,.opt,[style*="text-align:right"]){text-align:left!important}
+@media (max-width:760px){.lang~.user-chip{display:none}.top .tt{display:none}.qmain{flex:1 1 calc(100% - 60px)}.qmain small{white-space:normal}.qactions{margin-inline-start:auto}}
 </style>
 </head>
 <body>
@@ -591,9 +599,9 @@ html[data-theme=dark] [style*="--rc:"].brand{--pri:color-mix(in srgb,var(--rc) 5
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=43"></script>
-<script src="menu.js?v=43"></script>
-<script src="logo.js?v=43"></script>
+<script src="config.js?v=44"></script>
+<script src="menu.js?v=44"></script>
+<script src="logo.js?v=44"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -713,7 +721,7 @@ const I = {
   bolt:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>'
 };
-const ic=(n,s=20,sw=1.8)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const ic=(n,s=20,sw=1.8)=>`<svg class="ic${n==='chevR'||n==='chevL'?' chv':''}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 const logo=EC_LOGO;
 const TUWAIQ='<div class="tuwaiq"><img src="assets/tuwaiq.png" alt="أكاديمية طويق" width="72" height="15"><span>مدرسة الموهوبين التقنية</span></div>';
 
@@ -906,7 +914,7 @@ function copyText(t){
 function renderAuth(){
   const app=$('#app');
   app.innerHTML=`<div class="auth">
-   <div class="auth-top"><button data-a="guest" aria-label="الرئيسية">${logo('sm')}</button><button class="btn btn-ghost btn-sm" data-a="guest">تصفّح القائمة ${ic('chevL',15,2.4)}</button></div>
+   <div class="auth-top"><button data-a="guest" aria-label="الرئيسية">${logo('sm')}</button><span class="row" style="gap:8px">${langBtn()}<button class="btn btn-ghost btn-sm" data-a="guest">تصفّح القائمة ${ic('chevL',15,2.4)}</button></span></div>
    <div class="auth-grid">
     <div class="auth-hero panel"><h1>فسحتك جاهزة<b>قبل الجرس</b></h1>${TUWAIQ}</div>
     <div class="auth-card card">${A.step==='otp'&&OTP?otpForm():authForm()}</div>
@@ -1036,6 +1044,7 @@ function rerender(){
 function tabsFor(u){return u.role==='staff'
   ?(u.level==='work'?[['queue','','queue'],['chats','','chat'],['account','','gear']]:u.level==='owner'?[['stats','','chart'],['bills','','bill'],['account','','gear']]:u.rest?[['dash','','home'],['queue','','queue'],['prep','','chef'],['bills','','bill'],['chats','','chat'],['account','','gear']]:[['dash','','home'],['queue','','queue'],['students','','user'],['account','','gear']])
   :[['home','','home'],['orders','','clock'],['history','','hist'],['account','','gear']]}
+let langBtn=()=>''; // زر الإنجليزي للعاملين: lang.js
 function renderShell(u){
   const tabs=tabsFor(u);const extra=u.role==='student'?['rest','cart','chat']:['work','owner'].includes(u.level)?[]:['prep'];if(!tabs.some(t=>t[0]===UI.view)&&!extra.includes(UI.view))UI.view=tabs[0][0];const navOn=tabs.some(t=>t[0]===UI.view)?UI.view:u.role==='student'?'home':'queue';
   const ns=S.notifs[target(u)]||[];const unread=ns.filter(n=>!n.read).length;
@@ -1051,7 +1060,7 @@ function renderShell(u){
       <button class="top-logo" data-a="nav" data-v="${tabs[0][0]}" aria-label="الرئيسية">${logo('sm')}</button>
       <div class="top-actions">
         ${u.role==='staff'&&!u.admin&&u.level!=='owner'?`<button class="btn btn-pri btn-sm" data-a="scan">${ic('scan',17)} افحص</button>`:''}
-        ${themeToggle()}
+        ${langBtn(u)}${themeToggle()}
         ${u.role==='student'?(()=>{const n=cartLines(getCart(u)).reduce((a,l)=>a+l.qty,0);return `<button class="icon-btn" data-a="nav" data-v="cart" aria-label="السلة" style="position:relative">${ic('cart',19)}${n?`<b class="badge">${n}</b>`:''}</button>`})():''}
         ${u.guest?`<button class="btn btn-pri btn-sm" data-a="login">تسجيل الدخول</button>`:`<div class="bell-wrap"><button class="icon-btn" data-a="bell" aria-label="الإشعارات">${ic('bell',19)}${unread?`<b class="badge">${unread}</b>`:''}</button>${UI.bell?bellPanel(ns):''}</div>
         <button class="user-chip" data-a="nav" data-v="account"><span class="u-txt"><b>${esc(u.name)}</b><small class="mono">${u.studentNo}</small></span><span class="avatar">${esc(initials(u.name))}</span></button>`}
@@ -1517,7 +1526,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=43';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=44';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1771,6 +1780,7 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=43"></script>
+<script src="remote.js?v=44"></script>
+<script src="lang.js?v=44"></script>
 </body>
 </html>
