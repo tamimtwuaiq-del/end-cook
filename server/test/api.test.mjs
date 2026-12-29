@@ -54,6 +54,21 @@ test('ordering closes at each restaurant time: maps 8:00, the rest 7:00, mixed c
   const go=async(items={m44:2})=>(await worker.fetch(new Request('http://x/pay',{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({group:gid(),items,mode:'daily',dates:[d1],total:18})}),e)).status;
   try{const tea={q01:2},mix={q01:1,m44:1};Date.now=()=>at(6,59);for(const i of [undefined,tea,mix])assert.equal(await go(i),200);Date.now=()=>at(7,0);assert.equal(await go(),200);assert.equal(await go(tea),400);assert.equal(await go(mix),400);Date.now=()=>at(7,59);assert.equal(await go(),200);Date.now=()=>at(8,0);assert.equal(await go(),400)}finally{Date.now=real;globalThis.fetch=old}
 });
+test('same-day orders: noon to 7:59 pm, then the next day; cancel follows the order\'s own window',async()=>{
+  const real=Date.now,old=globalThis.fetch,at=(h,m)=>Date.parse(d1+'T00:00:00Z')+(h-3)*36e5+m*6e4,e=makeEnv();e.ZERO_KEY='sk_live_test';let sum,paid=false,badge;
+  const c=async(p,b,t)=>{const r=await worker.fetch(new Request('http://x'+p,{method:b?'POST':'GET',headers:t?{Authorization:'Bearer '+t}:{},body:b?JSON.stringify(b):undefined}),e);return {s:r.status,...await r.json()}};
+  globalThis.fetch=async(u,x)=>{const id='late'+gid();if(String(u).endsWith('/paylinks/quick')){const j=JSON.parse(x.body);sum=j.amount;badge=j.display.header.badge_value;return Response.json({data:{paylinkId:id,url:'https://00pays.com/paylink/'+id}})}return Response.json({data:{paylinkId:String(u).split('/').at(-2),paymentStatus:'paid',amount:sum,currency:'SAR'}})};
+  try{
+    Date.now=()=>at(6,0);const t=(await c('/register',{name:'Student T',ident:'0500000001',nid:'1000000008',pw:pw('b')})).token,body=()=>({group:gid(),items:{m44:2},mode:'daily',dates:[d1],total:18});
+    const buy=async()=>{const b=body(),r=await c('/pay',b,t);return r.s!==200?r.s:(await c('/pay/check',{group:b.group},t)).state};
+    assert.equal(await buy(),'ordered');assert.equal(badge,'08:30');
+    for(const [h,m,x] of [[8,0,400],[11,59,400],[12,0,'ordered'],[19,59,'ordered'],[20,0,400]]){Date.now=()=>at(h,m);assert.equal(await buy(),x,h+':'+m)}
+    assert.equal(badge,'عند الجاهزية');
+    const l=e.raw.prepare('SELECT id FROM orders ORDER BY created_at').all().map(o=>o.id);Date.now=()=>at(19,59);
+    assert.equal((await c('/orders/cancel',{id:l[0]},t)).s,409);assert.equal((await c('/orders/cancel',{id:l[1]},t)).refund,true);
+    Date.now=()=>at(20,0);assert.equal((await c('/orders/cancel',{id:l[2]},t)).s,409);
+  }finally{Date.now=real;globalThis.fetch=old}
+});
 test('cancel refunds once, only own pending orders',async()=>{
   const o=(await st(stu)).orders;const id=o[0].id;
   assert.equal((await call('/orders/cancel',{id},other)).s,409);

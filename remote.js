@@ -67,12 +67,12 @@ const payPage=(html,back=true)=>{$('#modal').innerHTML=`<div class="payp" role="
 // 1) المراجعة
 function payReview(){
   const u=me(),c=getCart(u),P=priceCart(u,c),ks=cartRests(c),due=payTotal(P.total);
-  payPage(`<div class="pay-in"><section class="pay-sum"><div class="pay-rest">${ks.map(k=>rlogo(k,ks.length>2?36:46)).join('')}<div><b><bdi>${restsName(ks)}</bdi></b><div class="small muted">${fmtDate(P.dates[0])} · <span class="mono">08:30</span></div></div></div>
+  payPage(`<div class="pay-in"><section class="pay-sum"><div class="pay-rest">${ks.map(k=>rlogo(k,ks.length>2?36:46)).join('')}<div><b><bdi>${restsName(ks)}</bdi></b><div class="small muted">${fmtDate(P.dates[0])} · ${pickT(isLate(P.dates[0]))}</div></div></div>
    <div>${P.lines.map(l=>`<div class="pay-l"><span class="ce">${l.emoji}${fim(MENU_BY[l.id])}</span><span class="grow">${l.name}</span><b class="mono">×${l.qty}</b></div>`).join('')}</div>
    <div style="margin-top:auto"><div class="small muted" style="margin-bottom:8px">المبلغ</div><div class="pay-amt">${due.toFixed(2)}<small>ر.س</small></div></div></section>
   <section class="pay-do"><h1 style="font-size:22px">الدفع</h1>${PAYMARKS}
    <div class="pay-row t"><span>المبلغ <small class="tiny muted" style="font-weight:400">شامل الرسوم</small></span><b>${due.toFixed(2)}</b></div>
-   <p class="tiny muted mt12">يمكنك الإلغاء حتى الساعة ${closeText(ks)} من صباح يوم الاستلام، ويُسترد مبلغ الطلب دون الرسوم.</p>
+   <p class="tiny muted mt12">يمكنك الإلغاء ${isLate(P.dates[0])?'قبل أن يبدأ المطعم التحضير':`حتى الساعة ${closeText(ks)} من صباح يوم الاستلام`}، ويُسترد مبلغ الطلب دون الرسوم.</p>
    <div class="pay-foot fix"><div id="m-err" style="margin-bottom:10px"></div><button class="btn btn-pri btn-lg w100" id="m-ok" data-a="payGo">ادفع ${money(due)}</button></div></section></div>`);
 }
 // 2) الانتظار
@@ -492,7 +492,7 @@ Object.assign(ACT,{
   },
   helpSend:(t,id,v)=>{
     const order=$('#tk-order')?.value||'',text=$('#tk-text').value.trim(),o=S.orders.find(x=>x.id===order);v=o&&$('#tk-back').checked?'refund':'complaint';
-    if(v==='refund'&&o.status==='pending'&&orderable(o.date,o.brk,[orderRest(o)]))return ACT.cancel(t,order); // ما بدأ تجهيزه: يتلغي ويرجع مبلغه على طول
+    if(v==='refund'&&o.status==='pending'&&canCancel(o))return ACT.cancel(t,order); // ما بدأ تجهيزه: يتلغي ويرجع مبلغه على طول
     if(text.length<3)return mErr('اكتب التفاصيل.');submit('/tickets',{ref:id,kind:v,order,text,rest:t.dataset.rest||''},'وصلتنا رسالتك');
   },
   tixTab:(t,id,v)=>{UI.tixOld=v;UI.chat='';rerender()},

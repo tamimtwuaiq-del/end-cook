@@ -11,7 +11,7 @@
  */
 import {smtp} from './smtp.js';
 import '../menu.js';
-const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,paySend,payGate} = globalThis.EC_MENU;
+const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,LATE,paySend,payGate} = globalThis.EC_MENU;
 const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
 const MAX_DAYS = {daily:1,weekly:6,monthly:23}, SPAN = {daily:16,weekly:14,monthly:31};
 const HOUR = 3600e3, DAY = 24*HOUR, KSA = 3*HOUR;
@@ -28,6 +28,9 @@ const digits = n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return S
 const pickCode = ()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return [...crypto.getRandomValues(new Uint8Array(6))].map(x=>A[x%32]).join('')};
 const isoKSA = t=>new Date(t+KSA).toISOString().slice(0,10);
 const breakAt = d=>Date.parse(d+'T00:00:00Z')-KSA+BREAK.h*HOUR+BREAK.m*60000;
+// متى يقفل اليوم لوقت معيّن: قبل الظهر على موعد المطعم الصباحي، ومن 12 ظهراً نفس اليوم على 7:59 مساءً
+const minAt = (d,m)=>Date.parse(d+'T00:00:00Z')-KSA+m*60000, isLate = (d,t)=>t>=minAt(d,LATE.from);
+const closeAt = (d,rests,t)=>isLate(d,t)?minAt(d,LATE.to):breakAt(d)-cutoff(rests);
 
 class Err extends Error{constructor(status,msg){super(msg);this.status=status}}
 const bad = (msg,status=400)=>{throw new Err(status,msg)};
@@ -102,7 +105,7 @@ function priceOrder(b){
   if(!dates.length||dates.length>MAX_DAYS[b.mode])bad('اختر يوم الاستلام.');
   for(const d of dates){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||Number.isNaN(Date.parse(d))||new Date(d+'T00:00:00Z').getUTCDay()>4)bad('يوم الاستلام غير صحيح.');
-    if(breakAt(d)-now<=cutoff(parts.map(R=>R.rest)))bad('أُغلق الطلب لهذه الفسحة. اختر يوماً آخر.');
+    if(closeAt(d,parts.map(R=>R.rest),now)<=now)bad('أُغلق الطلب لهذا اليوم. اختر يوماً آخر.');
     if(breakAt(d)-now>SPAN[b.mode]*DAY)bad('يوم الاستلام بعيد جداً.');
   }
     return {parts,per,dates,total:r2(per*dates.length)};
@@ -171,7 +174,7 @@ const DAYF=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',
 function payDisplay(site,P,total,charge){
   const many=P.parts.length>1,R=REST[P.parts[0].rest],d=new Date(P.dates[0]+'T00:00:00Z'),f=Object.fromEntries(DAYF.formatToParts(d).map(x=>[x.type,x.value]));
   return {
-    header:{title:many?'End Cook':R.name,subtitle:`${f.weekday} ${f.day} ${f.month}`,...(many?{}:{image:`${site}/${R.logo}`}),badge_label:'الاستلام',badge_value:'08:30'},
+    header:{title:many?'End Cook':R.name,subtitle:`${f.weekday} ${f.day} ${f.month}`,...(many?{}:{image:`${site}/${R.logo}`}),badge_label:'الاستلام',badge_value:isLate(P.dates[0],Date.now())?'عند الجاهزية':'08:30'},
     items:P.parts.flatMap(p=>p.lines.map(l=>({name:l.name,quantity:l.qty,price:l.price,...(many?{note:REST[p.rest].name}:{}),...(BY[l.id].img?{image:`${site}/assets/food/${BY[l.id].img}.jpg`}:{})}))),
     summary:[{label:'الطلب',amount:total},{label:'رسوم الخدمة',amount:r2(charge-total)}],
     cancel_url:site+'/app.html'
@@ -479,7 +482,7 @@ async function route(req,env){
     if(at('POST','/orders/cancel')){
       const id=str(body.id,5,20,'طلب غير صحيح.');
       // المطعم يجهّز من بعد الإقفال ويستحق مبلغه، فما ينلغي الطلب بعد وقت إقفال المطعم
-      const o=await q('SELECT date,rest FROM orders WHERE id=? AND user_id=?',id,me.id).first();if(o&&breakAt(o.date)-now<=cutoff([o.rest]))bad(`انتهى وقت الإلغاء. آخر موعد الساعة ${REST[o.rest].close} من صباح يوم الاستلام.`,409);
+      const o=await q('SELECT date,rest,created_at FROM orders WHERE id=? AND user_id=?',id,me.id).first();if(o&&closeAt(o.date,[o.rest],o.created_at)<=now)bad(isLate(o.date,o.created_at)?'انتهى وقت الإلغاء.':`انتهى وقت الإلغاء. آخر موعد الساعة ${REST[o.rest].close} من صباح يوم الاستلام.`,409);
       // الاسترداد مشروط بأن الإلغاء تم فعلاً، وسطر ledger الفريد يمنع تكراره.
       const r=await db.batch([
         q("UPDATE orders SET status='cancelled',history=json_insert(history,'$[#]',json_object('s','cancelled','at',?,'by','student')) WHERE id=? AND user_id=? AND status='pending'",now,id,me.id),
@@ -498,10 +501,10 @@ async function route(req,env){
       if(!/^[a-z0-9]{8,40}$/.test(id)||!['complaint','refund'].includes(kind))bad('طلب غير صالح.');
       const about=String(body.rest||'');if(about&&!Object.hasOwn(REST,about))bad('اختر المطعم.');
       if(await q('SELECT 1 x FROM tickets WHERE id=? AND user_id=?',id,me.id).first())return {ok:true};
-      const o=oid&&(await q('SELECT status,date,total,rest FROM orders WHERE id=? AND user_id=?',oid,me.id).first()||bad('الطلب غير موجود.',404));
+      const o=oid&&(await q('SELECT status,date,total,rest,created_at FROM orders WHERE id=? AND user_id=?',oid,me.id).first()||bad('الطلب غير موجود.',404));
       if(kind==='refund'){
         if(!o)bad('اختر الطلب.');if(o.status==='cancelled')bad('هذا الطلب ملغي من قبل.',409);if(!o.total)bad('لا يوجد مبلغ على هذا الطلب.',409);
-        if(o.status==='pending'&&breakAt(o.date)-now>cutoff([o.rest]))bad('يمكنك إلغاء هذا الطلب الآن من «طلباتي»، وسيُعاد إليك مبلغه.',409);
+        if(o.status==='pending'&&closeAt(o.date,[o.rest],o.created_at)>now)bad('يمكنك إلغاء هذا الطلب الآن من «طلباتي»، وسيُعاد إليك مبلغه.',409);
         if(await q("SELECT 1 x FROM tickets WHERE order_id=? AND kind='refund'",oid).first())bad('أرسلت طلب استرداد لهذا الطلب من قبل.',409);
       }
       await hit('ticket:'+me.id,6,HOUR,'أرسلت رسائل كثيرة. حاول بعد % دقيقة.');
