@@ -92,7 +92,12 @@ test('no restaurant discount: full price, and none for many days',async()=>{
   assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(3),total:45})).s,409);assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(1),total:15})).s,200);
   assert.ok(Object.values(globalThis.EC_MENU.REST).every(r=>!r.off));
 });
-test('coming soon: no new order or chat, only maps is open, an already paid order still goes through',async()=>{
+test('rehab: open, menu prices, allergy notes',async()=>{
+  const M=globalThis.EC_MENU;assert.ok(!REST.rehab.soon);assert.equal(M.MENU.filter(m=>m.cat==='rehab').length,12);
+  assert.deepEqual(['r01','r01|L','r21','r21|L','r02','r02|L','r03','r04','r05','r06','r41','r42','r43','r44','r45'].map(k=>M.PRICES[k]),[7,9,7,9,17,18,9,16,15,16,14,14,14,9,9]);
+  assert.ok(M.MENU.find(m=>m.id==='r43').al.includes('nuts'));
+});
+test('coming soon: no new order or chat, only maps and rehab are open, an already paid order still goes through',async()=>{
   assert.deepEqual(SOON,['ruqaq','khathra','subway']);REST.ruqaq.soon=1;
   try{
     for(const items of [{q01:2},{q01:1,m44:1}])assert.equal((await order({items})).s,409);
@@ -371,13 +376,13 @@ test('one payment covers several restaurants, and a cancelled part refunds only 
   assert.equal(s.pays[g].fee,Math.round((a.charge-27)*100)/100);
   await call('/orders/cancel',{id:o.find(x=>x.rest==='maps').id},t);assert.equal((await st(t)).me.wallet,9);
 }));
-test('a day from four restaurants stays inside the free database limit',()=>withZero(async()=>{
+test('a day from every restaurant stays inside the free database limit',()=>withZero(async()=>{
   env.raw.exec('DELETE FROM throttle');const t=(await call('/login',{ident:'0500000077',pw:pw('d')})).token,dates=days(1),g=gid();let n=0;const E=globalThis.EC_MENU,items=Object.fromEntries(Object.keys(E.REST).map(k=>[E.MENU.find(m=>m.cat===k).id,1]));
   const r2=x=>Math.round((x+Number.EPSILON)*100)/100,gross=r2(Object.keys(items).reduce((a,i)=>a+E.PRICES[i],0)*dates.length),total=gross;
   const a=await call('/pay',{group:g,items,mode:'monthly',dates,total},t);assert.equal(a.s,200,a.error);Z.paid[Z.made.at(-1).id]=1;again();
   const real=env.DB.batch,e={...env,DB:{...env.DB,batch:l=>{n+=l.length;return real(l)}}};
   const r=await worker.fetch(new Request('http://x/pay/check',{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify({group:g})}),e),j=await r.json();
-  assert.equal(j.state,'ordered',j.error);assert.ok(n<=20,'statements '+n);assert.equal((await st(t)).orders.filter(x=>x.groupId===g).length,4);
+  assert.equal(j.state,'ordered',j.error);assert.ok(n<=20,'statements '+n);assert.equal((await st(t)).orders.filter(x=>x.groupId===g).length,Object.keys(E.REST).length);
 }));
 test('mailjet sends from the domain, and falls back when it refuses',async()=>{
   const old=globalThis.fetch,sent=[];let ok=true;globalThis.fetch=async(u,o)=>{assert.equal(String(u),'https://api.mailjet.com/v3.1/send');sent.push([o.headers.Authorization,JSON.parse(o.body).Messages[0]]);return Response.json(ok?{Messages:[{Status:'success'}]}:{Messages:[{Status:'error',Errors:[{ErrorCode:'x'}]}]},{status:ok?200:401})};
