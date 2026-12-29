@@ -456,8 +456,8 @@ Object.assign(ACT,{
     const row=(l,v,c='')=>`<div class="pay-row ${c}"><span>${l}</span><b>${v}</b></div>`;
     confirmCb=()=>act('/orders/cancel',{id},'تم إلغاء الطلب');
     modal(`${head('إلغاء الطلب؟')}<p class="small muted mt8"><bdi>${REST[orderRest(o)].name}</bdi> · ${fmtDate(o.date)}</p>
-     <div class="mt16">${row('المبلغ المدفوع',money(r2(all+fee)))}${rest>0?row('طلبات أخرى في الدفعة نفسها','− '+money(rest)):''}${fee?row('رسوم إدارية','− '+money(fee)):''}${row('يُعاد إليك',money(o.total),'t')}</div>
-     ${fee?'<p class="tiny muted mt12">تُخصم الرسوم الإدارية عند الإلغاء، ولا تُسترد.</p>':''}
+     <div class="mt16">${row('المبلغ المدفوع',money(r2(all+fee)))}${rest>0?row('طلبات أخرى في الدفعة نفسها','− '+money(rest)):''}${row('<b style="font-family:inherit">يُعاد إليك</b>',money(o.total))}${fee?row('يُخصم',money(fee)):''}</div>
+     ${fee?'<p class="tiny muted mt12">المبلغ المخصوم رسوم إدارية لا تُسترد.</p>':''}
      <div class="row mt24"><button class="btn btn-danger grow" data-a="confirmYes">إلغاء الطلب</button><button class="btn btn-ghost grow" data-a="closeModal">تراجع</button></div>`);
   },
   rateSend:async()=>{const r=UI.rate;r.text=($('#rate-text')||{}).value||'';if(!r.stars)return;closeModal();act('/orders/rate',{id:r.id,stars:r.stars,text:r.text},'شكراً على تقييمك')},
