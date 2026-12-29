@@ -93,6 +93,7 @@ h1 span{display:block}h1 .m{color:var(--hot)}
 @keyframes run{to{transform:translateX(-50%)}}
 .track span{width:132px;height:66px;margin-inline-end:18px;border-radius:18px;display:grid;place-items:center;overflow:hidden;background:var(--b);border:1px solid #ECE8E3;flex:none}
 .track img{max-width:var(--w);max-height:62px;object-fit:contain}
+.track .soon{position:relative;filter:grayscale(1)}.track .soon img{opacity:.6;max-height:28px;transform:translateY(-9px)}.track .soon em{position:absolute;inset:auto 0 5px;margin:auto;width:max-content;background:#1E1E1E;color:#fff;font-size:10.5px;font-style:normal;font-weight:700;line-height:1;padding:4px 9px;border-radius:99px}
 .foot{text-align:center;padding:0 0 14px;font-size:12px;color:var(--mut)}.foot a{text-decoration:underline;text-underline-offset:3px;padding:8px}
 
 @media (max-width:860px){
@@ -139,8 +140,8 @@ h1 span{display:block}h1 .m{color:var(--hot)}
 <div class="logos in" style="--i:8"><div class="track" id="track"></div></div>
 <div class="foot in" style="--i:9"><a href="credits.html">مصادر الصور</a></div>
 
-<script src="menu.js?v=41"></script>
-<script src="logo.js?v=41"></script>
+<script src="menu.js?v=42"></script>
+<script src="logo.js?v=42"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -158,11 +159,11 @@ $('#pm').textContent=EC_MENU.REST.maps.name;
 $('#pl').innerHTML=L.map((m,i)=>row(m,['pick','pick b',''][i],'<u>+</u>')).join('')+row(by('m01')||L[0],'','<u>+</u>');
 $('#pc').innerHTML=L.slice(0,2).map(m=>row(m,'','<b class="mono">×1</b>')).join('');
 $('#ptot').textContent=(L[0].price+L[1].price)+' ر.س';
-['b10','h62','q01'].forEach((id,i)=>{$('#p'+(i+1)).src=pic(by(id))});
+['m43','m59','m09'].forEach((id,i)=>{$('#p'+(i+1)).src=pic(by(id))});
 {const p=$$('.pg');let i=0;setInterval(()=>{if(document.hidden)return;p.forEach(x=>x.classList.remove('was'));p[i].classList.replace('on','was');i=(i+1)%p.length;p[i].classList.add('on')},3400)}
 
 const BG={ruqaq:['#fff','84%'],maps:['#fff','56px'],khathra:['#EBAF1D','70px'],subway:['#008633','96px']};
-{const one=Object.entries(EC_MENU.REST).map(([k,r])=>'<span style="--b:'+BG[k][0]+';--w:'+BG[k][1]+'"><img src="'+r.logo+'" alt="'+r.name+'"></span>').join('');$('#track').innerHTML=one.repeat(6)}
+{const one=Object.entries(EC_MENU.REST).map(([k,r])=>'<span'+(r.soon?' class="soon"':'')+' style="--b:'+BG[k][0]+';--w:'+BG[k][1]+'"><img src="'+r.logo+'" alt="'+r.name+'">'+(r.soon?'<em>قريباً</em>':'')+'</span>').join('');$('#track').innerHTML=one.repeat(6)}
 
 /* العد التنازلي للفسحة */
 const DAY=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],p2=n=>String(n).padStart(2,'0');

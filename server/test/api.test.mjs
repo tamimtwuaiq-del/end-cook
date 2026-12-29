@@ -2,6 +2,8 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import worker from '../index.js';import {makeEnv} from './d1.mjs';
 const pw=c=>c.repeat(64),D=86400e3;
 const env=makeEnv();
+// الاختبارات تشمل كل المطاعم، و«قريباً» لها اختبارها
+const REST=globalThis.EC_MENU.REST,SOON=Object.keys(REST).filter(k=>REST[k].soon);SOON.forEach(k=>delete REST[k].soon);
 async function call(path,body,token){const r=await worker.fetch(new Request('http://x'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined}),env);return {s:r.status,...await r.json()}}
 function days(n){const out=[];for(let t=Date.now()+D;out.length<n;t+=D){const d=new Date(t+3*36e5);if(d.getUTCDay()<=4)out.push(d.toISOString().slice(0,10))}return out}
 const [d1]=days(1);let admin,stu,sid,other;let g=0;const gid=()=>'testgroup'+(++g);
@@ -74,6 +76,17 @@ test('no restaurant discount: full price, and none for many days',async()=>{
   assert.equal((await order({items:{q01:2},total:13.5})).s,409);assert.equal((await order({items:{q01:2},total:18})).s,200);
   assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(3),total:45})).s,409);assert.equal((await order({items:{'q01|TW':1},mode:'weekly',dates:days(1),total:15})).s,200);
   assert.ok(Object.values(globalThis.EC_MENU.REST).every(r=>!r.off));
+});
+test('coming soon: no new order or chat, only maps is open, an already paid order still goes through',async()=>{
+  assert.deepEqual(SOON,['ruqaq','khathra','subway']);REST.ruqaq.soon=1;
+  try{
+    for(const items of [{q01:2},{q01:1,m44:1}])assert.equal((await order({items})).s,409);
+    assert.equal((await call('/chat',{rest:'ruqaq',text:'hi',ref:'soonchat01'},stu)).s,409);
+  }finally{delete REST.ruqaq.soon}
+  const old=globalThis.fetch,g=gid();let sum;env.raw.exec('DELETE FROM throttle');env.ZERO_KEY='sk_live_test';
+  globalThis.fetch=async(u,x)=>{if(String(u).endsWith('/paylinks/quick')){sum=JSON.parse(x.body).amount;return Response.json({data:{paylinkId:'soon-1',url:'https://00pays.com/paylink/soon-1'}})}return Response.json({data:{paylinkId:'soon-1',paymentStatus:'paid',amount:sum,currency:'SAR'}})};
+  try{assert.equal((await call('/pay',{group:g,items:{q01:2},mode:'daily',dates:[d1],total:18},stu)).s,200);REST.ruqaq.soon=1;assert.equal((await call('/pay/check',{group:g},stu)).state,'ordered')}
+  finally{globalThis.fetch=old;delete env.ZERO_KEY;delete REST.ruqaq.soon}
 });
 test('ledger always equals wallet',async()=>{
   const r=env.raw.prepare("SELECT u.wallet w,(SELECT COALESCE(SUM(amount),0) FROM ledger WHERE user_id=u.id) l FROM users u").all();r.forEach(x=>assert.equal(x.w,x.l));

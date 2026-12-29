@@ -116,6 +116,7 @@ const group = b=>{const g=String(b.group||'');return /^[a-z0-9]{8,40}$/.test(g)?
 function quote(u,body,paid){
   if(u.status!=='active')bad('حسابك بانتظار التفعيل. راجع البوفية ومعك هويتك.',403);
   const P=priceOrder(body);if(paid)return {P,total:body.total};
+  if(P.parts.some(R=>REST[R.rest].soon))bad('هذا المطعم غير متاح حالياً. حدّث الصفحة.',409);
   if(body.total!==P.total)bad('تغيّرت الأسعار. حدّث الصفحة وحاول مرة أخرى.',409);
   return {P,total:P.total};
 }
@@ -433,6 +434,7 @@ async function route(req,env){
     if(isStaff&&(!mine||level==='owner'))bad('غير مصرّح.',403);
     const rest=isStaff?mine:String(body.rest||''),uid=isStaff?String(body.user||''):me.id;
     if(!Object.hasOwn(REST,rest))bad('اختر المطعم.');
+    if(!isStaff&&path==='/chat'&&REST[rest].soon)bad('هذا المطعم غير متاح حالياً.',409);
     if(isStaff&&!await q('SELECT 1 x FROM msgs WHERE user_id=? AND rest=? LIMIT 1',uid,rest).first())bad('المحادثة غير موجودة.',404);
     if(path==='/chat/read'){
       const r=await q('UPDATE msgs SET read=1 WHERE user_id=? AND rest=? AND by_rest=? AND read=0',uid,rest,+!isStaff).run();
