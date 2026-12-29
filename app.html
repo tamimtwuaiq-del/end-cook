@@ -279,7 +279,6 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .meal-vis .emo{font-size:62px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.18));transition:transform .3s}
 .meal:hover .emo{transform:scale(1.08) rotate(-4deg)}
 .v-khathra{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--pri) 28%,transparent),rgba(255,152,0,.1) 65%),var(--soft)}
-.v-subway{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--pri) 28%,transparent),rgba(255,152,0,.1) 65%),var(--soft)}
 .v-ruqaq{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--pri) 28%,transparent),rgba(255,152,0,.1) 65%),var(--soft)}
 .meal-vis .tag{position:absolute;top:10px;right:10px;font:700 11px var(--mono);background:var(--text);color:var(--bg);padding:3px 8px;border-radius:7px}
 .meal-vis .kc{position:absolute;bottom:10px;left:10px;font:700 11.5px var(--mono);background:var(--elev);padding:3px 8px;border-radius:7px;border:1px solid var(--border)}
@@ -599,9 +598,9 @@ html[dir=ltr] :is(.role-pick button,.user-chip .u-txt b,.cline .cn small,.lock-c
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=45"></script>
-<script src="menu.js?v=45"></script>
-<script src="logo.js?v=45"></script>
+<script src="config.js?v=46"></script>
+<script src="menu.js?v=46"></script>
+<script src="logo.js?v=46"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1526,7 +1525,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=45';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=46';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1780,7 +1779,7 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=45"></script>
-<script src="lang.js?v=45"></script>
+<script src="remote.js?v=46"></script>
+<script src="lang.js?v=46"></script>
 </body>
 </html>

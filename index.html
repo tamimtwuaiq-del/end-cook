@@ -140,8 +140,8 @@ h1 span{display:block}h1 .m{color:var(--hot)}
 <div class="logos in" style="--i:8"><div class="track" id="track"></div></div>
 <div class="foot in" style="--i:9"><a href="credits.html">مصادر الصور</a></div>
 
-<script src="menu.js?v=45"></script>
-<script src="logo.js?v=45"></script>
+<script src="menu.js?v=46"></script>
+<script src="logo.js?v=46"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -162,7 +162,7 @@ $('#ptot').textContent=(L[0].price+L[1].price)+' ر.س';
 ['m43','m59','m09'].forEach((id,i)=>{$('#p'+(i+1)).src=pic(by(id))});
 {const p=$$('.pg');let i=0;setInterval(()=>{if(document.hidden)return;p.forEach(x=>x.classList.remove('was'));p[i].classList.replace('on','was');i=(i+1)%p.length;p[i].classList.add('on')},3400)}
 
-const BG={ruqaq:['#fff','84%'],maps:['#fff','56px'],rehab:['#17472F','62px'],khathra:['#EBAF1D','70px'],subway:['#008633','96px']};
+const BG={ruqaq:['#fff','84%'],maps:['#fff','56px'],rehab:['#17472F','62px'],khathra:['#EBAF1D','70px']};
 {const one=Object.entries(EC_MENU.REST).map(([k,r])=>'<span'+(r.soon?' class="soon"':'')+' style="--b:'+BG[k][0]+';--w:'+BG[k][1]+'"><img src="'+r.logo+'" alt="'+r.name+'">'+(r.soon?'<em>قريباً</em>':'')+'</span>').join('');$('#track').innerHTML=one.repeat(6)}
 
 /* العد التنازلي للفسحة */
