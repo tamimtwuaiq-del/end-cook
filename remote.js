@@ -72,7 +72,7 @@ function payReview(){
    <div style="margin-top:auto"><div class="small muted" style="margin-bottom:8px">المبلغ</div><div class="pay-amt">${due.toFixed(2)}<small>ر.س</small></div></div></section>
   <section class="pay-do"><h1 style="font-size:22px">الدفع</h1>${PAYMARKS}
    <div class="pay-row t"><span>المبلغ <small class="tiny muted" style="font-weight:400">شامل الرسوم</small></span><b>${due.toFixed(2)}</b></div>
-   <p class="tiny muted mt12">يمكنك الإلغاء ${isLate(P.dates[0])?'قبل أن يبدأ المطعم التحضير':`حتى الساعة ${closeText(ks)} من صباح يوم الاستلام`}، ويُسترد مبلغ الطلب دون الرسوم.</p>
+   <p class="tiny muted mt12">يمكنك الإلغاء ${isLate(P.dates[0])?'قبل أن يبدأ المطعم التحضير':`حتى الساعة ${closeText(ks)} من صباح يوم الاستلام`}، وتُخصم منك رسوم إدارية قدرها ${money(r2(due-P.total))}.</p>
    <div class="pay-foot fix"><div id="m-err" style="margin-bottom:10px"></div><button class="btn btn-pri btn-lg w100" id="m-ok" data-a="payGo">ادفع ${money(due)}</button></div></section></div>`);
 }
 // 2) الانتظار
@@ -450,7 +450,16 @@ Object.assign(ACT,{
     const sig=JSON.stringify(b);if(!R.pend||R.pend.sig!==sig)R.pend={sig,group:ref()};
     R.payReq={group:R.pend.group,...b};UI.cartErr='';payReview();
   },
-  cancel:(t,id)=>{const o=S.orders.find(x=>x.id===id);confirmBox('إلغاء الطلب؟',`سيتم إلغاء الطلب ${id} (${fmtDate(o.date)}) ويُعاد إليك ${money(o.total)}.`,'نعم، إلغاء الطلب',()=>act('/orders/cancel',{id},'تم إلغاء الطلب'))},
+  // المدفوع − طلبات أخرى في الدفعة − الرسوم (رسومنا ورسوم زيرو) = سعر الطعام اللي يرجّعه الخادم
+  cancel:(t,id)=>{
+    const o=S.orders.find(x=>x.id===id),fee=UI.pays[o.groupId]?.fee||0,all=r2(S.orders.filter(x=>x.groupId===o.groupId).reduce((a,x)=>a+x.total,0)),rest=r2(all-o.total);
+    const row=(l,v,c='')=>`<div class="pay-row ${c}"><span>${l}</span><b>${v}</b></div>`;
+    confirmCb=()=>act('/orders/cancel',{id},'تم إلغاء الطلب');
+    modal(`${head('إلغاء الطلب؟')}<p class="small muted mt8"><bdi>${REST[orderRest(o)].name}</bdi> · ${fmtDate(o.date)}</p>
+     <div class="mt16">${row('المبلغ المدفوع',money(r2(all+fee)))}${rest>0?row('طلبات أخرى في الدفعة نفسها','− '+money(rest)):''}${fee?row('رسوم إدارية','− '+money(fee)):''}${row('يُعاد إليك',money(o.total),'t')}</div>
+     ${fee?'<p class="tiny muted mt12">تُخصم الرسوم الإدارية عند الإلغاء، ولا تُسترد.</p>':''}
+     <div class="row mt24"><button class="btn btn-danger grow" data-a="confirmYes">إلغاء الطلب</button><button class="btn btn-ghost grow" data-a="closeModal">تراجع</button></div>`);
+  },
   rateSend:async()=>{const r=UI.rate;r.text=($('#rate-text')||{}).value||'';if(!r.stars)return;closeModal();act('/orders/rate',{id:r.id,stars:r.stars,text:r.text},'شكراً على تقييمك')},
   adv:async(t,id,v)=>{const d=await act('/orders/status',{ids:[id],to:v});if(d)toast(d.done?{preparing:'بدأ التحضير',ready:'الطلب جاهز، وتم إشعار الطالب',delivered:'تم تأكيد التسليم ✓'}[v]:'تغيّرت حالة الطلب، تم التحديث',d.done?'success':'error')},
   pickGive:async(t,id)=>{const o=S.orders.find(x=>x.id===id);if(await submit('/orders/pick',{id,code:o.code}))pickDone(o)},
@@ -488,7 +497,7 @@ Object.assign(ACT,{
     about=REST[about]?about:'';
     const l=S.orders.filter(o=>!about||orderRest(o)===about).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40);
     modal(`${head('رفع شكوى')}<div class="field mt16"><label for="tk-text">اكتب شكواك</label><textarea class="inp" id="tk-text" rows="4" maxlength="500"></textarea></div>
-     ${l.length?`<div class="field mt12"><label for="tk-order">عن طلب معيّن؟ (اختياري)</label><select class="inp" id="tk-order"><option value="" selected>دون تحديد طلب</option>${l.map(o=>`<option value="${o.id}">${esc(REST[orderRest(o)].name)} · ${fmtDate(o.date)} · ${o.total.toFixed(2)} ر.س</option>`).join('')}</select></div><label class="tk-back" id="tk-bw" hidden><input type="checkbox" id="tk-back"><span><b>أريد استرداد المبلغ</b><small>اختياري. يُسترد سعر الطعام دون الرسوم.</small></span></label>`:''}${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="helpSend" data-rest="${about}" data-v="${v}" data-id="${ref()}">إرسال</button>`);
+     ${l.length?`<div class="field mt12"><label for="tk-order">عن طلب معيّن؟ (اختياري)</label><select class="inp" id="tk-order"><option value="" selected>دون تحديد طلب</option>${l.map(o=>`<option value="${o.id}">${esc(REST[orderRest(o)].name)} · ${fmtDate(o.date)} · ${o.total.toFixed(2)} ر.س</option>`).join('')}</select></div><label class="tk-back" id="tk-bw" hidden><input type="checkbox" id="tk-back"><span><b>أريد استرداد المبلغ</b><small>اختياري. تُخصم الرسوم الإدارية من المبلغ.</small></span></label>`:''}${errBox()}<button class="btn btn-pri w100 mt16" id="m-ok" data-a="helpSend" data-rest="${about}" data-v="${v}" data-id="${ref()}">إرسال</button>`);
   },
   helpSend:(t,id,v)=>{
     const order=$('#tk-order')?.value||'',text=$('#tk-text').value.trim(),o=S.orders.find(x=>x.id===order);v=o&&$('#tk-back').checked?'refund':'complaint';
