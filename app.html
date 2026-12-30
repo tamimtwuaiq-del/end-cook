@@ -592,15 +592,17 @@ html[dir=ltr] .nav-btn .badge{right:12px}
 html[dir=ltr] :is(.role-pick button,.user-chip .u-txt b,.cline .cn small,.lock-cd b,.kpi b,.stat .sv,.tbl th,.opt,[style*="text-align:right"]){text-align:left!important}
 @media (max-width:760px){.lang~.user-chip{display:none}.top .tt{display:none}.qmain{flex:1 1 calc(100% - 60px)}.qmain small{white-space:normal}.qactions{margin-inline-start:auto}}
 /* اختيار مكان الاستلام */
-.sites{--m-land:#F1F0EC;--m-block:#E9E7E1;--m-park:#CFE8CB;--m-water:#A9D8EE;--m-road:#fff;--m-edge:#DAD7D0;--m-main:#FBD98A;--m-medge:#EBC05E;position:fixed;inset:0;display:flex;flex-direction:column;background:var(--m-land);overflow:auto}
-html[data-theme=dark] .sites{--m-land:#23262B;--m-block:#2B2F35;--m-park:#24382B;--m-water:#1D3747;--m-road:#3B4048;--m-edge:#1B1D21;--m-main:#77602F;--m-medge:#4A3C1E}
+.sites{position:fixed;inset:0;display:flex;flex-direction:column;background:#F3F1EC;overflow:auto}
+html[data-theme=dark] .geo{background-image:url(assets/map-dark.svg?v=54)}
+html[data-theme=dark] .sites{background:#22252A}
 .sites .map{position:relative;flex:1;min-height:330px;overflow:hidden}
-.sites .map>svg{position:absolute;inset:0;width:100%;height:100%}
+.geo{position:absolute;left:50%;top:calc(50% + 34px);width:max(1441px,115vw);aspect-ratio:2162/1396;transform:translate(-50%,-50%);background:url(assets/map.svg?v=54) 0 0/100% 100%}
+.osm{position:absolute;left:10px;bottom:8px;z-index:1;font-size:11px;color:#444;background:rgba(255,255,255,.8);padding:2px 7px;border-radius:6px;text-decoration:none}
+.site-row>button{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:start;padding:14px 0}.site-row>button>svg:first-child{color:var(--pri);flex:none}.site-row>a{color:var(--muted);font-size:12.5px;text-decoration:none;padding:14px 12px 14px 0;white-space:nowrap}
 .site-top{position:absolute;inset:14px 14px auto;z-index:3;display:flex;justify-content:space-between;align-items:center}
 .site-top .lg{background:var(--card);border-radius:14px;padding:9px 14px;box-shadow:0 4px 16px rgba(0,0,0,.14)}
-.site-pin{position:absolute;z-index:2;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.24));transition:transform .2s}
+.site-pin{position:absolute;z-index:2;transform:translate(-50%,-100%);margin-top:8px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.24));transition:transform .2s}
 .site-pin:hover{transform:translate(-50%,-100%) scale(1.05)}
-.site-pin.p-tuwaiq{top:46%;left:32%}.site-pin.p-apple{top:78%;left:68%}
 .site-logo{background:#fff;color:#1E1E1E;border-radius:16px;min-width:148px;height:58px;padding:0 13px;display:grid;place-items:center;direction:ltr}
 .site-logo img{width:130px;height:auto;display:block}
 .site-logo b{font-size:17px;font-weight:600;line-height:1.15;text-align:center}.site-logo b small{display:block;font-size:11.5px;font-weight:500}
@@ -609,7 +611,7 @@ html[data-theme=dark] .sites{--m-land:#23262B;--m-block:#2B2F35;--m-park:#24382B
 .site-sheet{position:relative;z-index:3;background:var(--card);border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.12)}
 .site-in{max-width:760px;margin:0 auto}.site-in h1{font-size:21px}
 .site-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-.site-row{display:flex;align-items:center;gap:12px;text-align:start;padding:14px;border:1.5px solid var(--border);border-radius:16px;background:var(--card);transition:border-color .2s}
+.site-row{display:flex;align-items:center;padding:0 14px;border:1.5px solid var(--border);border-radius:16px;background:var(--card);transition:border-color .2s}
 .site-row:hover,.site-row.on{border-color:var(--pri)}.site-row>svg:first-child{color:var(--pri);flex:none}.site-row b{display:block}.site-row small{color:var(--muted)}
 .site-b{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14.5px;margin-bottom:12px;padding:8px 12px;border-radius:12px;background:var(--card);border:1.5px solid var(--border)}.site-b svg:first-child{color:var(--pri)}
 @media(max-width:560px){.site-list{grid-template-columns:1fr;gap:10px}.site-logo{min-width:128px;height:52px;padding:0 11px}.site-logo img{width:112px}}
@@ -622,9 +624,9 @@ html[data-theme=dark] .sites{--m-land:#23262B;--m-block:#2B2F35;--m-park:#24382B
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=53"></script>
-<script src="menu.js?v=53"></script>
-<script src="logo.js?v=53"></script>
+<script src="config.js?v=54"></script>
+<script src="menu.js?v=54"></script>
+<script src="logo.js?v=54"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1051,7 +1053,7 @@ function setStatus(id,to,by){
   return ok;
 }
 
-/* ================= مكان الاستلام: خريطة مرسومة (ليست مواقع فعلية) يختار منها الطالب بعد الدخول ================= */
+/* ================= مكان الاستلام: خريطة حقيقية يختار منها الطالب بعد الدخول ================= */
 let SITE='';
 function syncSite(u){
   const s=u.role==='student'&&!u.guest?LS.get('ec.site',null):null,k=s&&s.u===u.id&&SITES[s.k]?s.k:'';
@@ -1062,23 +1064,15 @@ const siteName=()=>SITE?SITES[SITE].name:'';
 // يظهر للمطعم الذي يخدم أكثر من مكان فقط
 const siteTag=o=>Object.values(SITES).filter(s=>s.rests.includes(orderRest(o))).length>1?`<span class="chip">${ic('pin',12,2.2)} ${(SITES[o.site]||SITES.tuwaiq).name}</span>`:'';
 const SITE_LOGO={tuwaiq:'<img src="assets/tuwaiq.png" alt="" width="130" height="27">',apple:'<b>Apple<small>Developer Academy</small></b>'};
-const MAP=(()=>{
-  const main=['M-50 690 C200 640 330 560 520 540 S860 470 1050 360','M610 -50 C590 200 560 380 520 540 S470 850 480 1050'],
-    road=['M-50 250 L1050 190','M-50 470 L560 420','M-50 880 L490 830 L1050 860','M180 -50 L240 1050','M400 -50 L380 560','M800 -50 L830 1050','M560 660 L1050 640','M660 520 L690 1050','M960 -50 L980 1050'],
-    small=['M-50 120 L590 90','M-50 360 L390 330','M620 110 L1050 90','M600 300 L1050 270','M60 -50 L110 1050','M290 -50 L310 600','M500 -50 L480 540','M700 -50 L720 460','M890 -50 L900 1050','M-50 780 L490 735','M240 960 L1050 950','M500 750 L1050 750','M345 690 L360 1050','M585 640 L590 1050'],
-    p=(l,c,w)=>l.map(d=>`<path d="${d}" stroke="var(--m-${c})" stroke-width="${w}"/>`).join('');
-  return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1000" height="1000" fill="var(--m-land)"/>
-   <g fill="var(--m-block)"><rect x="120" y="260" width="160" height="95" rx="8"/><rect x="410" y="345" width="75" height="70" rx="8"/><rect x="620" y="560" width="190" height="75" rx="8"/><rect x="700" y="655" width="120" height="90" rx="8"/><rect x="850" y="100" width="100" height="90" rx="8"/><rect x="250" y="850" width="100" height="100" rx="8"/></g>
-   <g fill="var(--m-park)"><path d="M245 480 L375 470 L378 575 L250 625Z"/><path d="M725 285 L885 280 L895 410 L740 452Z"/><rect x="500" y="865" width="180" height="80" rx="14"/><rect x="315" y="105" width="78" height="120" rx="14"/></g>
-   <path d="M845 770 q50 -26 105 4 t70 66 q-60 26 -110 6 t-65 -76Z" fill="var(--m-water)"/><path d="M0 560 q50 -20 72 22 t-20 74 L-20 668Z" fill="var(--m-water)"/>
-   <g fill="none" stroke-linecap="round" stroke-linejoin="round">${p(small,'edge',11)}${p(small,'road',8)}${p(road,'edge',20)}${p(road,'road',16)}${p(main,'medge',30)}${p(main,'main',25)}</g></svg>`})();
+// الخريطة assets/map.svg مرسومة من بيانات OpenStreetMap بهذه الحدود، والعلامة توضع بإحداثيات المكان من SITES
+const MAPBOX={n:24.889,s:24.826,w:46.666,e:46.773},onMap=([la,lo])=>`left:${((lo-MAPBOX.w)/(MAPBOX.e-MAPBOX.w)*100).toFixed(3)}%;top:${((MAPBOX.n-la)/(MAPBOX.n-MAPBOX.s)*100).toFixed(3)}%`;
 function renderSites(u){
   const k=Object.keys(SITES),rests=s=>s.rests.filter(x=>!REST[x].soon).map(x=>REST[x].name).join('، ');
-  $('#app').innerHTML=`<div class="sites"><div class="map">${MAP}
-    <div class="site-top"><span class="lg">${logo('sm')}</span>${SITE?`<button class="icon-btn" data-a="siteBack" aria-label="رجوع">${ic('x',19)}</button>`:''}</div>
-    ${k.map(x=>`<button class="site-pin p-${x}" data-a="site" data-v="${x}" aria-label="${SITES[x].name}"><span class="site-logo">${SITE_LOGO[x]}</span><i></i><u></u></button>`).join('')}</div>
+  $('#app').innerHTML=`<div class="sites"><div class="map"><div class="geo">${k.map(x=>`<button class="site-pin" style="${onMap(SITES[x].at)}" data-a="site" data-v="${x}" aria-label="${SITES[x].name}"><span class="site-logo">${SITE_LOGO[x]}</span><i></i><u></u></button>`).join('')}</div>
+    <a class="osm" dir="ltr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+    <div class="site-top"><span class="lg">${logo('sm')}</span>${SITE?`<button class="icon-btn" data-a="siteBack" aria-label="رجوع">${ic('x',19)}</button>`:''}</div></div>
    <div class="site-sheet"><div class="site-in"><h1>أين تستلم طلبك؟</h1>
-    <div class="site-list">${k.map(x=>`<button class="site-row ${SITE===x?'on':''}" data-a="site" data-v="${x}">${ic('pin',22,2)}<span class="grow"><b>${SITES[x].name}</b><small><bdi>${rests(SITES[x])}</bdi></small></span>${ic('chevL',17,2.4)}</button>`).join('')}</div></div></div></div>`;
+    <div class="site-list">${k.map(x=>`<div class="site-row ${SITE===x?'on':''}"><button data-a="site" data-v="${x}">${ic('pin',22,2)}<span class="grow"><b>${SITES[x].name}</b><small><bdi>${rests(SITES[x])}</bdi></small></span></button><a href="https://www.google.com/maps/search/?api=1&query=${SITES[x].at}" target="_blank" rel="noopener">خرائط قوقل</a></div>`).join('')}</div></div></div></div>`;
 }
 
 /* ================= Shell ================= */
@@ -1584,7 +1578,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=53';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=54';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1842,7 +1836,7 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=53"></script>
-<script src="lang.js?v=53"></script>
+<script src="remote.js?v=54"></script>
+<script src="lang.js?v=54"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // تشغيل محلي كامل: node server/test/dev.mjs ثم http://localhost:8791 (رمز الإعداد: local-setup)
 import {createHmac} from 'node:crypto';import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 import worker from '../index.js';import {makeEnv} from './d1.mjs';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),env=makeEnv({BREVO_KEY:'local',MAIL_FROM:'local@example.test'}),T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png'};
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),env=makeEnv({BREVO_KEY:'local',MAIL_FROM:'local@example.test'}),T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
 // الرمز ينطبع هنا بدل ما ينرسل. MAIL=0 يجرّب بدون إيميل.
 if(process.env.MAIL==='0')env.BREVO_KEY='';
 const realFetch=globalThis.fetch;globalThis.fetch=async(u,o)=>String(u).startsWith('https://api.brevo.com/')?(console.log('CODE',JSON.parse(o.body).to[0].email,JSON.parse(o.body).subject.slice(0,6)),new Response('{}',{status:201})):realFetch(u,o);
