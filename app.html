@@ -624,9 +624,9 @@ html[data-theme=dark] .sites{background:#22252A}
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=54"></script>
-<script src="menu.js?v=54"></script>
-<script src="logo.js?v=54"></script>
+<script src="config.js?v=55"></script>
+<script src="menu.js?v=55"></script>
+<script src="logo.js?v=55"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1558,6 +1558,7 @@ function vAccount(u){
      <div class="field mt16"><label for="acc-name">تعديل الاسم</label><div class="row"><input class="inp grow" id="acc-name" value="${esc(u.name)}"><button class="btn btn-ghost" data-a="saveName">حفظ</button></div></div>
      ${st&&!u.nid?`<div class="field mt16"><label for="acc-nid">أضف رقم الهوية أو الإقامة</label><div class="row"><input class="inp grow mono" id="acc-nid" dir="ltr" style="text-align:right" inputmode="numeric" maxlength="10" placeholder="1XXXXXXXXX"><button class="btn btn-pri" data-a="saveNid">حفظ</button></div></div>`:''}
     </div>
+    ${st&&SITE?`<div class="card"><div class="card-head"><h3>${ic('pin',18)} مكان الاستلام</h3></div><div class="row between"><b>${siteName()}</b><button class="btn btn-ghost" data-a="sites">تغيير</button></div></div>`:''}
     ${st?`${dueCard(u)}
      <div class="card"><div class="card-head"><h3>${ic('alert',18)} الحساسية الغذائية</h3></div>
       <div class="wdays mt12">${Object.entries(ALLERGENS).map(([k,v])=>`<button class="wday ${(u.allergies||[]).includes(k)?'on':''}" data-a="allergy" data-v="${k}">${(u.allergies||[]).includes(k)?ic('check',14,2.4):''}${v}</button>`).join('')}</div></div>`:''}
@@ -1578,7 +1579,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=54';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=55';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1696,7 +1697,7 @@ const ACT={
     <p class="small mt8">الدفع: إلكتروني (مدفوع)</p>
     <div class="lbl">سجل الحالة</div>${o.history.map(h=>`<div class="sumrow"><span>${STATUS[h.s].ar}</span><span class="mono tiny">${fmtDT(h.at)}</span></div>`).join('')}`)},
   // تغيير المكان يُخرج من السلة ما لا يتوفر فيه
-  site:(t,id,v)=>{const u=me(),n=()=>cartLines(S.carts[u.id]||{items:{}}).length,was=n();LS.set('ec.site',{u:u.id,k:v});UI.sites=false;syncSite(u);mutate(()=>{getCart(me())});if(UI.view!=='cart'){UI.view='home';sessionStorage.setItem(K.view,'home')}UI.cartErr='';render();window.scrollTo(0,0);if(n()<was)toast(`أُزيل من السلة ما لا يتوفر في ${siteName()}`,'info')},
+  site:(t,id,v)=>{const u=me(),n=()=>cartLines(S.carts[u.id]||{items:{}}).length,was=n();LS.set('ec.site',{u:u.id,k:v});UI.sites=false;syncSite(u);mutate(()=>{getCart(me())});if(!['cart','account'].includes(UI.view)){UI.view='home';sessionStorage.setItem(K.view,'home')}UI.cartErr='';render();window.scrollTo(0,0);if(n()<was)toast(`أُزيل من السلة ما لا يتوفر في ${siteName()}`,'info');else if(UI.view==='account')toast(`مكان الاستلام: ${siteName()}`)},
   sites:()=>{UI.sites=true;render();window.scrollTo(0,0)},
   siteBack:()=>{UI.sites=false;render()},
   openRest:(t,id,v)=>{UI.rest=v;sessionStorage.setItem('ec.rest',v);ACT.nav(t,id,'rest');window.scrollTo({top:0})},
@@ -1836,7 +1837,7 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=54"></script>
-<script src="lang.js?v=54"></script>
+<script src="remote.js?v=55"></script>
+<script src="lang.js?v=55"></script>
 </body>
 </html>
