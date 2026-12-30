@@ -591,6 +591,28 @@ html[dir=ltr] .badge{left:auto;right:-5px}
 html[dir=ltr] .nav-btn .badge{right:12px}
 html[dir=ltr] :is(.role-pick button,.user-chip .u-txt b,.cline .cn small,.lock-cd b,.kpi b,.stat .sv,.tbl th,.opt,[style*="text-align:right"]){text-align:left!important}
 @media (max-width:760px){.lang~.user-chip{display:none}.top .tt{display:none}.qmain{flex:1 1 calc(100% - 60px)}.qmain small{white-space:normal}.qactions{margin-inline-start:auto}}
+/* اختيار مكان الاستلام */
+.sites{--m-land:#F1F0EC;--m-block:#E9E7E1;--m-park:#CFE8CB;--m-water:#A9D8EE;--m-road:#fff;--m-edge:#DAD7D0;--m-main:#FBD98A;--m-medge:#EBC05E;position:fixed;inset:0;display:flex;flex-direction:column;background:var(--m-land);overflow:auto}
+html[data-theme=dark] .sites{--m-land:#23262B;--m-block:#2B2F35;--m-park:#24382B;--m-water:#1D3747;--m-road:#3B4048;--m-edge:#1B1D21;--m-main:#77602F;--m-medge:#4A3C1E}
+.sites .map{position:relative;flex:1;min-height:330px;overflow:hidden}
+.sites .map>svg{position:absolute;inset:0;width:100%;height:100%}
+.site-top{position:absolute;inset:14px 14px auto;z-index:3;display:flex;justify-content:space-between;align-items:center}
+.site-top .lg{background:var(--card);border-radius:14px;padding:9px 14px;box-shadow:0 4px 16px rgba(0,0,0,.14)}
+.site-pin{position:absolute;z-index:2;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.24));transition:transform .2s}
+.site-pin:hover{transform:translate(-50%,-100%) scale(1.05)}
+.site-pin.p-tuwaiq{top:46%;left:32%}.site-pin.p-apple{top:78%;left:68%}
+.site-logo{background:#fff;color:#1E1E1E;border-radius:16px;min-width:148px;height:58px;padding:0 13px;display:grid;place-items:center;direction:ltr}
+.site-logo img{width:130px;height:auto;display:block}
+.site-logo b{font-size:17px;font-weight:600;line-height:1.15;text-align:center}.site-logo b small{display:block;font-size:11.5px;font-weight:500}
+.site-pin i{width:18px;height:18px;background:#fff;transform:rotate(45deg);margin-top:-10px;border-radius:0 0 4px 0}
+.site-pin u{width:16px;height:16px;border-radius:50%;background:var(--pri);border:3px solid #fff;margin-top:3px}
+.site-sheet{position:relative;z-index:3;background:var(--card);border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+.site-in{max-width:760px;margin:0 auto}.site-in h1{font-size:21px}
+.site-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.site-row{display:flex;align-items:center;gap:12px;text-align:start;padding:14px;border:1.5px solid var(--border);border-radius:16px;background:var(--card);transition:border-color .2s}
+.site-row:hover,.site-row.on{border-color:var(--pri)}.site-row>svg:first-child{color:var(--pri);flex:none}.site-row b{display:block}.site-row small{color:var(--muted)}
+.site-b{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14.5px;margin-bottom:12px;padding:8px 12px;border-radius:12px;background:var(--card);border:1.5px solid var(--border)}.site-b svg:first-child{color:var(--pri)}
+@media(max-width:560px){.site-list{grid-template-columns:1fr;gap:10px}.site-logo{min-width:128px;height:52px;padding:0 11px}.site-logo img{width:112px}}
 </style>
 </head>
 <body>
@@ -600,9 +622,9 @@ html[dir=ltr] :is(.role-pick button,.user-chip .u-txt b,.cline .cn small,.lock-c
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=52"></script>
-<script src="menu.js?v=52"></script>
-<script src="logo.js?v=52"></script>
+<script src="config.js?v=53"></script>
+<script src="menu.js?v=53"></script>
+<script src="logo.js?v=53"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -616,8 +638,8 @@ const DAY_AR = ['الأحد','الاثنين','الثلاثاء','الأربعا
 const MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const ALLERGENS = {gluten:'جلوتين',dairy:'ألبان',egg:'بيض',nuts:'مكسرات',sesame:'سمسم',fish:'أسماك'};
 
-const {REST,MENU,OPTS,LATE} = EC_MENU;
-const OPEN = Object.keys(REST).filter(k=>!REST[k].soon), SELL = MENU.filter(m=>!REST[m.cat].soon&&!m.hold);
+const {REST,SITES,MENU,OPTS,LATE} = EC_MENU;
+let OPEN = Object.keys(REST).filter(k=>!REST[k].soon), SELL = MENU.filter(m=>!REST[m.cat].soon&&!m.hold);
 const MENU_BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
 const mby = id=>MENU_BY[id]||{id,name:'صنف لم يعد متوفراً',emoji:'🍽️',cat:'',price:0,kcal:0,al:[],ing:[]};
 
@@ -689,6 +711,7 @@ const I = {
   tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
   bill:'<path d="M5 3v18l2.5-1.5L10 21l2-1.5 2 1.5 2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5z"/><path d="M9 9h6M9 13h6"/>',
   chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.7-4.7A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 14h4"/>',
+  chevD:'<path d="M6 9l6 6 6-6"/>',
   chevR:'<path d="M9 6l6 6-6 6"/>',
   chevL:'<path d="M15 6l-6 6 6 6"/>',
   cal:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>',
@@ -719,6 +742,7 @@ const I = {
   chef:'<path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V20H6z"/><path d="M6 17h12"/>',
   alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
   phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+  pin:'<path d="M12 21s7-6.2 7-11.500a7 7 0 1 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
   bolt:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>'
 };
@@ -953,7 +977,7 @@ function otpForm(){
 }
 
 /* ================= Cart & schedule ================= */
-function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},day:'',brk:'b1'};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';delete c.pay;delete c.note;delete c.promo;delete c.mode;delete c.picks;for(const x in c.items){const m=MENU_BY[x.split('|')[0]];if(m&&(m.hold||REST[m.cat].soon))delete c.items[x]}
+function getCart(u){if(!S.carts[u.id])S.carts[u.id]={items:{},day:'',brk:'b1'};const c=S.carts[u.id];if(c.brk!=='b1')c.brk='b1';delete c.pay;delete c.note;delete c.promo;delete c.mode;delete c.picks;for(const x in c.items){const m=MENU_BY[x.split('|')[0]];if(m&&(m.hold||!OPEN.includes(m.cat)))delete c.items[x]}
   const l=openDays(cartRests(c));if(!l.includes(c.day))c.day=l[0]||'';return c}
 function dayAt(n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return iso(d)}
 function canPick(s,ks){return isSchoolDay(parseISO(s))&&orderable(s,'b1',ks)}
@@ -1027,14 +1051,44 @@ function setStatus(id,to,by){
   return ok;
 }
 
+/* ================= مكان الاستلام: خريطة مرسومة (ليست مواقع فعلية) يختار منها الطالب بعد الدخول ================= */
+let SITE='';
+function syncSite(u){
+  const s=u.role==='student'&&!u.guest?LS.get('ec.site',null):null,k=s&&s.u===u.id&&SITES[s.k]?s.k:'';
+  if(k===SITE)return;SITE=k;
+  OPEN=Object.keys(REST).filter(x=>!REST[x].soon&&(!k||SITES[k].rests.includes(x)));SELL=MENU.filter(m=>OPEN.includes(m.cat)&&!m.hold);
+}
+const siteName=()=>SITE?SITES[SITE].name:'';
+// يظهر للمطعم الذي يخدم أكثر من مكان فقط
+const siteTag=o=>Object.values(SITES).filter(s=>s.rests.includes(orderRest(o))).length>1?`<span class="chip">${ic('pin',12,2.2)} ${(SITES[o.site]||SITES.tuwaiq).name}</span>`:'';
+const SITE_LOGO={tuwaiq:'<img src="assets/tuwaiq.png" alt="" width="130" height="27">',apple:'<b>Apple<small>Developer Academy</small></b>'};
+const MAP=(()=>{
+  const main=['M-50 690 C200 640 330 560 520 540 S860 470 1050 360','M610 -50 C590 200 560 380 520 540 S470 850 480 1050'],
+    road=['M-50 250 L1050 190','M-50 470 L560 420','M-50 880 L490 830 L1050 860','M180 -50 L240 1050','M400 -50 L380 560','M800 -50 L830 1050','M560 660 L1050 640','M660 520 L690 1050','M960 -50 L980 1050'],
+    small=['M-50 120 L590 90','M-50 360 L390 330','M620 110 L1050 90','M600 300 L1050 270','M60 -50 L110 1050','M290 -50 L310 600','M500 -50 L480 540','M700 -50 L720 460','M890 -50 L900 1050','M-50 780 L490 735','M240 960 L1050 950','M500 750 L1050 750','M345 690 L360 1050','M585 640 L590 1050'],
+    p=(l,c,w)=>l.map(d=>`<path d="${d}" stroke="var(--m-${c})" stroke-width="${w}"/>`).join('');
+  return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1000" height="1000" fill="var(--m-land)"/>
+   <g fill="var(--m-block)"><rect x="120" y="260" width="160" height="95" rx="8"/><rect x="410" y="345" width="75" height="70" rx="8"/><rect x="620" y="560" width="190" height="75" rx="8"/><rect x="700" y="655" width="120" height="90" rx="8"/><rect x="850" y="100" width="100" height="90" rx="8"/><rect x="250" y="850" width="100" height="100" rx="8"/></g>
+   <g fill="var(--m-park)"><path d="M245 480 L375 470 L378 575 L250 625Z"/><path d="M725 285 L885 280 L895 410 L740 452Z"/><rect x="500" y="865" width="180" height="80" rx="14"/><rect x="315" y="105" width="78" height="120" rx="14"/></g>
+   <path d="M845 770 q50 -26 105 4 t70 66 q-60 26 -110 6 t-65 -76Z" fill="var(--m-water)"/><path d="M0 560 q50 -20 72 22 t-20 74 L-20 668Z" fill="var(--m-water)"/>
+   <g fill="none" stroke-linecap="round" stroke-linejoin="round">${p(small,'edge',11)}${p(small,'road',8)}${p(road,'edge',20)}${p(road,'road',16)}${p(main,'medge',30)}${p(main,'main',25)}</g></svg>`})();
+function renderSites(u){
+  const k=Object.keys(SITES),rests=s=>s.rests.filter(x=>!REST[x].soon).map(x=>REST[x].name).join('، ');
+  $('#app').innerHTML=`<div class="sites"><div class="map">${MAP}
+    <div class="site-top"><span class="lg">${logo('sm')}</span>${SITE?`<button class="icon-btn" data-a="siteBack" aria-label="رجوع">${ic('x',19)}</button>`:''}</div>
+    ${k.map(x=>`<button class="site-pin p-${x}" data-a="site" data-v="${x}" aria-label="${SITES[x].name}"><span class="site-logo">${SITE_LOGO[x]}</span><i></i><u></u></button>`).join('')}</div>
+   <div class="site-sheet"><div class="site-in"><h1>أين تستلم طلبك؟</h1>
+    <div class="site-list">${k.map(x=>`<button class="site-row ${SITE===x?'on':''}" data-a="site" data-v="${x}">${ic('pin',22,2)}<span class="grow"><b>${SITES[x].name}</b><small><bdi>${rests(SITES[x])}</bdi></small></span>${ic('chevL',17,2.4)}</button>`).join('')}</div></div></div></div>`;
+}
+
 /* ================= Shell ================= */
 function render(){
   load();applyTheme();
-  const u=me();
+  const u=me();syncSite(u);
   if(u.guest){
     if(SID&&S.sessions[SID]&&Date.now()>=S.sessions[SID].expiresAt){mutate(()=>{delete S.sessions[SID]});SID=''}
     if(UI.auth){renderAuth();renderBanner();return}
-  }
+  }else if(u.role==='student'&&(!SITE||UI.sites))return renderSites(u);
   renderShell(u);
 }
 function rerender(){
@@ -1113,7 +1167,7 @@ function cartBar(u,c){const P=priceCart(u,c);if(!P.count)return '';const ks=cart
   return `<button class="cartbar brand" style="--rc:${ks.length>1?'#D94304':REST[ks[0]].color}" data-a="nav" data-v="cart"><span class="cn">${P.count}</span><span>عرض السلة · <bdi>${restsName(ks)}</bdi></span><span class="ct">${money(P.per)}</span></button>`}
 function vHome(u){
   const c=getCart(u);const act=activeOrders(u.id);const q=(UI.q||'').trim();const t=UI.type||'all';
-  const favs=u.favs||[];const keys=Object.keys(REST).sort((a,b)=>!!REST[a].soon-!!REST[b].soon||favs.includes(b)-favs.includes(a));
+  const favs=u.favs||[];const keys=Object.keys(REST).filter(k=>!SITE||SITES[SITE].rests.includes(k)).sort((a,b)=>!!REST[a].soon-!!REST[b].soon||favs.includes(b)-favs.includes(a));
   let body;
   if(q||t!=='all'){
     const ql=q.toLowerCase();
@@ -1126,22 +1180,23 @@ function vHome(u){
     const pop=popularity();const popItems=Object.entries(pop).filter(([id])=>SELL.includes(MENU_BY[id])).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([id,n])=>[MENU_BY[id],`طُلب ${n} ${n===1?'مرة':'مرات'}`]);
     const usePop=popItems.length>=3;const picks=usePop?popItems:SELL.filter(m=>m.tag).map(m=>[m,'']);
     const last=S.orders.filter(o=>o.userId===u.id&&o.status!=='cancelled').sort((a,b)=>b.createdAt-a.createdAt)[0];
-    body=`<div class="sec-h"><h2>مطاعم المدرسة</h2></div>
+    body=`<div class="sec-h"><h2>${SITE?'مطاعم '+siteName():'مطاعم المدرسة'}</h2></div>
      <div class="rgrid">${keys.map(k=>restCard(k,u)).join('')}</div>
-     <div class="sec-h"><h2>${usePop?'الأكثر طلباً في مدرستك':'مختارات المطاعم'}</h2></div>
+     <div class="sec-h"><h2>${usePop?'الأكثر طلباً':'مختارات المطاعم'}</h2></div>
      <div class="hscroll">${picks.map(([m,l])=>itemCard(m,l)).join('')}</div>
      ${last&&OPEN.includes(orderRest(last))?`<div class="sec-h"><h2>اطلب مرة أخرى</h2></div><div class="card row" style="gap:14px">${rlogo(orderRest(last),46)}<div class="grow" style="min-width:0"><b><bdi>${REST[orderRest(last)].name}</bdi></b><div class="small muted">${last.items.map(i=>`${esc(i.name)} ×${i.qty}`).join('، ')}</div></div><button class="btn btn-pri btn-sm" data-a="reorder" data-id="${last.id}">${ic('redo',14)} أعد الطلب</button></div>`:''}
      <div style="height:80px"></div>`;
   }
   return `<div class="home">
+   ${SITE?`<button class="site-b" data-a="sites" aria-label="تغيير مكان الاستلام">${ic('pin',17,2.2)} ${siteName()} ${ic('chevD',15,2.4)}</button>`:''}
    ${act[0]?liveBar(act[0]):''}
    ${q||t!=='all'?'':homePanel(u)}
    <div class="search"><span class="si">${ic('search',20)}</span><input id="q" type="search" placeholder="ابحث عن مطعم أو صنف" value="${esc(UI.q||'')}" autocomplete="off">${q?`<button class="sx" data-a="clearQ" aria-label="مسح البحث">${ic('x',15)}</button>`:''}</div>
    <div class="types">${Object.entries(TYPES).filter(([k])=>SELL.some(m=>inType(m,k))).map(([k,[e,n]])=>`<button class="type ${t===k?'on':''}" data-a="type" data-v="${k}"><span class="te">${e}</span>${n}</button>`).join('')}</div>
-   ${body.replace(/<div style="height:\d+px"><\/div>$/,'')}<div class="stamp">${TUWAIQ}</div><div style="height:80px"></div></div>${cartBar(u,c)}`;
+   ${body.replace(/<div style="height:\d+px"><\/div>$/,'')}${SITE==='apple'?'':`<div class="stamp">${TUWAIQ}</div>`}<div style="height:80px"></div></div>${cartBar(u,c)}`;
 }
 function vRest(u){
-  const k=REST[UI.rest]?UI.rest:OPEN[0];if(REST[k].soon)return vHome(u);const r=REST[k];const c=getCart(u);const fav=(u.favs||[]).includes(k);
+  const k=REST[UI.rest]?UI.rest:OPEN[0];if(!OPEN.includes(k))return vHome(u);const r=REST[k];const c=getCart(u);const fav=(u.favs||[]).includes(k);
   const items=MENU.filter(m=>m.cat===k);const pop=popularity();
   const top=items.filter(m=>pop[m.id]&&!m.hold).sort((a,b)=>pop[b.id]-pop[a.id]).slice(0,3);
   const secs=[];if(top.length)secs.push(['top','الأكثر طلباً',top]);
@@ -1208,6 +1263,7 @@ function scheduleCard(c,dates,u){
   const cell=s=>{const x=parseISO(s),on=c.day===s;return `<button class="dcell ${on?'on':''}" data-a="day" data-v="${s}" aria-pressed="${on}" aria-label="${fmtDate(s)}"><small>${names[s]||DAY_AR[x.getDay()]}</small><b>${x.getDate()}</b><small>${MONTH_AR[x.getMonth()]}</small><i class="${mine.has(s)?'has':''}" title="${mine.has(s)?'لديك طلب في هذا اليوم':''}"></i></button>`};
   return `<div class="card">
     <div class="card-head"><h3>${ic('cal',18)} يوم الاستلام</h3></div>
+    ${SITE?`<div class="row between" style="margin-bottom:12px"><span class="row" style="gap:7px">${ic('pin',17,2.2)} <b>${siteName()}</b></span><button class="link small" data-a="sites">تغيير</button></div>`:''}
     <div class="days5">${openDays(cartRests(c)).map(cell).join('')}</div>
     ${dates.length?`<p class="mt12"><b>${fmtDate(dates[0])}</b> · ${pickT(isLate(dates[0]))}</p>`:''}
     <p class="tiny muted mt8 row">${ic('info',14)} لكل يوم طلب وفاتورة. آخر موعد للدفع الساعة ${dates.length&&isLate(dates[0])?LATE.text:closeText(cartRests(c))+' صباح يوم الاستلام'}.</p>
@@ -1234,7 +1290,7 @@ function etaBox(o){
 function orderCard(o){
   const idx=FLOW.indexOf(o.status);
   return `<div class="card ocard">
-   <div class="row" style="gap:10px;margin-bottom:12px">${rlogo(orderRest(o),40)}<div><b><bdi>${REST[orderRest(o)].name}</bdi></b></div></div>
+   <div class="row" style="gap:10px;margin-bottom:12px">${rlogo(orderRest(o),40)}<div><b><bdi>${REST[orderRest(o)].name}</bdi></b><div class="small muted">${(SITES[o.site]||SITES.tuwaiq).name}</div></div></div>
    <div class="ohead"><b class="mono">#${o.id}</b><span class="small muted">${fmtDate(o.date)} · ${pickT(lateO(o))}</span>
     </div>
    <div class="obody"><div>
@@ -1417,7 +1473,7 @@ function queueRow(o,i){
     ready:`<button class="btn btn-navy btn-sm" data-a="adv" data-id="${o.id}" data-v="delivered">تأكيد التسليم</button>`,
     delivered:`<span class="tiny muted">${fmtTime(o.history[o.history.length-1].at)}</span>`}[o.status];
   return `<div class="qrow s-${o.status}"><span class="qidx">[${pad(i+1)}]</span>
-   <div class="qmain"><div>${me().rest?'':`<span class="chip" style="background:${REST[orderRest(o)].color};color:#fff"><bdi>${REST[orderRest(o)].name}</bdi></span> `}<b>#${esc(o.studentNo)}</b> <span class="small">${esc(o.userName)}</span></div><small>${o.items.map(x=>`${x.emoji} ${x.name}×${x.qty}`).join(' · ')}</small></div>
+   <div class="qmain"><div>${me().rest?'':`<span class="chip" style="background:${REST[orderRest(o)].color};color:#fff"><bdi>${REST[orderRest(o)].name}</bdi></span> `}<b>#${esc(o.studentNo)}</b> <span class="small">${esc(o.userName)}</span> ${siteTag(o)}</div><small>${o.items.map(x=>`${x.emoji} ${x.name}×${x.qty}`).join(' · ')}</small></div>
    <span class="chip mono ${STATUS[o.status].cls}">${STATUS[o.status].ar}</span>
    <div class="qactions">${act}<button class="icon-btn" style="width:32px;height:32px" data-a="oDetail" data-id="${o.id}" title="تفاصيل">${ic('info',15)}</button></div></div>`;
 }
@@ -1528,7 +1584,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=52';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=53';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1566,7 +1622,7 @@ function pickSheet(o){
   if(!o)return modal(`${pickHead('تسليم طلب')}${bad('لا يوجد طلب بهذا الرمز',me().rest?'تأكد من أنه يخص مطعمك.':'')}${next}`);
   const ok=!['cancelled','delivered'].includes(o.status)&&o.date===todayISO();
   modal(`${pickHead('تسليم طلب')}${ok?`<div class="pk yes">${ic('check',30,2.6)}<b>مطابق لطلب اليوم</b></div>`:o.status==='cancelled'?bad('هذا الطلب ملغي'):o.status==='delivered'?bad('سُلّم من قبل',`${fmtShort(o.date)} · ${fmtTime(o.history[o.history.length-1].at)}`):bad('ليس من طلبات اليوم',`موعده ${fmtDate(o.date)}`)}
-   <div class="pk-n"><b>${esc(o.userName)}</b><span class="mono muted">${o.studentNo} · ${o.id}</span>${me().rest?'':`<span class="small"><bdi>${REST[orderRest(o)].name}</bdi></span>`}</div>
+   <div class="pk-n"><b>${esc(o.userName)}</b><span class="mono muted">${o.studentNo} · ${o.id}</span>${me().rest?'':`<span class="small"><bdi>${REST[orderRest(o)].name}</bdi></span>`}${siteTag(o)}</div>
    <div class="pk-l">${o.items.map(i=>`<div><span>${i.emoji} ${esc(i.name)}</span><b class="mono">×${i.qty}</b></div>`).join('')}</div>
    ${ok?`<button class="btn btn-green btn-lg w100 mt16" id="m-ok" data-a="pickGive" data-id="${o.id}">${ic('check',18,2.4)} تسليم الطلب</button>`:''}${next}`);
 }
@@ -1641,10 +1697,14 @@ const ACT={
   pickGive:(t,id)=>{const o=S.orders.find(x=>x.id===id);mutate(()=>{const y=S.orders.find(x=>x.id===id);y.status='delivered';y.history.push({s:'delivered',at:Date.now(),by:'staff'})});rerender();pickDone(o)},
   scan:()=>startScan(),
   oDetail:(t,id)=>{const o=S.orders.find(x=>x.id===id);if(!o)return;modal(`<div class="row between"><b class="mono">#${o.id}</b><button data-a="closeModal">${ic('x',18)}</button></div>
-    <p class="mt8"><b>${esc(o.userName)}</b> <span class="mono muted">${o.studentNo}</span></p><p class="small muted">${fmtDate(o.date)} · ${lateO(o)?'عند الجاهزية':BREAKS[o.brk].name} · كود <span class="mono">${o.code}</span></p>
+    <p class="mt8"><b>${esc(o.userName)}</b> <span class="mono muted">${o.studentNo}</span></p><p class="small muted">${fmtDate(o.date)} · ${lateO(o)?'عند الجاهزية':BREAKS[o.brk].name} · كود <span class="mono">${o.code}</span></p>${siteTag(o)}
     <div class="items-l">${o.items.map(i=>`<div><span>${i.emoji} ${i.name}</span><span class="mono">×${i.qty}</span></div>`).join('')}${me().level==='work'?'':`<div><b>الإجمالي</b><b class="mono">${money(o.total)}</b></div>`}</div>
     <p class="small mt8">الدفع: إلكتروني (مدفوع)</p>
     <div class="lbl">سجل الحالة</div>${o.history.map(h=>`<div class="sumrow"><span>${STATUS[h.s].ar}</span><span class="mono tiny">${fmtDT(h.at)}</span></div>`).join('')}`)},
+  // تغيير المكان يُخرج من السلة ما لا يتوفر فيه
+  site:(t,id,v)=>{const u=me(),n=()=>cartLines(S.carts[u.id]||{items:{}}).length,was=n();LS.set('ec.site',{u:u.id,k:v});UI.sites=false;syncSite(u);mutate(()=>{getCart(me())});if(UI.view!=='cart'){UI.view='home';sessionStorage.setItem(K.view,'home')}UI.cartErr='';render();window.scrollTo(0,0);if(n()<was)toast(`أُزيل من السلة ما لا يتوفر في ${siteName()}`,'info')},
+  sites:()=>{UI.sites=true;render();window.scrollTo(0,0)},
+  siteBack:()=>{UI.sites=false;render()},
   openRest:(t,id,v)=>{UI.rest=v;sessionStorage.setItem('ec.rest',v);ACT.nav(t,id,'rest');window.scrollTo({top:0})},
   fav:(t,id,v,e)=>{e&&e.stopPropagation&&e.stopPropagation();if(me().guest)return askLogin('');let on;mutate(()=>{const u=me();u.favs=u.favs||[];on=!u.favs.includes(v);u.favs=on?[...u.favs,v]:u.favs.filter(x=>x!==v)});rerender();toast(on?`أُضيف ${REST[v].name} إلى المفضلة ❤️`:`أُزيل ${REST[v].name} من المفضلة`)},
   type:(t,id,v)=>{UI.type=v;rerender()},
@@ -1782,7 +1842,7 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=52"></script>
-<script src="lang.js?v=52"></script>
+<script src="remote.js?v=53"></script>
+<script src="lang.js?v=53"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
  */
 import {smtp} from './smtp.js';
 import '../menu.js';
-const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,LATE,paySend,payGate} = globalThis.EC_MENU;
+const {MENU,PRICES,RESTOF,NAMES,OPTS,REST,SITES,LATE,paySend,payGate} = globalThis.EC_MENU;
 const BY = Object.fromEntries(MENU.map(m=>[m.id,m]));
 const MAX_DAYS = {daily:1,weekly:6,monthly:23}, SPAN = {daily:16,weekly:14,monthly:31};
 const HOUR = 3600e3, DAY = 24*HOUR, KSA = 3*HOUR;
@@ -112,6 +112,8 @@ function priceOrder(b){
 }
 
 const sar = h=>h/100;
+// صفحة قديمة مفتوحة ما ترسل المكان، وكانت كلها لأكاديمية طويق
+const siteOf = b=>b.site==null?'tuwaiq':Object.hasOwn(SITES,b.site)?b.site:bad('اختر مكان الاستلام.');
 const group = b=>{const g=String(b.group||'');return /^[a-z0-9]{8,40}$/.test(g)?g:bad('طلب غير صالح.')};
 
 /* ---------- orders ---------- */
@@ -120,6 +122,7 @@ function quote(u,body,paid){
   if(u.status!=='active')bad('حسابك بانتظار التفعيل. راجع البوفية ومعك هويتك.',403);
   const P=priceOrder(body);if(paid)return {P,total:body.total};
   if(P.parts.some(R=>REST[R.rest].soon))bad('هذا المطعم غير متاح حالياً. حدّث الصفحة.',409);
+  if(P.parts.some(R=>!SITES[siteOf(body)].rests.includes(R.rest)))bad('هذا المطعم غير متاح في مكان الاستلام الذي اخترته. حدّث الصفحة.',409);
   if(P.parts.some(R=>R.lines.some(l=>BY[l.id].hold)))bad('في السلة صنف غير متوفر حالياً. حدّث الصفحة.',409);
   if(body.total!==P.total)bad('تغيّرت الأسعار. حدّث الصفحة وحاول مرة أخرى.',409);
   return {P,total:P.total};
@@ -132,7 +135,7 @@ async function placeOrder(db,u,body){
   if(u.status!=='active')bad('حسابك بانتظار التفعيل. راجع البوفية ومعك هويتك.',403);
   const gid=group(body),prev=await q('SELECT COUNT(*) n,SUM(total) t,MIN(user_id) u FROM orders WHERE '+GROUP,...inGroup(gid)).first();
   if(prev.n)return prev.u===u.id?{ok:true,n:prev.n,total:sar(prev.t)}:bad('طلب غير صالح.');
-  const {P,total}=quote(u,body,true);
+  const {P,total}=quote(u,body,true),place=siteOf(body);
   const T=Math.round(total*100),n=P.dates.length,hist=JSON.stringify([{s:'pending',at:now}]);
   // نصيب كل مطعم من الإجمالي بنسبة أصنافه، والأخير ياخذ الباقي عشان المجموع يطابق بالهللة
   let left=T;P.parts.forEach((R,i)=>{R.T=i===P.parts.length-1?left:Math.round(T*R.per/P.per);left-=R.T});
@@ -142,10 +145,10 @@ async function placeOrder(db,u,body){
     P.parts.forEach((R,k)=>{
       const each=Math.floor(R.T/n);
       P.dates.forEach((d,j)=>rows.push(['ORD-'+digits(6),k?gid+'.'+R.rest:gid,R.rest,JSON.stringify(R.lines),Math.round(R.per*100),j===n-1?R.T-each*(n-1):each,d,pickCode()]));
-      st.push(q("INSERT INTO notifs(target,text,kind,at) VALUES(?,?,'new',?)",'staff:'+R.rest,`طلب جديد من ${u.name} (${u.no}) — ${REST[R.rest].name} · ${n===1?`ليوم ${+P.dates[0].slice(8)}/${+P.dates[0].slice(5,7)}`:n===2?'يومان':n+' أيام'}`,now));
+      st.push(q("INSERT INTO notifs(target,text,kind,at) VALUES(?,?,'new',?)",'staff:'+R.rest,`طلب جديد من ${u.name} (${u.no}) — ${REST[R.rest].name} · ${n===1?`ليوم ${+P.dates[0].slice(8)}/${+P.dates[0].slice(5,7)}`:n===2?'يومان':n+' أيام'} · ${SITES[place].name}`,now));
     });
     // كل الطلبات بأمر واحد: الخطة المجانية تسمح بـ50 أمر في المرة
-    st.push(q("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,promo,date,mode,pay,note,code,created_at,history) SELECT value->>0,value->>1,?,value->>2,value->>3,value->>4,value->>5,'',value->>6,?,'wallet','',value->>7,?,? FROM json_each(?)",u.id,'daily',now,hist,JSON.stringify(rows)),
+    st.push(q("INSERT INTO orders(id,group_id,user_id,rest,items,subtotal,total,promo,date,mode,pay,note,code,created_at,history,site) SELECT value->>0,value->>1,?,value->>2,value->>3,value->>4,value->>5,'',value->>6,?,'wallet','',value->>7,?,?,? FROM json_each(?)",u.id,'daily',now,hist,place,JSON.stringify(rows)),
       q("UPDATE meta SET v=v+1 WHERE k='staff_ver'"),q('UPDATE users SET ver=ver+1 WHERE id=?',u.id));
     try{await db.batch(st);return {ok:true,n,total}}
     catch(e){
@@ -172,10 +175,10 @@ async function zero(env,path,body){
 }
 // اللي يظهر للطالب في صفحة زيرو: المطعم واليوم والأصناف. ما نرسل اسم الطالب ولا جواله
 const DAYF=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
-function payDisplay(site,P,total,charge){
+function payDisplay(site,P,total,charge,place){
   const many=P.parts.length>1,R=REST[P.parts[0].rest],d=new Date(P.dates[0]+'T00:00:00Z'),f=Object.fromEntries(DAYF.formatToParts(d).map(x=>[x.type,x.value]));
   return {
-    header:{title:many?'End Cook':R.name,subtitle:`${f.weekday} ${f.day} ${f.month}`,...(many?{}:{image:`${site}/${R.logo}`}),badge_label:'الاستلام',badge_value:isLate(P.dates[0],Date.now())?'عند الجاهزية':'08:30'},
+    header:{title:many?'End Cook':R.name,subtitle:`${f.weekday} ${f.day} ${f.month} · ${SITES[place].name}`,...(many?{}:{image:`${site}/${R.logo}`}),badge_label:'الاستلام',badge_value:isLate(P.dates[0],Date.now())?'عند الجاهزية':'08:30'},
     items:P.parts.flatMap(p=>p.lines.map(l=>({name:l.name,quantity:l.qty,price:l.price,...(many?{note:REST[p.rest].name}:{}),...(BY[l.id].img?{image:`${site}/assets/food/${BY[l.id].img}.jpg`}:{})}))),
     summary:[{label:'الطلب',amount:total},{label:'رسوم الخدمة',amount:r2(charge-total)}],
     cancel_url:site+'/app.html'
@@ -224,7 +227,7 @@ async function zeroHook(req,env){
 // مستويات حساب المطعم: work يباشر طلبات اليوم بدون مبالغ، lead معه كسب اليوم والفواتير، owner تحليلات الطلبات المقفولة فقط
 const LEVELS = ['work','lead','owner'], levelOf = p=>!p.rest?'':LEVELS.includes(p.level)?p.level:'lead';
 const userOut = u=>{const p=JSON.parse(u.prefs||'{}');return {id:u.id,role:u.role,admin:!!u.admin,rest:p.rest||'',level:u.role==='staff'?levelOf(p):'',name:u.name,identifier:u.ident,kind:u.ident.includes('@')?'email':'phone',nid:u.nid_mask,studentNo:u.no,status:u.status,mustChange:!!u.must_change,hasPw:!!u.pw,wallet:sar(u.wallet),allergies:p.allergies||[],favs:p.favs||[],createdAt:u.created_at,lastLogin:u.last_login}};
-const orderOut = o=>({id:o.id,groupId:o.group_id.split('.')[0],userId:o.user_id,userName:o.user_name,studentNo:o.user_no,rest:o.rest,items:JSON.parse(o.items),subtotal:sar(o.subtotal),total:sar(o.total),discount:sar(o.subtotal-o.total),promo:o.promo,date:o.date,brk:'b1',mode:o.mode,pay:o.pay,note:o.note,status:o.status,code:o.code,createdAt:o.created_at,history:JSON.parse(o.history),rating:o.stars?{stars:o.stars,text:o.review||'',at:o.rated_at}:undefined});
+const orderOut = o=>({id:o.id,groupId:o.group_id.split('.')[0],userId:o.user_id,userName:o.user_name,studentNo:o.user_no,rest:o.rest,site:o.site,items:JSON.parse(o.items),subtotal:sar(o.subtotal),total:sar(o.total),discount:sar(o.subtotal-o.total),promo:o.promo,date:o.date,brk:'b1',mode:o.mode,pay:o.pay,note:o.note,status:o.status,code:o.code,createdAt:o.created_at,history:JSON.parse(o.history),rating:o.stars?{stars:o.stars,text:o.review||'',at:o.rated_at}:undefined});
 const noMoney = o=>({...o,subtotal:0,total:0,discount:0,items:o.items.map(i=>({...i,price:0}))});
 const ledgerOut = l=>({id:l.id,userId:l.user_id,userName:l.user_name,studentNo:l.user_no,amount:sar(l.amount),kind:l.kind,ref:l.ref,by:l.by_name,at:l.at,balance:l.balance==null?null:sar(l.balance)});
 const notifOut = n=>({id:String(n.id),text:n.text,kind:n.kind,at:n.at,read:!!n.read});
@@ -466,9 +469,9 @@ async function route(req,env){
       if(old)return old.user_id===me.id?{url:old.url,charge:sar(paidBy(old.charge)),state:old.state}:bad('طلب غير صالح.');
       await hit('pay:'+me.id,12,HOUR,'محاولات كثيرة. حاول بعد % دقيقة.');
       const {P,total}=quote(me,body);if(total<=0)bad('المبلغ غير صحيح.');
-      const site=env.SITE_ORIGIN.split(',')[0],charge=paySend(total),l=await zero(env,'/paylinks/quick',{title:'طلب End Cook',amount:charge,currency:'SAR',redirect_url:site+'/app.html',metadata:{group:gid},display:payDisplay(site,P,total,charge)});
+      const site=env.SITE_ORIGIN.split(',')[0],charge=paySend(total),l=await zero(env,'/paylinks/quick',{title:'طلب End Cook',amount:charge,currency:'SAR',redirect_url:site+'/app.html',metadata:{group:gid},display:payDisplay(site,P,total,charge,siteOf(body))});
       if(!/^[\w-]{6,64}$/.test(l.paylinkId||'')||!/^https:\/\/(00pays\.com|zero\.com\.sa)\//.test(l.url||''))throw new Error('zero: bad link');
-      const keep=JSON.stringify({group:gid,items:body.items,mode:body.mode,dates:body.dates,total});
+      const keep=JSON.stringify({group:gid,items:body.items,mode:body.mode,dates:body.dates,site:siteOf(body),total});
       await q('INSERT OR IGNORE INTO payments(id,user_id,link,url,body,base,charge,created_at) VALUES(?,?,?,?,?,?,?,?)',gid,me.id,l.paylinkId,l.url,keep,Math.round(total*100),Math.round(charge*100),now).run();
       const p=await q('SELECT url,charge,state FROM payments WHERE id=? AND user_id=?',gid,me.id).first()||bad('طلب غير صالح.');
       return {url:p.url,charge:sar(paidBy(p.charge)),state:p.state};

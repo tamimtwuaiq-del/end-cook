@@ -113,6 +113,15 @@ test('coming soon: no new order or chat, only khathra is closed, an already paid
   try{assert.equal((await call('/pay',{group:g,items:{q02:2},mode:'daily',dates:[d1],total:18},stu)).s,200);REST.ruqaq.soon=1;assert.equal((await call('/pay/check',{group:g},stu)).state,'ordered')}
   finally{globalThis.fetch=old;delete env.ZERO_KEY;delete REST.ruqaq.soon}
 });
+test('academies: apple has maps only, the order keeps its place and maps sees it, old pages mean tuwaiq',async()=>{
+  const S=globalThis.EC_MENU.SITES;assert.deepEqual(S.apple.rests.filter(k=>!SOON.includes(k)),['maps']);assert.deepEqual(S.tuwaiq.rests.slice().sort(),Object.keys(REST).sort());
+  for(const items of [{q02:2},{q02:1,m44:1}])assert.equal((await order({items,site:'apple'})).s,409);
+  for(const site of ['mars','constructor','',5])assert.equal((await order({site})).s,400);
+  const a=gid(),b=gid();assert.equal((await order({group:a,site:'apple'})).s,200);assert.equal((await order({group:b})).s,200);
+  const find=(s,x)=>s.orders.find(o=>o.groupId===x);const s=await st(stu),w=await st(admin);
+  assert.equal(find(s,a).site,'apple');assert.equal(find(s,b).site,'tuwaiq');assert.equal(find(w,a).site,'apple');
+  const n=env.raw.prepare("SELECT text FROM notifs WHERE target='staff:maps' AND kind='new' ORDER BY id DESC LIMIT 2").all();assert.match(n[1].text,/أكاديمية أبل$/);assert.match(n[0].text,/أكاديمية طويق$/);
+});
 test('ledger always equals wallet',async()=>{
   const r=env.raw.prepare("SELECT u.wallet w,(SELECT COALESCE(SUM(amount),0) FROM ledger WHERE user_id=u.id) l FROM users u").all();r.forEach(x=>assert.equal(x.w,x.l));
   assert.equal(env.raw.prepare('SELECT COUNT(*) n FROM ledger WHERE balance IS NULL').get().n,0);
@@ -299,7 +308,7 @@ test('paid once: order placed, wallet unchanged, repeats ignored',()=>withZero(a
 test('zero page shows the restaurant, day and basket, and its lines add up to what we send',()=>withZero(async()=>{
   assert.equal((await buy(gid(),stu,{items:{m44:2,'m01|L':1},total:28})).s,200);const m=Z.made.at(-1),D=m.display,site=env.SITE_ORIGIN.split(',')[0];
   assert.equal(D.header.title,'MAPS');assert.equal(D.header.image,site+'/assets/logo-maps.jpg');assert.equal(D.header.badge_value,'08:30');
-  assert.match(D.header.subtitle,new RegExp('^\\S+ '+Number(d1.slice(8))+' \\S+$'));
+  assert.match(D.header.subtitle,new RegExp('^\\S+ '+Number(d1.slice(8))+' \\S+ · أكاديمية طويق$'));
   assert.deepEqual(D.items.map(x=>[x.quantity,x.price]),[[2,9],[1,10]]);assert.ok(D.items.every(x=>x.image.startsWith(site+'/assets/food/')));
   const h=x=>Math.round(x*100);assert.equal(D.summary.reduce((s,x)=>s+h(x.amount),0),h(m.amount));assert.equal(D.items.reduce((s,x)=>s+h(x.price)*x.quantity,0),h(D.summary[0].amount));
   assert.equal(m.customer,undefined);

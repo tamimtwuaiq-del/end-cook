@@ -12,6 +12,11 @@ const REST = {
   rehab:{name:'الرحاب',mark:'ر',logo:'assets/logo-rehab.jpg',color:'#17472F',img:'assets/rehab.jpg',tags:'قهوة · حلا · براوني',prep:'3–5',close:'7:00'},
   khathra:{name:'شاي خثرة',mark:'خ',logo:'assets/logo-khathra.jpg',color:'#A86A00',img:'assets/chai.jpg',tags:'شاي · جباتي · مطبق · فطائر',prep:'4–7',close:'7:00',soon:1}
 };
+// أماكن الاستلام، ومطاعم كل مكان. الطالب يختار مكانه بعد تسجيل الدخول، والخادم يرفض مطعماً من خارج القائمة
+const SITES={
+  tuwaiq:{name:'أكاديمية طويق',rests:['ruqaq','maps','rehab','khathra']},
+  apple:{name:'أكاديمية أبل',rests:['maps','khathra']}
+};
 // طلب نفس اليوم بعد الفسحة: من 12:00 ظهراً إلى 7:59 مساءً (بالدقائق من بداية اليوم)، ويُحضَّر مباشرة. بعدها الطلب لليوم التالي
 const LATE={from:720,to:1200,text:'7:59 مساءً'};
 // القسم: [المطعم, عنوان القسم, التصنيف العام, الرمز, الأصناف]
@@ -114,5 +119,5 @@ const PAY={own:.04,ownMin:50,rate:4,fixed:100,vat:15}; // rate وvat بالمئ�
 const paySend=t=>{const h=Math.round(t*100);return (h+Math.max(PAY.ownMin,Math.round(h*PAY.own)))/100};
 const payGate=s=>Math.round((Math.round(s*100)*PAY.rate+PAY.fixed*100)*(100+PAY.vat)/10000)/100; // أعداد صحيحة عشان نص الهللة
 const payTotal=t=>{const s=paySend(t);return Math.round((s+payGate(s))*100)/100}; // نفس الرقم اللي يطلع في صفحة زيرو
-root.EC_MENU={LATE,REST,MENU,OPTS,PRICES,RESTOF,NAMES,paySend,payGate,payTotal};
+root.EC_MENU={LATE,REST,SITES,MENU,OPTS,PRICES,RESTOF,NAMES,paySend,payGate,payTotal};
 })(typeof globalThis!=='undefined'?globalThis:this);

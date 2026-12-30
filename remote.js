@@ -15,7 +15,7 @@ async function api(path,body){
   return d;
 }
 function signedOut(msg='انتهت الجلسة، يرجى تسجيل الدخول مجدداً'){UI.auth=!!msg;UI.after='';R.stats=null;
-  R.tok='';R.ver='';R.ledger=[];R.tix=[];UI.tix=0;R.msgs=[];UI.chats=0;R.draft={};UI.chat='';R.pay=null;R.rep={};SID='';R.mode=R.mail?'mail':'login';R.err='';localStorage.removeItem(TOK);S.users={};S.orders=[];S.sessions={};S.notifs={};Object.assign(UI,{view:'',nidShow:'',nidFull:'',stq:'',pick:null,cartErr:''});closeModal();render();if(msg)toast(msg,'error');
+  R.tok='';R.ver='';R.ledger=[];R.tix=[];UI.tix=0;R.msgs=[];UI.chats=0;R.draft={};UI.chat='';R.pay=null;R.rep={};SID='';R.mode=R.mail?'mail':'login';R.err='';localStorage.removeItem(TOK);localStorage.removeItem('ec.site');UI.sites=false;S.users={};S.orders=[];S.sessions={};S.notifs={};Object.assign(UI,{view:'',nidShow:'',nidFull:'',stq:'',pick:null,cartErr:''});closeModal();render();if(msg)toast(msg,'error');
 }
 let pulling=null;
 function pull(force){
@@ -67,7 +67,7 @@ const payPage=(html,back=true)=>{$('#modal').innerHTML=`<div class="payp" role="
 // 1) المراجعة
 function payReview(){
   const u=me(),c=getCart(u),P=priceCart(u,c),ks=cartRests(c),due=payTotal(P.total);
-  payPage(`<div class="pay-in"><section class="pay-sum"><div class="pay-rest">${ks.map(k=>rlogo(k,ks.length>2?36:46)).join('')}<div><b><bdi>${restsName(ks)}</bdi></b><div class="small muted">${fmtDate(P.dates[0])} · ${pickT(isLate(P.dates[0]))}</div></div></div>
+  payPage(`<div class="pay-in"><section class="pay-sum"><div class="pay-rest">${ks.map(k=>rlogo(k,ks.length>2?36:46)).join('')}<div><b><bdi>${restsName(ks)}</bdi></b><div class="small muted">${fmtDate(P.dates[0])} · ${pickT(isLate(P.dates[0]))}${SITE?'<br>'+siteName():''}</div></div></div>
    <div>${P.lines.map(l=>`<div class="pay-l"><span class="ce">${l.emoji}${fim(MENU_BY[l.id])}</span><span class="grow">${l.name}</span><b class="mono">×${l.qty}</b></div>`).join('')}</div>
    <div style="margin-top:auto"><div class="small muted" style="margin-bottom:8px">المبلغ</div><div class="pay-amt">${due.toFixed(2)}<small>ر.س</small></div></div></section>
   <section class="pay-do"><h1 style="font-size:22px">الدفع</h1>${PAYMARKS}
@@ -445,7 +445,7 @@ Object.assign(ACT,{
     if(me().guest)return askLogin('cart');
     if(UI.busy)return;const u=me(),c=getCart(u),P=priceCart(u,c);
     if(!P.lines.length||!P.dates.length||!UI.online){UI.cartErr=!P.lines.length?'السلة فارغة.':!P.dates.length?'اختر يوم الاستلام.':'الدفع متوقف حالياً.';return rerender()}
-    const b={items:Object.fromEntries(P.lines.map(l=>[l.key,l.qty])),mode:'daily',dates:P.dates,total:P.total};
+    const b={items:Object.fromEntries(P.lines.map(l=>[l.key,l.qty])),mode:'daily',dates:P.dates,...(SITE?{site:SITE}:{}),total:P.total};
     // نفس الطلب يحتفظ بنفس المعرّف عند إعادة المحاولة، فما يتكرر لو انقطع النت
     const sig=JSON.stringify(b);if(!R.pend||R.pend.sig!==sig)R.pend={sig,group:ref()};
     R.payReq={group:R.pend.group,...b};UI.cartErr='';payReview();

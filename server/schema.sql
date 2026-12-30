@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS orders(
   id TEXT PRIMARY KEY, group_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id), rest TEXT NOT NULL, items TEXT NOT NULL,
   subtotal INTEGER NOT NULL, total INTEGER NOT NULL CHECK(total>=0), promo TEXT NOT NULL DEFAULT '', date TEXT NOT NULL, mode TEXT NOT NULL,
   pay TEXT NOT NULL CHECK(pay IN('wallet','cash')), note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', code TEXT NOT NULL UNIQUE,
-  created_at INTEGER NOT NULL, history TEXT NOT NULL, stars INTEGER, review TEXT, rated_at INTEGER, UNIQUE(group_id,date));
+  created_at INTEGER NOT NULL, history TEXT NOT NULL, stars INTEGER, review TEXT, rated_at INTEGER,
+  site TEXT NOT NULL DEFAULT 'tuwaiq', UNIQUE(group_id,date)); -- site: مكان الاستلام (SITES في menu.js)
 CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id,created_at);
 CREATE INDEX IF NOT EXISTS orders_date ON orders(date);
 -- سجل الحركات: يُضاف إليه فقط. UNIQUE(kind,ref) يمنع تكرار نفس الشحنة أو نفس الاسترداد.
