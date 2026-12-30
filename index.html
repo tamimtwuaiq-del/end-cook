@@ -140,8 +140,8 @@ h1 span{display:block}h1 .m{color:var(--hot)}
 <div class="logos in" style="--i:8"><div class="track" id="track"></div></div>
 <div class="foot in" style="--i:9"><a href="credits.html">مصادر الصور</a></div>
 
-<script src="menu.js?v=50"></script>
-<script src="logo.js?v=50"></script>
+<script src="menu.js?v=51"></script>
+<script src="logo.js?v=51"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -153,13 +153,13 @@ $('#brand').innerHTML=EC_LOGO();
 
 /* الأصناف والأسعار من menu.js، نفس ملف التطبيق */
 const by=id=>EC_MENU.MENU.find(m=>m.id===id),pic=m=>'assets/food/'+m.img+'.jpg';
-const L=['m44','m09','m58'].map(by);
+const L=['m08','m58','m27'].map(by);
 const row=(m,c,x)=>'<div class="li '+c+'"><img src="'+pic(m)+'" alt=""><span>'+m.name+'<small>'+m.price+' ر.س</small></span>'+x+'</div>';
 $('#pm').textContent=EC_MENU.REST.maps.name;
 $('#pl').innerHTML=L.map((m,i)=>row(m,['pick','pick b',''][i],'<u>+</u>')).join('')+row(by('m01')||L[0],'','<u>+</u>');
 $('#pc').innerHTML=L.slice(0,2).map(m=>row(m,'','<b class="mono">×1</b>')).join('');
 $('#ptot').textContent=(L[0].price+L[1].price)+' ر.س';
-['m46','m58','m09'].forEach((id,i)=>{$('#p'+(i+1)).src=pic(by(id))});
+['m54','m58','m08'].forEach((id,i)=>{$('#p'+(i+1)).src=pic(by(id))});
 {const p=$$('.pg');let i=0;setInterval(()=>{if(document.hidden)return;p.forEach(x=>x.classList.remove('was'));p[i].classList.replace('on','was');i=(i+1)%p.length;p[i].classList.add('on')},3400)}
 
 const BG={ruqaq:['#fff','84%'],maps:['#fff','56px'],rehab:['#17472F','62px'],khathra:['#EBAF1D','70px']};

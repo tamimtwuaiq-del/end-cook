@@ -4,6 +4,7 @@ const pw=c=>c.repeat(64),D=86400e3;
 const env=makeEnv();
 // الاختبارات تشمل كل المطاعم، و«قريباً» لها اختبارها
 const REST=globalThis.EC_MENU.REST,SOON=Object.keys(REST).filter(k=>REST[k].soon);SOON.forEach(k=>delete REST[k].soon);
+const HELD=globalThis.EC_MENU.MENU.filter(m=>m.hold);HELD.forEach(m=>{m.hold=false});
 async function call(path,body,token){const r=await worker.fetch(new Request('http://x'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined}),env);return {s:r.status,...await r.json()}}
 function days(n){const out=[];for(let t=Date.now()+D;out.length<n;t+=D){const d=new Date(t+3*36e5);if(d.getUTCDay()<=4)out.push(d.toISOString().slice(0,10))}return out}
 const [d1]=days(1);let admin,stu,sid,other;let g=0;const gid=()=>'testgroup'+(++g);
@@ -96,6 +97,10 @@ test('rehab: open, menu prices, allergy notes',async()=>{
   const M=globalThis.EC_MENU;assert.ok(!REST.rehab.soon);assert.equal(M.MENU.filter(m=>m.cat==='rehab').length,12);
   assert.deepEqual(['r01','r01|L','r21','r21|L','r02','r02|L','r03','r04','r05','r06','r41','r42','r43','r44','r45'].map(k=>M.PRICES[k]),[7,9,7,9,17,18,9,16,15,16,14,14,14,9,9]);
   assert.ok(M.MENU.find(m=>m.id==='r43').al.includes('nuts'));
+});
+test('held items: new orders are refused, only the listed MAPS sweets are held',async()=>{
+  assert.deepEqual(HELD.map(m=>m.id),['m41','m44','m45','m46','m52','m53','m55','m56','m57']);HELD[0].hold=true;
+  try{assert.equal((await order({items:{m44:1,m41:1}})).s,409)}finally{HELD[0].hold=false}
 });
 test('coming soon: no new order or chat, only khathra is closed, an already paid order still goes through',async()=>{
   assert.deepEqual(SOON,['khathra']);REST.ruqaq.soon=1;

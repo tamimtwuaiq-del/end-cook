@@ -27,16 +27,16 @@ const SECTIONS = [
   ['q04','رقاق فيتا سبايسي',9,null,'Spicy Feta Ruqaq',TEA(6)],['q05','رقاق لبنة وزعتر',9,165,'Labneh Zaatar Ruqaq',TEA(6)],['q06','رقاق شوكولاتة',9,250,'Chocolate Ruqaq',TEA(6)]]],
 
  ['maps','مشروبات ساخنة','drink','☕',[
-  ['m01','قهوة اليوم',8,null,'Hot Coffee of the Day',{t:'الحجم',c:[['','8oz',0,0],['L','12oz',2,0]]}],
+  ['m01','قهوة اليوم حار',8,null,'Hot Coffee of the Day',{t:'الحجم',c:[['','صغير 8oz',0,0],['L','كبير 12oz',2,0]]}],
   ['m03','إسبريسو',10,null,'Espresso'],['m04','أمريكانو حار',12,null,'Hot Americano'],['m05','كورتادو',13,null,'Cortado'],
-  ['m06','فلات وايت',15,null,'Flat White'],['m07','كابتشينو',15,null,'Cappuccino'],['m08','لاتيه حار',15,null,'Hot Latte'],['m09','لاتيه',16,null,'Latte'],
+  ['m06','فلات وايت',15,null,'Flat White'],['m07','كابتشينو',15,null,'Cappuccino'],['m08','لاتيه حار',15,null,'Hot Latte'],
   ['m10','سبانش لاتيه حار',18,null,'Hot Spanish Latte'],['m11','هوت شوكليت',15,null,'Hot Chocolate'],['m12','موكا بالشوكولاتة الساخنة',18,null,'Hot Chocolate Mocha'],
-  ['m13','V60 حار',16,null,'Hot V60'],['m14','ماتشا',20,null,'Matcha']]],
+  ['m13','V60 حار',16,null,'Hot V60']]],
  ['maps','مشروبات باردة','drink','🧊',[
-  ['m21','قهوة اليوم باردة',8,null,'Iced Coffee of the Day',{t:'الحجم',c:[['','8oz',0,0],['L','12oz',2,0]]}],
+  ['m21','قهوة اليوم بارد',8,null,'Iced Coffee of the Day',{t:'الحجم',c:[['','صغير 8oz',0,0],['L','كبير 12oz',2,0]]}],
   ['m23','أمريكانو بارد',15,null,'Iced Americano'],['m24','ألفريدو بارد',15,null,'Ice Alfredo'],['m25','كركديه بارد',15,null,'Iced Hibiscus'],
   ['m26','فلات وايت بارد',16,null,'Iced Flat White'],['m27','لاتيه بارد',17,null,'Iced Latte'],['m28','V60 بارد',18,null,'Ice V60'],
-  ['m29','سبانش لاتيه بارد',19,null,'Iced Spanish Latte'],['m30','V60 بارد wtm',20,null,'Ice V60 wtm']]],
+  ['m29','سبانش لاتيه بارد',19,null,'Iced Spanish Latte'],['m14','ماتشا بارد',20,null,'Iced Matcha']]],
  ['maps','مخبوزات وساندويتشات','sandwich','🥐',[
   ['m41','سيغنتشر فيتا',10,null,'Signature Vita'],
   ['m44','كرواسون جبن',9,null,'Cheese Croissant'],['m45','كرواسون شيدر',10,null,'Cheddar Croissant'],['m46','كرواسون كاسترد',11,null,'Custard Croissant']]],
@@ -81,7 +81,7 @@ const SECTIONS = [
   ['h71','جباتي لوتس',9,30],['h72','جباتي نوتيلا',9,530],['h73','مطبق نوتيلا',13.5,500],['h74','إنجلش كيك',9,552],['h75','كوكيز',9,300],['h76','فطيرة نوتيلا',10,460]]]
 ];
 const EMOJI = {r42:'🍪',r43:'🍫',r44:'🍫',r45:'🍫',r06:'🍫',m41:'🥪',m57:'🍫',m58:'🍪',m52:'🥐',m53:'🥐',m14:'🍵',q06:'🍫',h72:'🍫',h73:'🍫',h76:'🍫',h74:'🍰',h33:'🍊',h39:'🥭',h07:'🫖',h08:'🫖',h09:'🫖',};
-const TOP = ['q01','q03','m09','m27','h02','h41','h62'];
+const TOP = ['q01','q03','m27','h02','h41','h62'];
 
 // مسببات الحساسية: ما هو ظاهر من اسم الصنف ووصفه فقط. المنيو لا يذكر المكونات كاملة، والتطبيق ينبّه الطالب لذلك.
 function allergens(id,sec,name,desc){
@@ -98,10 +98,12 @@ function allergens(id,sec,name,desc){
   return [...a];
 }
 // صور الأصناف: assets/food/<الاسم>.jpg. «صنف» يعني الصورة باسم المعرّف، و«صنف:اسم» يعني صورة مشتركة.
-const IMG=Object.fromEntries(`r01:rehab-coffee r02:rehab-v60 r03:rehab-espresso r04:rehab-latte r05:rehab-cappuccino r06:rehab-hot-chocolate r21:rehab-iced-coffee r41:rehab-dolce-cake r42:rehab-cookie-brownie r43:rehab-choco-peanut r44:rehab-classic-brownie r45:rehab-cheesecake-brownie q01:ruqaq-hasawi q02:ruqaq-feta-mint q03:ruqaq-cheese-chips q04:ruqaq-feta-spicy q05:ruqaq-labneh q06:ruqaq-chocolate q11:ruqaq-red-tea q12:ruqaq-rose-tea q14:ruqaq-mint-saffron q15:ruqaq-saffron-tea q16:ruqaq-karak m01:maps-hot-coffee m03:maps-espresso m04:maps-hot-americano m05:maps-cortado m06:flat-white-6 m07:cappuccino-6 m08:latte-art-12 m09:flat-white-19 m10:flat-white-2 m11:maps-hot-chocolate m12:maps-hot-mocha m13:drip-coffee-13 m14:latte-macchiato-20 m21:maps-iced-coffee m23:maps-iced-americano m24:maps-iced-alfredo m25:maps-iced-hibiscus m26:maps-iced-flat-white m27:maps-iced-latte m28:maps-iced-v60 m29:maps-iced-spanish-latte m30:maps-iced-v60-wtm m41:cheese-sandwiches-12 m44:croissant-sandwiches-4 m45:croissant-sandwiches-17 m46:croissants-15 m51:coconut-macaroons-9 m52:pains-au-chocolat-3 m53:cream-horns-2 m54:chocolate-bars-4 m55:lemon-cakes-16 m56:marble-cakes-16 m57:marble-cakes-11 m58:chocolate-chip-cookies-18 h01:black-tea-5 h02:masala-chai-4 h03:milk-tea-5 h04:black-tea-12 h05:green-tea-12 h06:mint-tea-14 h10:mint-tea-9 h11:ginger-tea-13 h12:ginger-tea-7 h07:dallah-3 h08:vacuum-flasks-8 h09:vacuum-flasks-15 h21:drip-coffee-13 h22:arabic-coffee-7 h23:turkish-coffee-1 h24:iced-coffee-18 h31:strawberry-juice-10 h32:hibiscus-tea-1 h33:glasses-of-orange-juice-3 h34:guava-juice-3 h35:strawberry-juice-5 h36:mojito-14 h37:pomegranate-juice-19 h38:limonana-1 h39:mango-juice-2 h41:cheese-naan-4 h42:paratha-9 h43:za-atar-5 h44:omelettes-15 h45:paratha-15 h46:gozleme-12 h47:chapati-17 h48:paratha-19 h49:za-atar-9 h50:hot-dogs-8 h51:chicken-sandwiches-7 h52:omelettes-5 h61:martabak-17 h62:martabak-12 h63:martabak-4 h64:martabak-18 h65:martabak-19 h66:martabak-15 h81:fatayer-11 h82:fatayer-7 h83:fatayer-13 h84:borek-2 h85:pide-6 h86:cheese-naan-13 h87:borek-7 h88:borek-8 h89:borek-6 h90:za-atar-5 h91:pide-7 h92:lahmacun-9 h93:fatayer-3 h94:baklava-9 h95:baklava-15 h96:lahmacun-8 h97:pide-2 h98:gozleme-8 h71:crepes-5 h72:crepes-16 h73:crepes-8 h74:pound-cakes-1 h75:chocolate-chip-cookies-9 h76:crepes-9`.split(/\s+/).map(x=>{const [i,f]=x.split(':');return [i,f||i]}));
+const IMG=Object.fromEntries(`r01:rehab-coffee r02:rehab-v60 r03:rehab-espresso r04:rehab-latte r05:rehab-cappuccino r06:rehab-hot-chocolate r21:rehab-iced-coffee r41:rehab-dolce-cake r42:rehab-cookie-brownie r43:rehab-choco-peanut r44:rehab-classic-brownie r45:rehab-cheesecake-brownie q01:ruqaq-hasawi q02:ruqaq-feta-mint q03:ruqaq-cheese-chips q04:ruqaq-feta-spicy q05:ruqaq-labneh q06:ruqaq-chocolate q11:ruqaq-red-tea q12:ruqaq-rose-tea q14:ruqaq-mint-saffron q15:ruqaq-saffron-tea q16:ruqaq-karak m01:maps-hot-coffee-1 m03:maps-espresso m04:maps-hot-americano m05:maps-cortado m06:maps-hot-latte m07:maps-hot-cappuccino m08:maps-hot-latte m10:maps-hot-latte m11:maps-hot-chocolate m12:maps-hot-mocha m13:maps-hot-coffee-1 m14:maps-iced-matcha m21:maps-iced-coffee m23:maps-iced-americano m24:maps-iced-alfredo m25:maps-iced-hibiscus m26:maps-iced-flat-white m27:maps-iced-latte m28:maps-iced-v60 m29:maps-iced-spanish-latte m41:cheese-sandwiches-12 m44:croissant-sandwiches-4 m45:croissant-sandwiches-17 m46:croissants-15 m51:maps-coconut m52:pains-au-chocolat-3 m53:cream-horns-2 m54:maps-crunchy m55:lemon-cakes-16 m56:marble-cakes-16 m57:marble-cakes-11 m58:maps-cookies h01:black-tea-5 h02:masala-chai-4 h03:milk-tea-5 h04:black-tea-12 h05:green-tea-12 h06:mint-tea-14 h10:mint-tea-9 h11:ginger-tea-13 h12:ginger-tea-7 h07:dallah-3 h08:vacuum-flasks-8 h09:vacuum-flasks-15 h21:drip-coffee-13 h22:arabic-coffee-7 h23:turkish-coffee-1 h24:iced-coffee-18 h31:strawberry-juice-10 h32:hibiscus-tea-1 h33:glasses-of-orange-juice-3 h34:guava-juice-3 h35:strawberry-juice-5 h36:mojito-14 h37:pomegranate-juice-19 h38:limonana-1 h39:mango-juice-2 h41:cheese-naan-4 h42:paratha-9 h43:za-atar-5 h44:omelettes-15 h45:paratha-15 h46:gozleme-12 h47:chapati-17 h48:paratha-19 h49:za-atar-9 h50:hot-dogs-8 h51:chicken-sandwiches-7 h52:omelettes-5 h61:martabak-17 h62:martabak-12 h63:martabak-4 h64:martabak-18 h65:martabak-19 h66:martabak-15 h81:fatayer-11 h82:fatayer-7 h83:fatayer-13 h84:borek-2 h85:pide-6 h86:cheese-naan-13 h87:borek-7 h88:borek-8 h89:borek-6 h90:za-atar-5 h91:pide-7 h92:lahmacun-9 h93:fatayer-3 h94:baklava-9 h95:baklava-15 h96:lahmacun-8 h97:pide-2 h98:gozleme-8 h71:crepes-5 h72:crepes-16 h73:crepes-8 h74:pound-cakes-1 h75:chocolate-chip-cookies-9 h76:crepes-9`.split(/\s+/).map(x=>{const [i,f]=x.split(':');return [i,f||i]}));
+// أصناف موقوفة مؤقتاً: تظهر بالرمادي دون صورة ولا تُطلب. احذف المعرّف من هنا ليعود الصنف.
+const HOLD=['m41','m44','m45','m46','m52','m53','m55','m56','m57'];
 const MENU=[],OPTS={};
 SECTIONS.forEach(([cat,sec,type,emoji,items],si)=>items.forEach(([id,name,price,kcal,en='',opt,desc='',winter])=>{
-  MENU.push({id,name,cat,sec,si,type,price,kcal,en,emoji:EMOJI[id]||emoji,img:IMG[id]||'',tall:/^maps-/.test(IMG[id]||''),al:allergens(id,sec,name,desc),desc,drink:type==='drink',tag:winter?'winter':TOP.includes(id)?'top_pick':type==='fit'?'fit':''});
+  MENU.push({id,name,cat,sec,si,type,price,kcal,en,emoji:EMOJI[id]||emoji,img:IMG[id]||'',tall:/^maps-/.test(IMG[id]||''),al:allergens(id,sec,name,desc),desc,drink:type==='drink',hold:HOLD.includes(id),size:cat==='maps'&&type==='drink'?(opt?'صغير وكبير':'حجم واحد'):'',tag:winter?'winter':TOP.includes(id)?'top_pick':type==='fit'?'fit':''});
   if(opt)OPTS[id]={t:opt.t,c:opt.c.map(([c,n,p,k])=>[c,n,p,k])};
 }));
 const PRICES={},RESTOF={},NAMES={};

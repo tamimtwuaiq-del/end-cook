@@ -120,6 +120,7 @@ function quote(u,body,paid){
   if(u.status!=='active')bad('حسابك بانتظار التفعيل. راجع البوفية ومعك هويتك.',403);
   const P=priceOrder(body);if(paid)return {P,total:body.total};
   if(P.parts.some(R=>REST[R.rest].soon))bad('هذا المطعم غير متاح حالياً. حدّث الصفحة.',409);
+  if(P.parts.some(R=>R.lines.some(l=>BY[l.id].hold)))bad('في السلة صنف غير متوفر حالياً. حدّث الصفحة.',409);
   if(body.total!==P.total)bad('تغيّرت الأسعار. حدّث الصفحة وحاول مرة أخرى.',409);
   return {P,total:P.total};
 }
