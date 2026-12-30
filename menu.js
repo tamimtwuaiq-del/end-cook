@@ -8,7 +8,7 @@
 // close: آخر وقت للطلب والدفع والإلغاء صباح يوم الاستلام. prep: دقائق التجهيز من بدء التحضير
 const REST = {
   ruqaq:{name:'شاي ورقاق',mark:'رقاق',logo:'assets/logo-ruqaq.png',wide:1,color:'#A8432F',img:'assets/ruqaq.jpg',tags:'رقاق · شاي · كرك',prep:'3–5',close:'7:00'},
-  maps:{name:'MAPS',mark:'M',logo:'assets/logo-maps.jpg',color:'#2B45B8',img:'assets/coffee.jpg',tags:'قهوة مختصة · كرواسون · حلا',prep:'2–5',close:'8:00'},
+  maps:{name:'MAPS',mark:'M',logo:'assets/logo-maps.jpg',color:'#2B45B8',img:'assets/maps.jpg',hero:'linear-gradient(90deg,#1E2D57,#111E40)',tags:'قهوة مختصة · كرواسون · حلا',prep:'2–5',close:'8:00'},
   rehab:{name:'الرحاب',mark:'ر',logo:'assets/logo-rehab.jpg',color:'#17472F',img:'assets/rehab.jpg',tags:'قهوة · حلا · براوني',prep:'3–5',close:'7:00'},
   khathra:{name:'شاي خثرة',mark:'خ',logo:'assets/logo-khathra.jpg',color:'#A86A00',img:'assets/chai.jpg',tags:'شاي · جباتي · مطبق · فطائر',prep:'4–7',close:'7:00',soon:1}
 };

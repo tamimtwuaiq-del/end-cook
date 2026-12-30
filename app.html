@@ -497,6 +497,7 @@ html[data-theme=light] .toast .ti{background:rgba(255,255,255,.14)}
 .livebar .lp{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:22px;flex:none}
 .rhero{position:relative;height:230px;border-radius:24px;overflow:hidden;margin-bottom:-40px}
 .rhero img{width:100%;height:100%;object-fit:cover;display:block}
+.rhero.fit img{position:absolute;top:calc((100% - 40px)/2);left:50%;width:auto;height:calc((100% - 40px)*1.5);max-width:none;transform:translate(-50%,-50%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)} /* الشعار كامل فوق بطاقة المعلومات */
 .rhero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 40%,rgba(0,0,0,.3))}
 .rhero .hb{position:absolute;top:14px;z-index:4;width:42px;height:42px;border-radius:50%;background:#fff;color:#1E1E1E;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.2)}
 .rinfo{position:relative;z-index:3;margin:0 16px 14px;padding:16px;border-radius:20px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);display:flex;gap:14px;align-items:center}
@@ -599,9 +600,9 @@ html[dir=ltr] :is(.role-pick button,.user-chip .u-txt b,.cline .cn small,.lock-c
 <div id="modal"></div>
 <noscript><p style="padding:24px;text-align:center">يتطلب End Cook تفعيل JavaScript في المتصفح.</p></noscript>
 
-<script src="config.js?v=51"></script>
-<script src="menu.js?v=51"></script>
-<script src="logo.js?v=51"></script>
+<script src="config.js?v=52"></script>
+<script src="menu.js?v=52"></script>
+<script src="logo.js?v=52"></script>
 <script>
 'use strict';
 /* ================= Config & data ================= */
@@ -1146,7 +1147,7 @@ function vRest(u){
   const secs=[];if(top.length)secs.push(['top','الأكثر طلباً',top]);
   [...new Set(items.map(m=>m.si))].forEach(i=>{const l=items.filter(m=>m.si===i);secs.push([i,l[0].sec,l])});
   return `<div class="home brand" style="--rc:${r.color}">
-   <div class="rhero"><img src="${r.img}" alt="${esc(r.name)}"><button class="hb" style="right:14px" data-a="nav" data-v="home" aria-label="رجوع">${ic('chevR',20,2.4)}</button><button class="hb fav ${fav?'on':''}" style="left:14px;top:14px" data-a="fav" data-v="${k}" aria-label="المفضلة">${ic('heart',19,2)}</button></div>
+   <div class="rhero${r.hero?' fit':''}"${r.hero?` style="background:${r.hero}"`:''}><img src="${r.img}" alt="${esc(r.name)}"><button class="hb" style="right:14px" data-a="nav" data-v="home" aria-label="رجوع">${ic('chevR',20,2.4)}</button><button class="hb fav ${fav?'on':''}" style="left:14px;top:14px" data-a="fav" data-v="${k}" aria-label="المفضلة">${ic('heart',19,2)}</button></div>
    <div class="rinfo">${rlogo(k,64)}<div class="grow" style="min-width:0"><h1><bdi>${r.name}</bdi></h1><div class="small muted">${r.tags}</div>
      <div class="pills">${restRating(k)?`<span class="pill2">${ratingHtml(k)}</span>`:''}<span class="pill2">${ic('clock',14,2.2)} ${r.prep} د</span><span class="pill2">آخر طلب ${orderable(todayISO(),'b1',[k])&&isLate(todayISO())?LATE.text:r.close+' صباحاً'}</span></div></div></div>
    <div class="stabs">${secs.map(([t,n],i)=>`<button class="${i===0?'on':''}" data-a="jump" data-v="sec-${t}">${n}</button>`).join('')}</div>
@@ -1527,7 +1528,7 @@ const VIEWS={dash:vDash,home:vHome,rest:vRest,cart:vCart,orders:vOrders,history:
 let scanStream=null,scanTimer=null,scanRun=0,pickFresh=async()=>{};
 const pickHead=t=>`<div class="row between"><h3>${t}</h3><button data-a="closeModal" aria-label="إغلاق">${ic('x',18)}</button></div>`;
 const codeRow=()=>`<div class="row mt12"><input class="inp mono grow" data-code maxlength="6" placeholder="ABC123" dir="ltr" autocomplete="off" aria-label="رمز الاستلام" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn btn-ghost" data-a="verifyCode">تحقق</button></div>`;
-const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=51';e.onload=ok;e.onerror=no;document.head.append(e)});
+const loadScan=()=>window.EC_SCAN?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='scan.js?v=52';e.onload=ok;e.onerror=no;document.head.append(e)});
 // يقرأ الصورة الحالية من الكاميرا. قارئ المتصفح إذا موجود، وإلا قارئنا
 async function scanReader(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const d=new BarcodeDetector({formats:['qr_code']});return async v=>(await d.detect(v))[0]?.rawValue}}catch(e){}
@@ -1781,7 +1782,7 @@ if(!API){
   render();
 }
 </script>
-<script src="remote.js?v=51"></script>
-<script src="lang.js?v=51"></script>
+<script src="remote.js?v=52"></script>
+<script src="lang.js?v=52"></script>
 </body>
 </html>
