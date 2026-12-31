@@ -114,9 +114,9 @@ SECTIONS.forEach(([cat,sec,type,emoji,items],si)=>items.forEach(([id,name,price,
 const PRICES={},RESTOF={},NAMES={};
 MENU.forEach(m=>{PRICES[m.id]=m.price;RESTOF[m.id]=m.cat;NAMES[m.id]=m.name;(OPTS[m.id]?OPTS[m.id].c:[]).forEach(([c,n,p])=>{if(c){PRICES[m.id+'|'+c]=Math.round((m.price+p)*100)/100;NAMES[m.id+'|'+c]=`${m.name} · ${n}`}})});
 // خصم الجدولة حسب عدد الأيام المختارة
-// الدفع الإلكتروني: نرسل لزيرو سعر الطلب + رسومنا (4% وأقلها 50 هللة)، وزيرو تضيف فوقه رسومها على الطالب: (4% + ريال) + ضريبة 15%
-const PAY={own:.04,ownMin:50,rate:4,fixed:100,vat:15}; // rate وvat بالمئة، وfixed بالهللات
-const paySend=t=>{const h=Math.round(t*100);return (h+Math.max(PAY.ownMin,Math.round(h*PAY.own)))/100};
+// الدفع الإلكتروني: نرسل لزيرو سعر الطلب + رسومنا (5% بدون حد أدنى)، وزيرو تضيف فوقه رسومها على الطالب: (4% + ريال) + ضريبة 15%
+const PAY={own:.05,rate:4,fixed:100,vat:15}; // rate وvat بالمئة، وfixed بالهللات
+const paySend=t=>{const h=Math.round(t*100);return (h+Math.round(h*PAY.own))/100};
 const payGate=s=>Math.round((Math.round(s*100)*PAY.rate+PAY.fixed*100)*(100+PAY.vat)/10000)/100; // أعداد صحيحة عشان نص الهللة
 const payTotal=t=>{const s=paySend(t);return Math.round((s+payGate(s))*100)/100}; // نفس الرقم اللي يطلع في صفحة زيرو
 root.EC_MENU={LATE,REST,SITES,MENU,OPTS,PRICES,RESTOF,NAMES,paySend,payGate,payTotal};
